@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#162b48">
+<title>The Latter Day Church of Christ | Workers Database</title>
+<link rel="stylesheet" href="Css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+  <div class="brand"><img src="assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><strong>The Latter Day Church of Christ</strong><small>Workers & Ministry Database</small></div></div>
+  <div class="top-actions"><span class="demo-pill">LOCAL DEMO</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
+</header>
+<main>
+<section id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="welcome-logo"><img src="assets/church-logo.jpg" alt="Church logo"></div>
+    <h1>Workers Database</h1><p class="muted">Create your workers account or sign in to continue.</p>
+    <div class="tabs auth-tabs"><button class="tab active" data-tab="login">Worker login</button><button class="tab" data-tab="signup">Create account</button><button class="tab" data-tab="admin">Admin login</button></div>
+    <form id="loginForm" class="form-panel">
+      <label>Username or email<input name="loginId" autocomplete="username" required placeholder="Username or email"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label>
+      <button class="primary full" type="submit">Sign in</button>
+      <p class="small-note">Church administrators and the owner must use the separate Admin login section.</p>
+    </form>
+    <form id="adminLoginForm" class="form-panel hidden">
+      <div class="owner-login-note"><b>Restricted administration access</b><span>For Admin Owner 1 and administrators appointed by the owner. Worker accounts cannot sign in here.</span></div>
+      <label>Administrator username or email<input name="loginId" autocomplete="username" required placeholder="Admin username or email"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Administrator password"></label>
+      <button class="primary full" type="submit">Sign in to Admin Portal</button>
+      <p class="small-note">Demo owner: <b>owner</b> / <b>ChurchDemo123!</b></p>
+    </form>
+    <form id="signupForm" class="form-panel hidden">
+      <div class="two-col"><label>Username<input name="username" required minlength="3" maxlength="32" placeholder="Choose a username"></label><label>Email<input name="email" type="email" required placeholder="name@example.com"></label></div>
+      <label>Phone number<input name="phone" type="tel" required placeholder="e.g. +234 800 000 0000"></label>
+      <div class="two-col"><label>Full name <span class="optional">(recommended)</span><input name="fullName" placeholder="First name and surname"></label><label>Date of birth <span class="optional">(optional)</span><input name="dateOfBirth" type="date"></label></div>
+      <div class="two-col"><label>Marital status <span class="optional">(optional)</span><select name="maritalStatus"><option value="">Prefer not to say</option><option>Single</option><option>Married</option><option>Widowed</option><option>Divorced</option></select></label><label>Emergency contact <span class="optional">(optional)</span><input name="emergencyContact" placeholder="Name and phone number"></label></div>
+      <label>Home address <span class="optional">(optional)</span><input name="address" placeholder="Town / address"></label>
+      <div class="two-col"><label>Password<input name="password" type="password" required minlength="8" placeholder="At least 8 characters"></label><label>Confirm password<input name="confirm" type="password" required minlength="8" placeholder="Repeat password"></label></div>
+      <div class="two-col"><label>Workers role<select name="role" required></select></label><label>Department<select name="department" required></select></label></div>
+      <label>Church branch <span class="optional">(optional; can be assigned later)</span><select name="branch"><option value="">Not assigned yet</option></select></label>
+      <section id="signupRoleInfo" class="job-read-panel hidden">
+        <div class="section-row"><h3 id="signupRoleTitle">Role description</h3><button id="signupRolePdf" type="button" class="text-button">Download PDF</button></div>
+        <div id="signupRoleBody" class="job-scroll"></div>
+        <label class="ack-label"><input id="signupRoleAck" type="checkbox" disabled> I have read and understood this job description.</label>
+        <p id="readHint" class="tiny muted">Read to the bottom of the description to enable acknowledgement.</p>
+      </section>
+      <button class="primary full" type="submit">Create workers account</button>
+      <p class="small-note">New accounts require administrator approval. Salary is determined by church administration.</p>
+    </form>
+    <div id="authMessage" class="message" role="status"></div>
+  </div>
+</section>
+
+<section id="dashboardView" class="hidden">
+  <div class="dashboard-head"><div><p class="eyebrow">WORKERS PORTAL</p><h1 id="helloTitle">Welcome</h1><p id="welcomeText" class="muted">Church workers and ministry administration.</p></div><span id="accountStatus" class="status-pill"></span></div>
+  <div class="stat-grid">
+    <div class="stat"><span>Total workers</span><strong id="workersCount">0</strong></div>
+    <div class="stat"><span>Departments</span><strong id="departmentsCount">0</strong></div>
+    <div class="stat"><span>Administrators</span><strong id="adminsCount">0</strong></div>
+    <div class="stat"><span>Pending approval</span><strong id="pendingCount">0</strong></div>
+  </div>
+  <div class="portal-layout">
+    <nav class="side-nav" aria-label="Dashboard navigation">
+      <button class="nav-item active" data-page="overview">▦ <span>Overview</span></button>
+      <button class="nav-item" data-page="workers" data-permission="view_workers">♙ <span>Workers</span></button>
+      <button class="nav-item" data-page="administrators" data-owner="true">♜ <span>Administrator team</span></button>
+      <button class="nav-item" data-page="adminRoles" data-owner="true">⚙ <span>Administrator roles</span></button>
+      <button class="nav-item" data-page="workerRoles">▤ <span>Worker roles & duties</span></button>
+      <button class="nav-item" data-page="departments" data-permission="view_departments">▥ <span>Departments</span></button>
+      <button class="nav-item" data-page="branches" data-permission="view_branches">⌖ <span>Church branches</span></button>
+      <button class="nav-item" data-page="announcements">▣ <span>Announcements</span></button>
+      <button class="nav-item" data-page="deletedWorkers" data-owner="true">▤ <span>Deleted workers</span></button>
+      <button class="nav-item" data-page="salaries" data-permission="view_salary">₦ <span>Salary management</span></button>
+      <button class="nav-item" data-page="attendance" data-permission="manage_attendance">✓ <span>Attendance</span></button>
+      <button class="nav-item" data-page="reports" data-permission="view_reports">▧ <span>Reports</span></button>
+      <button class="nav-item" data-page="audit" data-permission="view_audit">◷ <span>Audit log</span></button>
+      <button class="nav-item" data-page="myRole">♧ <span>My job description</span></button>
+    </nav>
+    <div class="page-area">
+      <section class="page active" id="page-overview">
+        <div class="page-heading"><div><p class="eyebrow">DASHBOARD</p><h2>Church overview</h2><p class="muted">A central view of church workers, roles, and administration.</p></div></div>
+        <div class="overview-grid">
+          <article class="panel welcome-panel"><div class="welcome-icon">✦</div><h3 id="overviewGreeting">Welcome</h3><p id="overviewDescription" class="muted">Manage your assigned church responsibilities here.</p></article>
+          <article class="panel"><h3>Quick actions</h3><div class="quick-actions"><button class="secondary" data-go="workers" data-permission="view_workers">View workers</button><button class="secondary" data-go="workerRoles">Browse job descriptions</button><button class="secondary" data-go="myRole">My role</button><button class="secondary" data-go="administrators" data-owner="true">Manage administrators</button></div></article>
+        </div>
+        <div id="overviewAnnouncements" class="panel section-panel"><h3>Latest church announcements</h3><div id="overviewAnnouncementList" class="announcement-list"><p class="muted">No announcements yet.</p></div></div>
+        <div class="panel section-panel"><h3>Important account information</h3><p class="muted">Administrator access is based on the role and permissions assigned by the Admin Owner. Workers should read their official job description and keep their contact details up to date.</p><div id="ownerBanner" class="owner-banner hidden"><b>Admin Owner 1</b><span>You are the primary owner. You can appoint unlimited administrators and assign or change their permissions. No other administrator can appoint or remove administrators.</span></div></div>
+      </section>
+
+      <section class="page" id="page-workers">
+        <div class="page-heading"><div><p class="eyebrow">PEOPLE</p><h2>Workers directory</h2><p class="muted">Search and manage registered church workers.</p></div><button id="newWorkerBtn" class="primary hidden">+ Register worker</button></div>
+        <div class="panel"><div class="panel-head"><h3>All workers</h3><input id="workerSearch" class="search" placeholder="Search name, role, department…"></div><div class="table-wrap"><table><thead><tr><th>Worker / ID</th><th>Worker role</th><th>Department</th><th>Status</th><th>Role acknowledgement</th><th>Action</th></tr></thead><tbody id="workersTable"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-administrators">
+        <div class="page-heading"><div><p class="eyebrow">OWNER CONTROL</p><h2>Administrator team</h2><p class="muted">Admin Owner 1 can appoint unlimited administrators and assign a defined admin role to each person.</p></div><button id="addAdminBtn" class="primary">+ Add administrator</button></div>
+        <div class="owner-banner"><b>Owner protection</b><span>There is one primary Admin Owner account. Other administrators cannot create, promote, demote, edit, or remove administrators, and cannot change the owner account.</span></div>
+        <div class="panel"><div class="panel-head"><h3>Appointed administrators</h3><span id="adminTotal" class="count-tag">0 administrators</span></div><div class="table-wrap"><table><thead><tr><th>Administrator</th><th>Assigned admin role</th><th>Permission summary</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminsTable"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-adminRoles">
+        <div class="page-heading"><div><p class="eyebrow">ACCESS CONTROL</p><h2>Administrator roles & permissions</h2><p class="muted">Create role templates, specify duties, and choose exactly what each administrator can access.</p></div><button id="addAdminRoleBtn" class="primary">+ Create admin role</button></div>
+        <div class="permission-note"><b>Recommended:</b> Grant each administrator only the permissions needed for their duties. Salary and worker personal information should have restricted access.</div>
+        <div id="adminRolesGrid" class="admin-role-grid"></div>
+      </section>
+
+      <section class="page" id="page-workerRoles">
+        <div class="page-heading"><div><p class="eyebrow">WORKER ROLE LIBRARY</p><h2>Worker roles & job descriptions</h2><p class="muted">Each role includes its purpose, main duties, expected standards, and a downloadable PDF.</p></div><button id="addWorkerRoleBtn" class="primary hidden" data-permission="manage_roles">+ Add worker role</button></div>
+        <div class="filter-row"><input id="roleSearch" class="search" placeholder="Search 100 roles…"><span class="count-tag" id="roleCount">100 roles</span></div>
+        <div id="workerRolesGrid" class="worker-role-grid"></div>
+      </section>
+
+      <section class="page" id="page-departments">
+        <div class="page-heading"><div><p class="eyebrow">ORGANIZATION</p><h2>Departments</h2><p class="muted">Manage the church’s departments and ministry teams.</p></div><button id="addDepartmentBtn" class="primary hidden" data-permission="manage_departments">+ Add department</button></div>
+        <div class="panel"><div id="departmentsList" class="department-grid"></div></div>
+      </section>
+
+
+      <section class="page" id="page-branches">
+        <div class="page-heading"><div><p class="eyebrow">CHURCH LOCATIONS</p><h2>Church branches</h2><p class="muted">Register each church branch with its address and map coordinates.</p></div><button id="addBranchBtn" class="primary hidden" data-permission="manage_branches">+ Add church branch</button></div>
+        <div class="branch-help panel"><b>Map selection:</b> Search for a place or click the map to drop a location pin. Country, state, local government, town/village, and church street address are stored separately.</div>
+        <div id="branchesGrid" class="branches-grid"></div>
+      </section>
+      <section class="page" id="page-announcements">
+        <div class="page-heading"><div><p class="eyebrow">CHURCH COMMUNICATION</p><h2>Workers & administrators announcements</h2><p class="muted">Official updates from church administration.</p></div></div>
+        <div id="announcementComposer" class="panel hidden"><h3>Create announcement</h3><label>Announcement title<input id="announcementTitle" maxlength="120" placeholder="e.g. Workers meeting this Saturday"></label><label>Message<textarea id="announcementBody" rows="5" placeholder="Write the announcement clearly..."></textarea></label><div class="form-grid"><label>Send to<select id="announcementAudience"><option value="all">All workers and administrators</option><option value="workers">Workers only</option><option value="admins">Administrators only</option></select></label><label>Branch filter <span class="optional">(optional)</span><select id="announcementBranch"><option value="">All branches</option></select></label></div><button id="sendAnnouncementBtn" class="primary">Publish announcement</button><p class="small-note">Announcements are visible in each recipient’s portal and are recorded in the audit log.</p></div>
+        <div id="announcementsList" class="announcement-list"></div>
+      </section>
+      <section class="page" id="page-deletedWorkers">
+        <div class="page-heading"><div><p class="eyebrow">OWNER-ONLY ARCHIVE</p><h2>Deleted workers</h2><p class="muted">Deleted records are retained here until restored or permanently erased by Admin Owner 1.</p></div></div>
+        <div class="owner-banner"><b>Recovery safeguard</b><span>Use Restore to return a worker to the active directory. Permanent deletion cannot be undone. A worker record placed here is removed from normal login and directory access.</span></div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Worker</th><th>Role / Department</th><th>Deleted date</th><th>Deleted by</th><th>Action</th></tr></thead><tbody id="deletedWorkersTable"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-salaries">
+        <div class="page-heading"><div><p class="eyebrow">PRIVATE FINANCE AREA</p><h2>Salary management</h2><p class="muted">Salary amounts are set by authorized administration, never by workers.</p></div></div>
+        <div class="permission-note"><b>Confidential:</b> Only the Admin Owner and administrators explicitly given salary permissions should access this page.</div>
+        <div class="panel"><div class="panel-head"><h3>Worker salary register</h3><input id="salarySearch" class="search" placeholder="Search workers…"></div><div class="table-wrap"><table><thead><tr><th>Worker / ID</th><th>Role</th><th>Department</th><th>Salary (NGN)</th><th>Action</th></tr></thead><tbody id="salaryTable"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-attendance">
+        <div class="page-heading"><div><p class="eyebrow">WORKER OPERATIONS</p><h2>Attendance register</h2><p class="muted">Record attendance at church services, workers’ meetings, and events.</p></div></div>
+        <div class="panel"><div class="attendance-form"><label>Meeting / service<input id="attendanceEvent" placeholder="e.g. Sunday service"></label><label>Date<input id="attendanceDate" type="date"></label></div><div class="table-wrap"><table><thead><tr><th>Worker / ID</th><th>Role</th><th>Department</th><th>Attendance</th></tr></thead><tbody id="attendanceTable"></tbody></table></div><button id="saveAttendanceBtn" class="primary">Save attendance</button></div>
+      </section>
+
+      <section class="page" id="page-reports">
+        <div class="page-heading"><div><p class="eyebrow">REPORTING</p><h2>Database reports</h2><p class="muted">Summary of worker registration, approval, roles, and departments.</p></div><button id="exportWorkersBtn" class="primary">Export workers CSV</button></div>
+        <div id="reportCards" class="report-grid"></div>
+      </section>
+
+      <section class="page" id="page-audit">
+        <div class="page-heading"><div><p class="eyebrow">ACCOUNTABILITY</p><h2>Audit log</h2><p class="muted">Review key account and administration actions recorded by this demo.</p></div></div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Date & time</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditTable"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-myRole">
+        <div class="page-heading"><div><p class="eyebrow">MY RESPONSIBILITIES</p><h2>My job description</h2><p class="muted">Your assigned role, responsibilities, and acknowledgement record.</p></div></div>
+        <div id="myRoleCard" class="panel"></div>
+      </section>
+    </div>
+  </div>
+  <div class="notice"><b>Prototype security:</b> This ZIP is a browser-local demo. Do not enter real salary or private worker information until Supabase authentication, database policies, and secure server-side permission checks are configured.</div>
+</section>
+</main>
+<footer>© The Latter Day Church of Christ · Workers & Ministry Database</footer>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop hidden"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Details</h2><button id="modalClose" class="icon-button" aria-label="Close">×</button></div><div id="modalBody"></div><div id="modalActions" class="modal-actions"></div></section></div>
+<script src="Js/roles.js"></script>
+<script src="Admin/admin-roles.js"></script>
+<script src="Js/app.js"></script>
+</body></html>
