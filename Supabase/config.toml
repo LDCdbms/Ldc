@@ -1,0 +1,4 @@
+project_id = "church-workers-database"
+
+[functions.admin-management]
+verify_jwt = true
