@@ -198,7 +198,7 @@ $('#adminLoginForm').addEventListener('submit',e=>{
   const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id);
   if(!u||(!u.isAdmin&&!u.isOwner)||u.password!==pw){setAuthMessage('Administrator login failed. Use an account appointed by Admin Owner 1.');return;}
   if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
-  current=u;saveAuthSession(u,'admin');logAction('Administrator signed in','Admin portal login');showDashboard();
+  current=u;saveAuthSession(u,'admin');logAction('Administrator signed in','Admin portal login');window.location.assign('Admin/overview.html');
 });
 // Route worker and administrator login buttons to their own distinct forms.
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
@@ -472,6 +472,7 @@ function restoreAuthSession(){
     return false;
   }
   current=user;
+  if(saved.portal==='admin'){window.location.replace('Admin/overview.html');return true;}
   showDashboard();
   return true;
 }
