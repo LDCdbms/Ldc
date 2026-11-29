@@ -16,3 +16,25 @@
 @keyframes ldcLogoMotion{0%,100%{transform:translateY(0) rotate(0) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.055)}}
 img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out infinite;transform-origin:center}
 @media(prefers-reduced-motion:reduce){img[src*="church-logo"],.admin-brand img{animation:none!important}}
+
+/* Recovery patch: explicit close control and backdrop for the Admin Portal sidebar */
+.admin-sidebar-heading{display:flex;align-items:center;gap:8px}
+.admin-sidebar-heading .admin-brand{flex:1;min-width:0}
+.sidebar-close{display:none;flex:none;width:37px;height:37px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.admin-sidebar-backdrop{display:none}
+.topbar-identity{display:grid;gap:3px;min-width:0}
+.topbar-identity small{white-space:normal!important;line-height:1.25}
+@media(max-width:900px){
+  .sidebar-close{display:grid;place-items:center}
+  .admin-sidebar-heading .admin-brand{padding:16px 8px 15px 14px;min-height:82px}
+  .admin-sidebar-backdrop.show{display:block;position:fixed;inset:0;background:rgba(13,22,40,.44);backdrop-filter:blur(2px);z-index:29}
+  .admin-sidebar{z-index:30}
+}
+@media(max-width:620px){
+  .topbar-user>span:nth-child(2){display:grid!important;max-width:42vw}
+  .topbar-identity b{font-size:10px;overflow:hidden;text-overflow:ellipsis}
+  .topbar-identity small{font-size:8px}
+  .admin-avatar{flex:none}
+  .admin-topbar{height:auto;min-height:68px;padding-top:8px;padding-bottom:8px}
+  .btn.logout{white-space:nowrap}
+}

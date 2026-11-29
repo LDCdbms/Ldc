@@ -20,3 +20,25 @@ img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img,.wp-brand img{
 @media(max-width:420px){.wp-metric-grid{gap:8px}.wp-metric-grid article{padding:12px}.wp-metric-grid strong{font-size:14px}.wp-shortcuts{gap:8px}.wp-shortcuts a{padding:14px}.wp-topbar-title strong{font-size:13px}.wp-idcard-front,.wp-idcard-back{padding:12px}.wp-idcard-head img{width:30px;height:30px}.wp-idcard-head b{font-size:8px}.wp-idcard-photo{width:72px;height:92px}}
 @media print{@page{size:A4;margin:10mm}.wp-sidebar,.wp-topbar,.wp-page-head,.wp-idcard-actions,.wp-footer,.wp-muted{display:none!important}.wp-shell,.wp-main,.wp-content{display:block!important;background:#fff!important;width:100%!important;margin:0!important;padding:0!important}.wp-idcard-wrap{display:grid;grid-template-columns:85.6mm;gap:8mm;justify-content:center}.wp-idcard-front,.wp-idcard-back{width:85.6mm!important;height:54mm!important;aspect-ratio:auto!important;border-radius:3mm!important;box-shadow:none!important;break-inside:avoid;padding:3mm!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.wp-idcard-front-body{padding:3mm 0;gap:3mm}.wp-idcard-photo{width:20mm;height:25mm}.wp-idcard-info h2{font-size:10pt}.wp-idcard-info p{font-size:6.5pt}.wp-idcard-head img{width:8mm;height:8mm}.wp-idcard-head b{font-size:6.2pt}.wp-idcard-head small{font-size:5pt}.wp-idcard-foot{font-size:5pt}.wp-id-back-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2mm;padding:1.5mm 0}.wp-id-back-grid small{font-size:4.2pt}.wp-id-back-grid b{font-size:4.9pt;line-height:1.05}}
 @media(prefers-reduced-motion:reduce){img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img,.wp-brand img,.worker-loading-card img{animation:none!important}}
+
+/* Recovery patch: dependable mobile sidebar open/close controls and visible greeting */
+.wp-sidebar-heading{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.wp-sidebar-heading .wp-brand{flex:1;min-width:0}
+.wp-sidebar-close{display:none;flex:none;width:36px;height:36px;border:1px solid #ffffff45;border-radius:10px;background:#ffffff18;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.wp-sidebar-backdrop{display:none}
+.wp-greeting{display:block;min-width:0;line-height:1.25}
+.wp-greeting b,.wp-greeting small{display:block}
+.wp-greeting b{font-size:11px;color:#293b5b}
+.wp-greeting small{font-size:9px;color:#738097;margin-top:2px}
+@media(max-width:720px){
+  .wp-sidebar-heading{align-items:center}
+  .wp-sidebar-close{display:grid;place-items:center}
+  .wp-sidebar-backdrop.show{display:block;position:fixed;inset:0;background:rgba(13,22,40,.42);z-index:19;backdrop-filter:blur(2px)}
+  .wp-sidebar{z-index:20}
+  .wp-topbar{gap:8px;flex-wrap:wrap}
+  .wp-topbar-user{margin-left:auto;gap:7px;min-width:0}
+  .wp-topbar-user>span{display:block!important}
+  .wp-greeting b{font-size:10px}
+  .wp-greeting small{font-size:8px}
+  .wp-logout{padding:8px 9px;font-size:10px}
+}
