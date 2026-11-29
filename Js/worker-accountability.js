@@ -227,11 +227,15 @@
   const priorShowDashboard = window.showDashboard || (typeof showDashboard === 'function' ? showDashboard : () => {});
   window.showDashboard = function() { priorShowDashboard(); refreshVisibility(); };
 
+  const pastorAttendanceNav = document.getElementById('pastorChurchAttendanceNav');
+  if (pastorAttendanceNav) pastorAttendanceNav.addEventListener('click', () => { window.location.href = 'church-attendance.html'; });
+
   function refreshVisibility() {
     const admin = !!(current && (current.isAdmin || current.isOwner));
     const owner = !!current?.isOwner;
     document.querySelectorAll('[data-admin-only="true"]').forEach(el => el.classList.toggle('hidden', !admin));
     document.querySelectorAll('[data-worker-only="true"]').forEach(el => el.classList.toggle('hidden', admin || !current));
+    if (pastorAttendanceNav) pastorAttendanceNav.classList.toggle('hidden', !isWorkerAccount() || current.status !== 'active' || !/pastor/i.test(String(current.role || '')));
     document.querySelectorAll('.accountability-nav').forEach(button => button.classList.toggle('hidden', !canAccessPage(button.dataset.page)));
     const quick = document.getElementById('accountabilityQuickLink'); if (quick) quick.classList.toggle('hidden', !isMonitoringAdmin());
     const newAdminButton = document.getElementById('addAdminBtn'); if (newAdminButton) newAdminButton.classList.toggle('hidden', !owner);
