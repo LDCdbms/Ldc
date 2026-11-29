@@ -15,7 +15,17 @@
   const fmtDate=v=>v?new Date(v).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
   const greeting=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';};
   let db=null,session=null,worker=null;
-  try{db=JSON.parse(localStorage.getItem(STORE)||'null');session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
+  function readStore(key){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&Array.isArray(value.users)?value:null;}catch(_){return null;}}
+  function recoverStore(){
+    const keys=[STORE,'latterday_workers_demo_v1','latterday_workers_v1','latterday_workers_db','ldc_workers_db','church_workers_db','churchWorkersDB'];
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/(latterday|church.?workers|ldc.?workers)/i.test(k)&&!keys.includes(k))keys.push(k);}}catch(_){}
+    const candidates=keys.map((key,index)=>({key,index,data:readStore(key)})).filter(x=>x.data);
+    candidates.sort((a,b)=>(b.data.users.length-a.data.users.length)||(a.index-b.index));
+    if(!candidates.length)return null;const chosen=candidates[0];
+    if(chosen.key!==STORE){try{localStorage.setItem(STORE,JSON.stringify(chosen.data));console.warn(`Worker portal recovered ${chosen.data.users.length} saved account(s) from ${chosen.key}; the original was retained.`);}catch(e){console.warn('Worker portal account recovery copy failed:',e);}}
+    return chosen.data;
+  }
+  try{db=recoverStore();session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
   const blocked=['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'];
   if(!db||!Array.isArray(db.users)||!session||session.portal!=='worker'||!session.userId){location.replace('../index.html');return;}
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
@@ -48,8 +58,9 @@
     const welcome=`${greeting()}, ${worker.fullName||worker.username}`;
     root.className='wp-shell';
     root.innerHTML=`
+      <div class="wp-sidebar-backdrop" id="wpSidebarBackdrop" aria-hidden="true"></div>
       <aside class="wp-sidebar" id="wpSidebar">
-        <a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a>
+        <div class="wp-sidebar-heading"><a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a><button type="button" class="wp-sidebar-close" id="wpSidebarClose" aria-label="Close sidebar">×</button></div>
         <div class="wp-sidebar-caption">MY WORKSPACE</div>
         <nav class="wp-nav" aria-label="Worker dashboard navigation">
           ${nav.map(([id,icon,label,url])=>{
@@ -61,10 +72,15 @@
         <div class="wp-sidebar-foot"><span class="wp-mini-avatar">${esc(initials)}</span><span><b>${esc(worker.fullName||worker.username)}</b><small>${esc(worker.workerId||'Worker account')}</small></span></div>
       </aside>
       <div class="wp-main">
-        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-label="Open menu">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span>${esc(welcome)}</span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
+        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span class="wp-greeting"><b>${esc(greeting())}, ${esc(worker.fullName||worker.username)}</b><small>Welcome to your worker dashboard</small></span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
         <main class="wp-content">${content}<footer class="wp-footer">© The Latter Day Church of Christ · Workers & Ministry Database</footer></main>
       </div>`;
-    $('#wpMenuToggle').onclick=()=>$('#wpSidebar').classList.toggle('open');
+    const sidebar=$('#wpSidebar'),backdrop=$('#wpSidebarBackdrop'),toggle=$('#wpMenuToggle');
+    const closeSidebar=()=>{sidebar.classList.remove('open');backdrop.classList.remove('show');toggle?.setAttribute('aria-expanded','false');};
+    toggle.onclick=()=>{const open=!sidebar.classList.contains('open');sidebar.classList.toggle('open',open);backdrop.classList.toggle('show',open);toggle.setAttribute('aria-expanded',String(open));};
+    $('#wpSidebarClose').onclick=closeSidebar;backdrop.onclick=closeSidebar;
+    sidebar.querySelectorAll('a.wp-nav-link').forEach(link=>link.addEventListener('click',closeSidebar));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar();});
     $('#wpLogout').onclick=()=>{audit('Signed out','Worker portal logout');localStorage.removeItem(SESSION);location.href='../index.html';};
   }
   function visibleAnnouncements(){

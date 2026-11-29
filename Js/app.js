@@ -23,13 +23,41 @@ const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const slug=(v)=>String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let db=loadDB(), current=null, activePage='overview', readRoleId=null;
 db.branches=db.branches||[];db.announcements=db.announcements||[];db.deletedWorkers=db.deletedWorkers||[];db.announcementReads=db.announcementReads||{};db.profileChangeRequests=db.profileChangeRequests||[];INITIAL_ADMIN_ROLES.forEach(r=>{if(!db.adminRoles.some(x=>x.name===r.name))db.adminRoles.push({...r});});saveDB();
+function readCandidateStore(key){
+ try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&Array.isArray(value.users)?value:null;}catch(_){return null;}
+}
+function discoverExistingStore(){
+  const keys=[STORAGE_KEY,'latterday_workers_demo_v1','latterday_workers_v1','latterday_workers_db','ldc_workers_db','church_workers_db','churchWorkersDB'];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/(latterday|church.?workers|ldc.?workers)/i.test(k)&&!keys.includes(k))keys.push(k);}}catch(_){}
+  const candidates=keys.map((key,index)=>({key,index,data:readCandidateStore(key)})).filter(x=>x.data);
+  if(!candidates.length)return null;
+  // Prefer the database with the most worker records; retain the canonical key on ties.
+  candidates.sort((a,b)=>(b.data.users.length-a.data.users.length)||(a.index-b.index));
+  const chosen=candidates[0];
+  if(chosen.key!==STORAGE_KEY){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chosen.data));console.warn(`Recovered ${chosen.data.users.length} account(s) from saved store "${chosen.key}" into the current church database key. The original store was left untouched.`);}catch(error){console.warn('Could not copy recovered account data into the current database key:',error);}
+  }
+  return chosen.data;
+}
 function loadDB(){
- try{const old=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(old)return migrate(old);}catch(e){}
- const legacy=(()=>{try{return JSON.parse(localStorage.getItem('latterday_workers_demo_v1')||'null')}catch(e){return null}})();
+ const existing=discoverExistingStore();
+ if(existing)return migrate(existing);
  const d={roles:INITIAL_ROLES.map(r=>({...r})),departments:[...INITIAL_DEPARTMENTS],adminRoles:INITIAL_ADMIN_ROLES.map(r=>({...r})),users:[],audit:[],attendance:[],salaryHistory:[],branches:[],announcements:[],deletedWorkers:[],announcementReads:{},profileChangeRequests:[]};
  d.users.push({id:'owner-1',username:'owner',email:'owner@church.demo',phone:'+234 000 000 0000',password:'ChurchDemo123!',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString(),roleAcknowledgedAt:null});
- if(legacy?.users){legacy.users.filter(x=>!x.isOwner).forEach((u,i)=>d.users.push({...u,id:u.id||`legacy-${i}-${Date.now()}`,status:u.status||'active',permissions:u.permissions||[],isAdmin:!!u.isAdmin,adminRole:u.adminRole||'',createdAt:u.createdAt||new Date().toISOString()}));}
  saveDB(d);return d;
+}
+function normalizeLoginValue(value){return String(value??'').trim().toLowerCase();}
+function loginMatches(user,loginId){
+ const id=normalizeLoginValue(loginId);if(!id)return false;
+ const identity=[user?.username,user?.email,user?.phone,user?.loginId].map(normalizeLoginValue).filter(Boolean);
+ if(identity.includes(id))return true;
+ const digits=id.replace(/[^0-9]/g,'');
+ return digits.length>=7&&String(user?.phone||'').replace(/[^0-9]/g,'')===digits;
+}
+function passwordMatches(user,password){
+ const supplied=String(password??'');
+ const saved=user?.password??user?.loginPassword??user?.plainPassword;
+ return saved!=null&&String(saved)===supplied;
 }
 function migrate(d){
  d.roles=(d.roles||[]).map(r=>typeof r==='string'?{id:Date.now()+Math.random(),name:r,purpose:'Carries out the responsibilities assigned to this church role.',duties:['Follow the direction of the responsible ministry leader.','Carry out assigned responsibilities reliably and respectfully.','Protect confidential information and follow church policies.'],standards:'Demonstrates integrity, punctuality, confidentiality, and willingness to complete relevant training.'}:r);
@@ -58,7 +86,16 @@ function refreshSignupSelects(){fillSelect($('#signupForm select[name=role]'),db
 refreshSignupSelects();
 $('#signupForm select[name=role]').addEventListener('change',()=>{readRoleId=null;$('#signupRoleAck').checked=false;$('#signupRoleAck').disabled=true;$('#readHint').textContent='Read to the bottom of the description to enable acknowledgement.';const role=findRole($('#signupForm select[name=role]').value);if(!role){$('#signupRoleInfo').classList.add('hidden');return;}$('#signupRoleInfo').classList.remove('hidden');$('#signupRoleTitle').textContent=role.name+' — Job Description';$('#signupRoleBody').innerHTML=roleHtml(role);$('#signupRoleBody').scrollTop=0;$('#signupRolePdf').onclick=()=>downloadRolePdf(role);if($('#signupRoleBody').scrollHeight<=$('#signupRoleBody').clientHeight+2){readRoleId=role.name;$('#signupRoleAck').disabled=false;$('#readHint').textContent='Review the description and confirm that you have read and understood it.';}});
 $('#signupRoleBody').addEventListener('scroll',()=>{const el=$('#signupRoleBody');if(el.scrollTop+el.clientHeight>=el.scrollHeight-8){readRoleId=$('#signupForm select[name=role]').value;$('#signupRoleAck').disabled=false;$('#readHint').textContent='You have reached the end. Confirm that you have read and understood the description.';}});
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;saveAuthSession(u,'worker');logAction('Signed in','Account login');window.location.href='Workers/overview.html';});
+$('#loginForm').addEventListener('submit',e=>{
+ e.preventDefault();const f=new FormData(e.currentTarget),id=String(f.get('loginId')||'').trim(),pw=String(f.get('password')||'');
+ const u=db.users.find(x=>loginMatches(x,id));
+ if(!u){$('#authMessage').textContent=db.users.some(x=>!x.isOwner)?'No matching worker account was found in this browser database. Check the username, email or phone number, or contact the administrator to confirm the account was created on this website.':'No worker accounts are saved in this browser yet. Ask the church administrator to register your account.';return;}
+ if(u.isAdmin||u.isOwner){$('#authMessage').textContent='This is an administrator account. Please sign in through the separate Admin Portal.';return;}
+ if(!passwordMatches(u,pw)){ $('#authMessage').textContent='The account was found, but the password does not match. Check the password and try again.';return;}
+ if(['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'].includes(String(u.status||'').toLowerCase())){ $('#authMessage').textContent='This account is currently inactive. Please contact church administration.';return;}
+ current=u;if(!saveAuthSession(u,'worker')){ $('#authMessage').textContent='Sign-in succeeded, but this browser could not save your session. Enable site storage and try again.';return;}
+ logAction('Signed in','Worker portal login');window.location.assign('Workers/overview.html');
+});
 const workerPhotoInput=$('#workerProfilePhoto');
 async function imageFileToDataUrl(file){
   if(!file) return '';
@@ -184,11 +221,14 @@ function switchTab(which){
   $('#authMessage').textContent='';
 }
 $('#adminLoginForm').addEventListener('submit',e=>{
-  e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')||'').trim().toLowerCase(),pw=String(f.get('password')||'');
-  const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id);
-  if(!u||(!u.isAdmin&&!u.isOwner)||u.password!==pw){setAuthMessage('Administrator login failed. Use an account appointed by Admin Owner 1.');return;}
-  if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
-  current=u;saveAuthSession(u,'admin');logAction('Administrator signed in','Admin portal login');showDashboard();
+  e.preventDefault();const f=new FormData(e.currentTarget),id=String(f.get('loginId')||'').trim(),pw=String(f.get('password')||'');
+  const u=db.users.find(x=>loginMatches(x,id));
+  if(!u){setAuthMessage('No matching administrator account was found in this browser database. Confirm that the account was appointed in this website.');return;}
+  if(!u.isAdmin&&!u.isOwner){setAuthMessage('This is a worker account. Please use Worker Login.');return;}
+  if(!passwordMatches(u,pw)){setAuthMessage('The administrator account was found, but the password does not match.');return;}
+  if(['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'].includes(String(u.status||'').toLowerCase())){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
+  current=u;if(!saveAuthSession(u,'admin')){setAuthMessage('Sign-in succeeded, but this browser could not save the session. Enable site storage and try again.');return;}
+  logAction('Administrator signed in','Admin portal login');window.location.assign('Admin/overview.html');
 });
 // Route worker and administrator login buttons to their own distinct forms.
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
@@ -460,8 +500,9 @@ function restoreAuthSession(){
     return false;
   }
   current=user;
-  if(saved.portal==='worker'){ location.replace('Workers/overview.html'); return true; }
-  showDashboard();
+  // Always restore administrators into the dedicated page-based Admin Portal.
+  if(saved.portal==='admin'){location.replace('Admin/overview.html');return true;}
+  location.replace('Workers/overview.html');
   return true;
 }
 
