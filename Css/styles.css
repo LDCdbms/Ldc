@@ -9,3 +9,32 @@
 /* Extended church administration panels */
 .auth-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.owner-login-note{display:flex;flex-direction:column;gap:4px;background:#f2eff9;border:1px solid #dfd8ef;color:#4b3978;padding:12px;border-radius:10px;margin-bottom:12px;font-size:12px;line-height:1.45}.owner-login-note span{color:#5c6071}.branches-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.branch-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.branch-card h3{margin:8px 0;color:var(--navy)}.branch-card p{font-size:12px;line-height:1.55;color:#4c5a70}.branch-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.branch-help{font-size:12px;line-height:1.55;margin-bottom:12px}.branch-map{height:270px;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:10px 0 14px;z-index:1}.map-search-row{display:grid;grid-template-columns:1fr auto;gap:8px}.map-search-row input{margin:0}.map-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:25px;background:#f3f5f9;color:#687489;font-size:12px}.announcement-list{display:grid;gap:12px}.announcement-card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px}.announcement-card h3,.announcement-card h4{margin:7px 0;color:var(--navy)}.announcement-card p{font-size:13px;line-height:1.65;color:#445168;white-space:normal}.announcement-meta{font-size:10px;color:#7c8799}.announcement-card .role-card-actions{margin-top:12px}.tag.sacked{background:#f7e8e8;color:#992f2f}.tag.inactive{background:#eef0f4;color:#667085}.tag.transferred{background:#eaf2fb;color:#285c91}.tag.retired{background:#f1eff9;color:#5d4b7e}
 @media(max-width:760px){.branches-grid{grid-template-columns:1fr}.auth-tabs{gap:5px}.auth-tabs .tab{font-size:11px;padding:9px 5px}.map-search-row{grid-template-columns:1fr}.branch-map{height:230px}}
+
+
+/* Worldwide worker location picker */
+.worker-location-section{border:1px solid var(--line);border-radius:13px;background:#fbfcff;padding:14px;margin:3px 0 15px}
+.location-section-heading h3{margin:0 0 4px;color:var(--navy);font-size:15px}
+.location-section-heading p{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+.location-autocomplete{position:relative;z-index:8}
+.location-autocomplete>label{display:block;font-size:12px;font-weight:800;color:#46536a;margin:0 0 6px}
+.location-autocomplete input{margin:0;background:#fff}
+.location-suggestions{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #d9deea;border-radius:11px;box-shadow:0 14px 32px #172b481c;z-index:40;padding:5px}
+.location-option{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px;border:0;border-radius:8px;background:#fff;text-align:left;cursor:pointer;color:#344258}
+.location-option:hover,.location-option.active{background:#f2eff9}
+.location-option-icon{font-size:19px;color:var(--purple);line-height:1.2}
+.location-option strong,.location-option small{display:block}
+.location-option strong{font-size:12px;color:var(--navy);line-height:1.4}
+.location-option small{font-size:10px;color:var(--muted);line-height:1.45;margin-top:2px}
+.location-empty{padding:13px;font-size:11px;color:var(--muted);line-height:1.5}
+.location-control-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.location-control-row button{flex-shrink:0}
+.location-status{font-size:10px;color:var(--muted);line-height:1.5}
+.location-status.success{color:#17775a}
+.location-status.error{color:#b43d35}
+.worker-location-map{height:245px;width:100%;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#edf1f6;position:relative;z-index:1}
+.location-map-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:11px;line-height:1.5}
+.location-summary{display:flex;flex-direction:column;gap:3px;background:#f2eff9;border:1px solid #e1daef;padding:10px 12px;border-radius:9px;margin-top:9px;min-width:0}
+.location-summary strong{font-size:10px;color:#4b3978;text-transform:uppercase;letter-spacing:.04em}
+.location-summary span{font-size:11px;color:#40506a;line-height:1.5;overflow-wrap:anywhere}
+.location-privacy-note{margin:8px 0 0;line-height:1.5}
+@media(max-width:520px){.worker-location-section{padding:11px}.worker-location-map{height:215px}.location-control-row{align-items:flex-start;flex-direction:column}}
