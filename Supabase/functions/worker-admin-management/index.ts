@@ -10,7 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const allowedStatuses = new Set(["active", "suspended", "inactive", "transferred", "retired", "sacked"]);
+const allowedStatuses = new Set(["active", "suspended", "inactive", "transferred", "retired", "sacked", "resigned", "terminated", "on_leave", "under_review"]);
 
 function response(status: number, payload: Record<string, unknown>) {
   return new Response(JSON.stringify(payload), {
