@@ -191,3 +191,70 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Worker monitoring & accountability module */
+.accountability-nav-group{display:flex;flex-direction:column;gap:4px;margin-top:8px;padding-top:10px;border-top:1px solid rgba(100,116,139,.18)}
+.nav-section-label{padding:7px 10px 3px;color:#756b91;font-size:10px;font-weight:800;letter-spacing:.12em}
+.accountability-nav{width:100%}
+.accountability-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:16px 0}
+.accountability-metric{background:#fff;border:1px solid #e2e7f0;border-radius:15px;padding:16px;box-shadow:0 5px 16px rgba(24,42,72,.045);min-width:0}
+.accountability-metric span{display:block;color:#64748b;font-size:12px;font-weight:600;line-height:1.35}
+.accountability-metric strong{display:block;color:#1b3153;font-size:27px;margin-top:7px;overflow-wrap:anywhere}
+.accountability-two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.accountability-list{display:flex;flex-direction:column;gap:10px}
+.accountability-list-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #edf0f5;min-width:0}
+.accountability-list-item:last-child{border-bottom:0}
+.accountability-list-item>div{min-width:0;flex:1}
+.accountability-list-item strong{display:block;color:#1e3150;overflow-wrap:anywhere}
+.accountability-list-item p{margin:4px 0;color:#66748a;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.accountability-list-item small{display:block;color:#78869a;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.accountability-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.accountability-form label,.accountability-inline label{display:flex;flex-direction:column;gap:6px;color:#34445d;font-size:13px;font-weight:650;min-width:0}
+.accountability-form input,.accountability-form select,.accountability-form textarea,.accountability-inline input,.accountability-inline select{width:100%;max-width:100%;border:1px solid #dce3ee;border-radius:10px;padding:11px 12px;background:#fff;color:#1d2c44;font:inherit;min-width:0}
+.accountability-form textarea{resize:vertical}
+.accountability-form button,.accountability-inline button{align-self:end}
+.accountability-form .field-span{grid-column:1/-1}
+.accountability-inline{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.accountability-inline label{min-width:180px}
+.schedule-field{grid-column:1/-1;border:1px solid #e1e7f0;border-radius:12px;padding:12px}
+.schedule-field legend{padding:0 6px;color:#45546c;font-weight:700;font-size:13px}
+.day-picks{display:flex;flex-wrap:wrap;gap:12px}
+.day-picks label{display:flex;flex-direction:row;align-items:center;gap:5px;font-weight:500}
+.day-picks input{width:auto}
+.progress-track{height:9px;border-radius:999px;background:#edf0f5;overflow:hidden;margin:8px 0 16px}
+.progress-track span{display:block;height:100%;background:linear-gradient(90deg,#4e8a70,#6f55a7);border-radius:999px}
+.employment-status-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.employment-status-card{background:#f8f9fc;border:1px solid #e7ebf2;border-radius:12px;padding:13px;min-width:0}
+.employment-status-card strong{display:flex;justify-content:space-between;gap:8px;color:#253752;font-size:13px}
+.employment-status-card strong span{background:#e9e5f6;border-radius:20px;padding:2px 8px}
+.employment-status-card p{color:#65748b;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.review-item{align-items:flex-start}
+.review-item .count-tag{flex-shrink:0}
+.accountability-list .tag{white-space:nowrap}
+.tag.needs_review,.tag.review_required{background:#fff1db;color:#9a5a09}
+.tag.verified,.tag.eligible,.tag.approved_exception{background:#e2f4e9;color:#16633a}
+.tag.not_eligible,.tag.resigned,.tag.retired,.tag.terminated{background:#fce8e8;color:#9e2c35}
+.tag.pending,.tag.on_leave{background:#edf0fa;color:#4e5b7a}
+.accountability-form .message{grid-column:1/-1}
+@media(max-width:1050px){.accountability-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.employment-status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.accountability-two-col{grid-template-columns:1fr}.accountability-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.accountability-form{grid-template-columns:1fr}.accountability-form .field-span,.schedule-field{grid-column:1}.employment-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.accountability-list-item{align-items:flex-start;flex-wrap:wrap}.accountability-inline{align-items:stretch;flex-direction:column}.accountability-inline label{min-width:0}.accountability-inline button{width:100%}}
+@media(max-width:420px){.accountability-metrics{gap:8px}.accountability-metric{padding:12px}.accountability-metric strong{font-size:23px}.employment-status-grid{grid-template-columns:1fr}.nav-section-label{font-size:9px}}
+
+/* Worker accountability: employment history, reports and status registers */
+.accountability-nav-group{margin-top:14px}
+.accountability-nav-group .nav-section-label{padding:12px 14px 6px;font-size:.68rem;font-weight:800;letter-spacing:.12em;opacity:.72}
+.accountability-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.accountability-inline select,.accountability-inline input{max-width:100%;min-width:150px}
+.employment-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.employment-status-card{min-width:0;border:1px solid var(--line,#e2e6ef);border-radius:16px;padding:15px;background:var(--surface,#fff)}
+.employment-status-card>strong{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.employment-status-card>strong span{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:99px;padding:0 8px;background:var(--soft,#f1effa);font-size:.82rem}
+.employment-register-list{display:grid;gap:9px;max-height:260px;overflow:auto}
+.employment-register-list>div{padding:9px 10px;border-radius:10px;background:var(--soft,#f7f8fb);min-width:0}
+.employment-register-list b,.employment-register-list small{display:block;overflow-wrap:anywhere}
+.employment-register-list small{margin-top:3px;color:var(--muted,#687386);font-size:.78rem;line-height:1.4}
+#employmentEventsTable td:first-child{min-width:190px}
+#employmentEventsTable .subline{white-space:normal;overflow-wrap:anywhere}
+#retirementDetailsWrap>.accountability-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px;border:1px solid var(--line,#e2e6ef);border-radius:12px}
+#retirementDetailsWrap .small-note{align-self:end;margin:0;padding:10px 0}
+@media(max-width:720px){.employment-status-grid{grid-template-columns:minmax(0,1fr)}.accountability-inline{align-items:stretch}.accountability-inline>*{width:100%}#retirementDetailsWrap>.accountability-form{grid-template-columns:minmax(0,1fr)}}
