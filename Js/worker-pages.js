@@ -15,24 +15,17 @@
   const fmtDate=v=>v?new Date(v).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
   const greeting=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';};
   let db=null,session=null,worker=null;
-  function readStore(key){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&Array.isArray(value.users)?value:null;}catch(_){return null;}}
-  function recoverStore(){
-    const keys=[STORE,'latterday_workers_demo_v1','latterday_workers_v1','latterday_workers_db','ldc_workers_db','church_workers_db','churchWorkersDB'];
-    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/(latterday|church.?workers|ldc.?workers)/i.test(k)&&!keys.includes(k))keys.push(k);}}catch(_){}
-    const candidates=keys.map((key,index)=>({key,index,data:readStore(key)})).filter(x=>x.data);
-    candidates.sort((a,b)=>(b.data.users.length-a.data.users.length)||(a.index-b.index));
-    if(!candidates.length)return null;const chosen=candidates[0];
-    if(chosen.key!==STORE){try{localStorage.setItem(STORE,JSON.stringify(chosen.data));console.warn(`Worker portal recovered ${chosen.data.users.length} saved account(s) from ${chosen.key}; the original was retained.`);}catch(e){console.warn('Worker portal account recovery copy failed:',e);}}
-    return chosen.data;
-  }
-  try{db=recoverStore();session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
+  try{db=JSON.parse(localStorage.getItem(STORE)||'null');session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
   const blocked=['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'];
   if(!db||!Array.isArray(db.users)||!session||session.portal!=='worker'||!session.userId){location.replace('../index.html');return;}
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
   if(!worker||blocked.includes(String(worker.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('../index.html');return;}
   db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];
-  const branch=(db.branches||[]).find(b=>b.id===worker.branchId)||null;
+  db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];
   const isPastor=/pastor/i.test(String(worker.role||''));
+  const activeWorkerAssignment=(db.workerAssignments||[]).filter(a=>a.workerId===worker.id&&(a.status==='active'||a.assignmentStatus==='active'||a.assignment_status==='active')).sort((a,b)=>String(b.startDate||b.start_date||'').localeCompare(String(a.startDate||a.start_date||'')))[0]||null;
+  const workerBranchId=activeWorkerAssignment?.branchId||activeWorkerAssignment?.branch_id||worker.branchId||null;
+  const branch=(db.branches||[]).find(b=>b.id===workerBranchId)||null;
   const photo=worker.profilePhotoData||worker.profilePhoto||worker.photoData||'';
   const initials=String(worker.fullName||worker.username||'LDC').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'LDC';
   const nav=[
@@ -42,7 +35,9 @@
     ['announcements','▣','Announcements','announcements.html'],
     ['my-job-description','♧','My job description','my-job-description.html'],
     ['update-church-attendance','✓','Update Church attendance','update-church-attendance.html'],
-    ['id-card','▣','My worker ID card','id-card.html']
+    ['id-card','▣','My worker ID card','id-card.html'],
+    ['membership-registration','♙','Membership Registration','membership-registration.html'],
+    ['branch-membership-overview','▦','Branch Membership Overview','branch-membership-overview.html']
   ];
   function save(){try{localStorage.setItem(STORE,JSON.stringify(db));return true;}catch(e){alert('This browser could not save your changes. Please contact church administration.');return false;}}
   function audit(action,details){db.audit.unshift({at:new Date().toISOString(),actor:worker.username,action,details});db.audit=db.audit.slice(0,1000);save();}
@@ -58,12 +53,11 @@
     const welcome=`${greeting()}, ${worker.fullName||worker.username}`;
     root.className='wp-shell';
     root.innerHTML=`
-      <div class="wp-sidebar-backdrop" id="wpSidebarBackdrop" aria-hidden="true"></div>
       <aside class="wp-sidebar" id="wpSidebar">
-        <div class="wp-sidebar-heading"><a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a><button type="button" class="wp-sidebar-close" id="wpSidebarClose" aria-label="Close sidebar">×</button></div>
+        <a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a>
         <div class="wp-sidebar-caption">MY WORKSPACE</div>
         <nav class="wp-nav" aria-label="Worker dashboard navigation">
-          ${nav.map(([id,icon,label,url])=>{
+          ${nav.filter(([id])=>!['membership-registration','branch-membership-overview'].includes(id)||isPastor).map(([id,icon,label,url])=>{
             const isAttendance=id==='update-church-attendance';
             const disabled=isAttendance&&(!isPastor||worker.status!=='active');
             return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;
@@ -72,15 +66,10 @@
         <div class="wp-sidebar-foot"><span class="wp-mini-avatar">${esc(initials)}</span><span><b>${esc(worker.fullName||worker.username)}</b><small>${esc(worker.workerId||'Worker account')}</small></span></div>
       </aside>
       <div class="wp-main">
-        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span class="wp-greeting"><b>${esc(greeting())}, ${esc(worker.fullName||worker.username)}</b><small>Welcome to your worker dashboard</small></span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
+        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-label="Open menu">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span>${esc(welcome)}</span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
         <main class="wp-content">${content}<footer class="wp-footer">© The Latter Day Church of Christ · Workers & Ministry Database</footer></main>
       </div>`;
-    const sidebar=$('#wpSidebar'),backdrop=$('#wpSidebarBackdrop'),toggle=$('#wpMenuToggle');
-    const closeSidebar=()=>{sidebar.classList.remove('open');backdrop.classList.remove('show');toggle?.setAttribute('aria-expanded','false');};
-    toggle.onclick=()=>{const open=!sidebar.classList.contains('open');sidebar.classList.toggle('open',open);backdrop.classList.toggle('show',open);toggle.setAttribute('aria-expanded',String(open));};
-    $('#wpSidebarClose').onclick=closeSidebar;backdrop.onclick=closeSidebar;
-    sidebar.querySelectorAll('a.wp-nav-link').forEach(link=>link.addEventListener('click',closeSidebar));
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar();});
+    $('#wpMenuToggle').onclick=()=>$('#wpSidebar').classList.toggle('open');
     $('#wpLogout').onclick=()=>{audit('Signed out','Worker portal logout');localStorage.removeItem(SESSION);location.href='../index.html';};
   }
   function visibleAnnouncements(){
@@ -138,6 +127,7 @@
         <a href="my-job-description.html"><span>♧</span><b>My job description</b><small>Read your assigned duties</small></a>
         <a href="update-church-attendance.html" class="${!isPastor||worker.status!=='active'?'disabled':''}"><span>✓</span><b>Update Church attendance</b><small>${isPastor&&worker.status==='active'?'Submit service attendance for your branch':'Available to active pastors'}</small></a>
         <a href="id-card.html"><span>▣</span><b>My worker ID card</b><small>View and print your generated card</small></a>
+        ${isPastor?'<a href="membership-registration.html"><span>♙</span><b>Membership Registration</b><small>Register and update members in your assigned branch</small></a><a href="branch-membership-overview.html"><span>▦</span><b>Branch Membership Overview</b><small>View active, fluctuating and former members</small></a>':''}
       </div>
       <div class="wp-dashboard-bottom"><section class="wp-panel"><div class="wp-panel-title"><h2>Latest announcements</h2><a href="announcements.html">View all</a></div>${announcements.length?announcements.map(a=>`<article class="wp-announcement-preview"><small>${esc(fmtDate(a.createdAt||a.publishedAt))}</small><b>${esc(a.title)}</b><p>${esc(a.body)}</p></article>`).join(''):'<p class="wp-muted">There are no new announcements for your account.</p>'}</section><section class="wp-panel"><div class="wp-panel-title"><h2>Your assigned role</h2><a href="my-job-description.html">Read duties</a></div><h3>${esc(r?.name||worker.role||'Not assigned')}</h3><p>${esc(r?.purpose||'Your role information will appear here.')}</p><a class="wp-primary" href="id-card.html">View generated worker ID card</a></section></div>`);
   }
@@ -188,6 +178,69 @@
     shell(`${pageHead('IDENTIFICATION','My worker ID card','Your card is generated automatically from your approved worker information. Pending profile changes are not shown until approved.')}<div class="wp-idcard-actions"><button class="wp-primary" id="wpPrintCard">Print / Save as PDF</button><span>Choose “Save as PDF” in your browser’s print options.</span></div>${idCardMarkup()}<p class="wp-muted">If your name, photo, role, department or branch is incorrect, submit a profile update request or contact church administration. The card reflects the latest approved record.</p>`);
     $('#wpPrintCard').onclick=()=>window.print();
   }
+  function memberBranchName(id){const b=(db.branches||[]).find(x=>x.id===id);return b?.name||b?.branch_name||'Unknown branch';}
+  function memberPhoneKey(v){return String(v||'').replace(/\D/g,'');}
+  function makeMemberNumber(){
+    const year=new Date().getFullYear();
+    const seq=(db.churchMembers||[]).reduce((max,m)=>{const n=Number(String(m.membershipNumber||'').split('-').pop());return Number.isFinite(n)?Math.max(max,n):max;},0)+1;
+    return `LDC-MBR-${year}-${String(seq).padStart(6,'0')}`;
+  }
+  function memberHistoryEvent(member,type,details={}){
+    db.membershipHistory.unshift({id:`membership-history-${crypto.randomUUID?.()||Date.now()}`,memberId:member.id,membershipNumber:member.membershipNumber,type,branchId:member.branchId,actorId:worker.id,actorName:worker.fullName||worker.username,actorRole:worker.role,eventAt:new Date().toISOString(),details,...details});
+  }
+  function memberStatusPill(status){const s=String(status||'active').toLowerCase();return `<span class="wp-member-status ${esc(s)}">${esc(s)}</span>`;}
+  function membershipRows(rows){
+    if(!rows.length)return '<div class="wp-panel"><p class="wp-muted">No members have been registered in this branch yet.</p></div>';
+    return `<div class="wp-member-table-wrap"><table class="wp-member-table"><thead><tr><th>Member</th><th>Membership ID</th><th>Phone</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead><tbody>${rows.map(m=>`<tr>
+      <td><b>${esc(m.fullName)}</b><small>${esc(m.occupation||'Occupation not provided')}</small></td><td>${esc(m.membershipNumber)}</td><td>${esc(m.phone)}</td><td>${memberStatusPill(m.status)}</td><td>${esc(fmtDate(m.registeredAt))}</td>
+      <td><div class="wp-member-actions"><button class="wp-secondary" data-member-edit="${esc(m.id)}">Edit details</button><select data-member-status-select="${esc(m.id)}" aria-label="Change membership status"><option value="active" ${m.status==='active'?'selected':''}>Active</option><option value="fluctuating" ${m.status==='fluctuating'?'selected':''}>Fluctuating</option><option value="left" ${m.status==='left'?'selected':''}>Left</option></select><button class="wp-secondary" data-member-save-status="${esc(m.id)}">Update status</button>${(db.branches||[]).filter(b=>b.id!==m.branchId&&(b.status||b.branch_status||'active')==='active').length?`<select data-member-transfer-target="${esc(m.id)}" aria-label="Select transfer branch"><option value="">Transfer to branch…</option>${(db.branches||[]).filter(b=>b.id!==m.branchId&&(b.status||b.branch_status||'active')==='active').map(b=>`<option value="${esc(b.id)}">${esc(b.name||b.branch_name)}</option>`).join('')}</select><button class="wp-secondary" data-member-transfer="${esc(m.id)}">Request transfer</button>`:''}</div></td>
+    </tr>`).join('')}</tbody></table></div>`;
+  }
+  function renderMembershipRegistration(){
+    if(!isPastor||worker.status!=='active'){
+      shell(`${pageHead('CHURCH MEMBERSHIP','Membership registration','Member registration is available only to active pastors and assistant pastors.')}<section class="wp-panel"><h2>Access restricted</h2><p class="wp-muted">Your account must have an active Pastor or Assistant Pastor role and an assigned branch to register church members.</p></section>`);return;
+    }
+    if(!activeWorkerAssignment||!branch||(branch.status||branch.branch_status||'active')!=='active'){shell(`${pageHead('CHURCH MEMBERSHIP','Membership registration','Register members under your assigned church branch.')}<section class="wp-panel"><h2>Active branch assignment required</h2><p class="wp-muted">Your account must have an active assignment to an active church branch. Contact church administration before registering members.</p></section>`);return;}
+    const rows=db.churchMembers.filter(m=>m.branchId===workerBranchId).sort((a,b)=>new Date(b.registeredAt||0)-new Date(a.registeredAt||0));
+    const active=rows.filter(m=>m.status==='active').length,fluctuating=rows.filter(m=>m.status==='fluctuating').length,left=rows.filter(m=>m.status==='left').length;
+    shell(`${pageHead('CHURCH MEMBERSHIP','Latter Church of Christ Membership Registration','Register members and maintain accurate records for your assigned branch.')}<section class="wp-welcome-banner"><div><span class="wp-eyebrow">PASTOR MEMBERSHIP DESK</span><h2>${esc(branch.name||branch.branch_name||'Your branch')}</h2><p>All records created here are tied to your assigned branch and your worker account.</p></div><div class="wp-welcome-avatar">♙</div></section>
+      <div class="wp-metric-grid"><article><span>Total registered</span><strong>${rows.length}</strong></article><article><span>Active</span><strong>${active}</strong></article><article><span>Fluctuating</span><strong>${fluctuating}</strong></article><article><span>Left</span><strong>${left}</strong></article></div>
+      <section class="wp-panel"><h2>Register a church member</h2><p class="wp-muted">Complete the details below. A unique Membership ID and registration date are generated automatically.</p>
+      <form id="churchMemberRegistrationForm" class="wp-form"><div class="wp-form-grid">
+      <label>Full name<input name="fullName" maxlength="160" required autocomplete="name"></label>
+      <label>Phone number<input name="phone" type="tel" maxlength="32" required autocomplete="tel" placeholder="Include country code"></label>
+      <label class="wp-form-wide">Home address<textarea name="homeAddress" rows="2" maxlength="500" required></textarea></label>
+      <label>Marital status<select name="maritalStatus" required><option value="">Select marital status</option><option value="single">Single</option><option value="married">Married</option><option value="widowed">Widowed</option><option value="divorced">Divorced</option><option value="separated">Separated</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label>
+      <label>Occupation<input name="occupation" maxlength="120" required></label>
+      <label>Membership status<select name="status" required><option value="active">Active</option><option value="fluctuating">Fluctuating</option><option value="left">Left</option></select></label>
+      <div class="wp-form-wide wp-member-registration-note"><b>Branch:</b> ${esc(branch.name||branch.branch_name)} · <b>Registered by:</b> ${esc(worker.fullName||worker.username)} (${esc(worker.role)})</div>
+      </div><button class="wp-primary" type="submit">Register member</button><p id="memberRegistrationFeedback" class="wp-feedback" role="status"></p></form></section>
+      <section class="wp-panel"><div class="wp-panel-title"><div><h2>Members in my branch</h2><p class="wp-muted">Search, update member details, change membership status or request a branch transfer.</p></div><span class="wp-status-pill">${rows.length} records</span></div><input id="workerMemberSearch" class="wp-member-search" type="search" placeholder="Search by member name, phone or Membership ID"> <div id="workerMemberRows">${membershipRows(rows)}</div></section>`);
+    const form=$('#churchMemberRegistrationForm');
+    form?.addEventListener('submit',e=>{
+      e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());const name=d.fullName.trim(),phone=d.phone.trim(),phoneKey=memberPhoneKey(phone);
+      if(!name||!phoneKey||!d.homeAddress.trim()||!d.maritalStatus||!d.occupation.trim()){$('#memberRegistrationFeedback').textContent='Complete all required member information.';return;}
+      const possible=db.churchMembers.find(m=>memberPhoneKey(m.phone)===phoneKey&&String(m.fullName||'').trim().toLowerCase()===name.toLowerCase());
+      if(possible){$('#memberRegistrationFeedback').textContent=`Possible duplicate: ${possible.membershipNumber} already exists under ${memberBranchName(possible.branchId)}. Use the existing membership record; request a transfer if the member has moved branches or ask an administrator to reactivate a former member.`;return;}
+      const sharedPhone=db.churchMembers.find(m=>memberPhoneKey(m.phone)===phoneKey);
+      if(sharedPhone&&!confirm(`This phone number is already associated with ${sharedPhone.fullName} (${sharedPhone.membershipNumber}) in ${memberBranchName(sharedPhone.branchId)}. Some households share a phone number. Continue only if this is a different person and the number is legitimately shared.`))return;
+      const member={id:`church-member-${crypto.randomUUID?.()||Date.now()}`,membershipNumber:makeMemberNumber(),fullName:name,phone,homeAddress:d.homeAddress.trim(),maritalStatus:d.maritalStatus,occupation:d.occupation.trim(),status:d.status,initialStatus:d.status,branchId:workerBranchId,initialBranchId:workerBranchId,registeredBy:worker.id,registeredByName:worker.fullName||worker.username,registeredByRole:worker.role,registeredAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+      db.churchMembers.unshift(member);memberHistoryEvent(member,'registered',{toStatus:member.status,toBranchId:workerBranchId});save();audit('Church member registered',`${member.membershipNumber} · ${member.fullName} · ${branch.name||branch.branch_name}`);renderMembershipRegistration();
+    });
+    $('#workerMemberSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();const filtered=db.churchMembers.filter(m=>m.branchId===workerBranchId&&[m.fullName,m.phone,m.membershipNumber].join(' ').toLowerCase().includes(q));$('#workerMemberRows').innerHTML=membershipRows(filtered);});
+    $('#workerMemberRows')?.addEventListener('click',e=>{
+      const edit=e.target.closest('[data-member-edit]'),status=e.target.closest('[data-member-save-status]'),transfer=e.target.closest('[data-member-transfer]');
+      if(edit){const m=db.churchMembers.find(x=>x.id===edit.dataset.memberEdit&&x.branchId===workerBranchId);if(!m)return;const fullName=prompt('Member full name:',m.fullName);if(fullName===null)return;const phone=prompt('Phone number:',m.phone);if(phone===null)return;const homeAddress=prompt('Home address:',m.homeAddress);if(homeAddress===null)return;const maritalStatus=prompt('Marital status (Single, Married, Widowed, Divorced, Separated, Other):',m.maritalStatus);if(maritalStatus===null)return;const occupation=prompt('Occupation:',m.occupation);if(occupation===null)return;if(!fullName.trim()||!memberPhoneKey(phone)||!homeAddress.trim()||!occupation.trim())return alert('Name, phone, address and occupation are required.');const normalizedPhone=memberPhoneKey(phone);const duplicate=db.churchMembers.find(x=>x.id!==m.id&&memberPhoneKey(x.phone)===normalizedPhone&&String(x.fullName||'').trim().toLowerCase()===fullName.trim().toLowerCase());if(duplicate)return alert(`This person already has Membership ID ${duplicate.membershipNumber}. Use a transfer request instead of creating a duplicate.`);const shared=db.churchMembers.find(x=>x.id!==m.id&&memberPhoneKey(x.phone)===normalizedPhone);if(shared&&!confirm(`This phone number is also used by ${shared.fullName} (${shared.membershipNumber}). Continue only if this is a different person sharing a family phone.`))return;const old={fullName:m.fullName,phone:m.phone,homeAddress:m.homeAddress,maritalStatus:m.maritalStatus,occupation:m.occupation};Object.assign(m,{fullName:fullName.trim(),phone:phone.trim(),homeAddress:homeAddress.trim(),maritalStatus:maritalStatus.trim().toLowerCase().replace(/[ -]+/g,'_'),occupation:occupation.trim(),updatedAt:new Date().toISOString()});memberHistoryEvent(m,'updated',{old,new:{fullName:m.fullName,phone:m.phone,homeAddress:m.homeAddress,maritalStatus:m.maritalStatus,occupation:m.occupation}});save();audit('Church member details updated',m.membershipNumber);renderMembershipRegistration();}
+      if(status){const m=db.churchMembers.find(x=>x.id===status.dataset.memberSaveStatus&&x.branchId===workerBranchId);if(!m)return;const sel=$(`[data-member-status-select="${CSS.escape(m.id)}"]`);const next=sel?.value||m.status;if(next===m.status)return;const old=m.status;const reason=prompt(`Reason for changing ${m.fullName} from ${old} to ${next}:`);if(reason===null)return;m.status=next;m.updatedAt=new Date().toISOString();memberHistoryEvent(m,'status_changed',{fromStatus:old,toStatus:next,reason:reason.trim()});save();audit('Church member status changed',`${m.membershipNumber}: ${old} → ${next}`);renderMembershipRegistration();}
+      if(transfer){const m=db.churchMembers.find(x=>x.id===transfer.dataset.memberTransfer&&x.branchId===workerBranchId);if(!m)return;const target=$(`[data-member-transfer-target="${CSS.escape(m.id)}"]`)?.value;if(!target||target===m.branchId)return alert('Choose a different destination branch.');const branchTarget=db.branches.find(b=>b.id===target);if(!branchTarget)return;const pending=db.membershipTransfers.some(t=>t.memberId===m.id&&t.status==='pending');if(pending)return alert('A transfer request is already awaiting review.');const note=prompt(`Reason for transferring ${m.fullName} to ${branchTarget.name||branchTarget.branch_name}:`,'Member relocation');if(note===null||!note.trim())return;const row={id:`member-transfer-${crypto.randomUUID?.()||Date.now()}`,memberId:m.id,membershipNumber:m.membershipNumber,fromBranchId:m.branchId,toBranchId:target,status:'pending',requestedBy:worker.id,requestedByName:worker.fullName||worker.username,requestedByRole:worker.role,requestedAt:new Date().toISOString(),note:note.trim()};db.membershipTransfers.unshift(row);memberHistoryEvent(m,'transfer_requested',{fromBranchId:m.branchId,toBranchId:target,transferId:row.id,note:row.note});save();audit('Membership transfer requested',`${m.membershipNumber} → ${branchTarget.name||branchTarget.branch_name}`);renderMembershipRegistration();}
+    });
+  }
+  function renderBranchMembershipOverview(){
+    if(!isPastor||worker.status!=='active'||!branch){shell(`${pageHead('CHURCH MEMBERSHIP','Branch Membership Overview','Review the membership position of your assigned branch.')}<section class="wp-panel"><p class="wp-muted">This section is available to active Pastors and Assistant Pastors with an assigned branch.</p></section>`);return;}
+    const rows=db.churchMembers.filter(m=>m.branchId===workerBranchId).sort((a,b)=>String(a.fullName).localeCompare(String(b.fullName)));const active=rows.filter(m=>m.status==='active').length,fluctuating=rows.filter(m=>m.status==='fluctuating').length,left=rows.filter(m=>m.status==='left').length;
+    shell(`${pageHead('BRANCH MEMBERSHIP','Branch Membership Overview','A branch-scoped summary of registered church members.')}<div class="wp-metric-grid"><article><span>Total registered</span><strong>${rows.length}</strong></article><article><span>Active members</span><strong>${active}</strong></article><article><span>Fluctuating members</span><strong>${fluctuating}</strong></article><article><span>Members who left</span><strong>${left}</strong></article></div><section class="wp-panel"><h2>${esc(branch.name||branch.branch_name)} · Member register</h2><input id="workerBranchMemberSearch" class="wp-member-search" type="search" placeholder="Search by name, phone or Membership ID"><div id="workerBranchMemberRows">${membershipRows(rows)}</div><p class="wp-muted">Membership transfers to another branch require review and approval. Member records are retained rather than duplicated or deleted.</p><a class="wp-primary" href="membership-registration.html">Register a member</a></section>`);
+    $('#workerBranchMemberSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();const filtered=db.churchMembers.filter(m=>m.branchId===workerBranchId&&[m.fullName,m.phone,m.membershipNumber].join(' ').toLowerCase().includes(q));$('#workerBranchMemberRows').innerHTML=membershipRows(filtered);});
+  }
   function renderAttendanceShell(){
     shell(`${pageHead('PASTOR REPORTING','Update Church attendance','Submit attendance for a service at your assigned branch. Only active workers with a Pastor role can submit a report.')}<div id="churchAttendanceRoot"><div class="wp-panel"><p class="wp-muted">Loading your attendance form…</p></div></div>`);
   }
@@ -199,6 +252,8 @@
     case 'my-job-description':renderMyJob();break;
     case 'id-card':renderIdCard();break;
     case 'attendance':renderAttendanceShell();break;
+    case 'membership-registration':renderMembershipRegistration();break;
+    case 'branch-membership-overview':renderBranchMembershipOverview();break;
     default:renderOverview();
   }
 })();
