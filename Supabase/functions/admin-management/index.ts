@@ -30,6 +30,20 @@ const ALLOWED_PERMISSIONS = new Set([
   "manage_announcements",
   "delete_workers",
   "manage_worker_status",
+  "create_workers",
+  "approve_profile_changes",
+  "view_worker_monitoring",
+  "manage_worker_monitoring",
+  "manage_assignments",
+  "verify_branch_workers",
+  "view_branch_reports",
+  "manage_branch_reports",
+  "record_branch_attendance",
+  "review_performance",
+  "view_employment_records",
+  "manage_employment_records",
+  "view_payroll_verification",
+  "manage_payroll_verification",
 ]);
 
 function response(status: number, payload: Record<string, unknown>) {
@@ -101,10 +115,21 @@ Deno.serve(async (req: Request) => {
     if (workerError || !worker) return response(404, { error: "Worker account was not found." });
     if (worker.approval_status !== "active") return response(409, { error: "Only approved active workers can be appointed as administrators." });
     const { data: role, error: roleError } = await serviceClient
-      .from("admin_roles").select("id").eq("id", roleId).maybeSingle();
+      .from("admin_roles").select("id,role_name,permissions").eq("id", roleId).maybeSingle();
     if (roleError || !role) return response(404, { error: "Administrator role was not found." });
+    let assignedBranchId: string | null = null;
+    if (body.assigned_branch_id !== undefined && body.assigned_branch_id !== null) {
+      if (!isUuid(body.assigned_branch_id)) return response(400, { error: "assigned_branch_id must be a UUID or null." });
+      const { data: branch } = await serviceClient.from("church_branches").select("id").eq("id", body.assigned_branch_id).eq("branch_status", "active").maybeSingle();
+      if (!branch) return response(404, { error: "The assigned church branch was not found or is inactive." });
+      assignedBranchId = body.assigned_branch_id;
+    }
+    const rolePermissions = Array.isArray(role.permissions) ? role.permissions : [];
+    if (rolePermissions.includes("verify_branch_workers") && !assignedBranchId) {
+      return response(400, { error: "A Branch Supervisor must be assigned to one active church branch." });
+    }
     const { data: existing, error: existingError } = await serviceClient
-      .from("admin_members").select("user_id,is_owner").eq("user_id", targetId).maybeSingle();
+      .from("admin_members").select("user_id,is_owner,assigned_branch_id,admin_role_id").eq("user_id", targetId).maybeSingle();
     if (existingError) return response(500, { error: "Could not verify existing administrator membership." });
     if (existing?.is_owner) return response(409, { error: "Admin Owner 1 cannot be replaced or changed through this function." });
     const record = {
@@ -114,6 +139,7 @@ Deno.serve(async (req: Request) => {
       appointed_by: actorId,
       appointed_at: new Date().toISOString(),
       is_active: true,
+      assigned_branch_id: assignedBranchId,
     };
     const write = existing
       ? await serviceClient.from("admin_members").update(record).eq("user_id", targetId).eq("is_owner", false).select().single()
@@ -121,12 +147,12 @@ Deno.serve(async (req: Request) => {
     if (write.error) return response(400, { error: write.error.message });
     result = write.data;
     auditAction = "administrator_appointed";
-    auditDetails = { target_user_id: targetId, admin_role_id: roleId };
+    auditDetails = { target_user_id: targetId, admin_role_id: roleId, assigned_branch_id: assignedBranchId };
   } else if (action === "update") {
     const targetId = body.user_id;
     if (!isUuid(targetId)) return response(400, { error: "A valid user_id is required." });
     const { data: current, error: currentError } = await serviceClient
-      .from("admin_members").select("user_id,is_owner").eq("user_id", targetId).maybeSingle();
+      .from("admin_members").select("user_id,is_owner,assigned_branch_id,admin_role_id").eq("user_id", targetId).maybeSingle();
     if (currentError) return response(500, { error: "Could not verify administrator membership." });
     if (!current) return response(404, { error: "Administrator membership was not found." });
     if (current.is_owner) return response(409, { error: "Admin Owner 1 cannot be modified." });
@@ -138,6 +164,21 @@ Deno.serve(async (req: Request) => {
       changes.admin_role_id = body.admin_role_id;
     }
     if (typeof body.is_active === "boolean") changes.is_active = body.is_active;
+    if (body.assigned_branch_id !== undefined) {
+      if (body.assigned_branch_id !== null && !isUuid(body.assigned_branch_id)) return response(400, { error: "assigned_branch_id must be a UUID or null." });
+      if (body.assigned_branch_id) {
+        const { data: branch } = await serviceClient.from("church_branches").select("id").eq("id", body.assigned_branch_id).eq("branch_status", "active").maybeSingle();
+        if (!branch) return response(404, { error: "The assigned church branch was not found or is inactive." });
+      }
+      changes.assigned_branch_id = body.assigned_branch_id;
+    }
+    const effectiveRoleId = (changes.admin_role_id as string | undefined) || current.admin_role_id;
+    if (effectiveRoleId) {
+      const { data: effectiveRole } = await serviceClient.from("admin_roles").select("permissions").eq("id", effectiveRoleId).maybeSingle();
+      const rolePermissions = Array.isArray(effectiveRole?.permissions) ? effectiveRole.permissions : [];
+      const effectiveBranch = Object.prototype.hasOwnProperty.call(changes, "assigned_branch_id") ? changes.assigned_branch_id : current.assigned_branch_id;
+      if (rolePermissions.includes("verify_branch_workers") && !effectiveBranch) return response(400, { error: "A Branch Supervisor must have an assigned active branch." });
+    }
     if (!Object.keys(changes).length) return response(400, { error: "No supported administrator changes were supplied." });
     const { data, error } = await serviceClient.from("admin_members").update(changes)
       .eq("user_id", targetId).eq("is_owner", false).select().single();
