@@ -36,7 +36,22 @@
       <label>Phone number<input name="phone" type="tel" required placeholder="e.g. +234 800 000 0000"></label>
       <div class="two-col"><label>Full name <span class="optional">(recommended)</span><input name="fullName" placeholder="First name and surname"></label><label>Date of birth <span class="optional">(optional)</span><input name="dateOfBirth" type="date"></label></div>
       <div class="two-col"><label>Marital status <span class="optional">(optional)</span><select name="maritalStatus"><option value="">Prefer not to say</option><option>Single</option><option>Married</option><option>Widowed</option><option>Divorced</option></select></label><label>Emergency contact <span class="optional">(optional)</span><input name="emergencyContact" placeholder="Name and phone number"></label></div>
-      <label>Home address <span class="optional">(optional)</span><input name="address" placeholder="Town / address"></label>
+      <section class="worker-location-section" aria-labelledby="workerLocationHeading">
+        <div class="location-section-heading"><div><h3 id="workerLocationHeading">Home location <span class="optional">(optional)</span></h3><p>Search for any place worldwide, choose a suggestion, or select the exact point on the map. The address and GPS coordinates will fill automatically.</p></div></div>
+        <div class="location-autocomplete">
+          <label for="workerLocationSearch">Search country, city, town, village, street or landmark</label>
+          <input id="workerLocationSearch" type="search" autocomplete="off" aria-autocomplete="list" aria-controls="workerLocationSuggestions" placeholder="Start typing an address or place anywhere in the world…">
+          <div id="workerLocationSuggestions" class="location-suggestions hidden" role="listbox" aria-label="Worldwide location suggestions"></div>
+        </div>
+        <div class="location-control-row"><button id="useMyLocationBtn" type="button" class="secondary">◎ Use my current GPS location</button><span id="workerLocationStatus" class="location-status" role="status">Type at least 3 characters to search worldwide, or choose a point on the map.</span></div>
+        <div id="workerLocationMap" class="worker-location-map" aria-label="Choose your home location on the map"></div>
+        <div id="workerLocationSummary" class="location-summary"><strong>No location selected</strong><span>Choose a suggestion or drop a pin on the map.</span></div>
+        <input type="hidden" name="address"><input type="hidden" name="country"><input type="hidden" name="state">
+        <input type="hidden" name="localGovernment"><input type="hidden" name="town"><input type="hidden" name="street">
+        <input type="hidden" name="postalCode"><input type="hidden" name="latitude"><input type="hidden" name="longitude">
+        <input type="hidden" name="locationProvider"><input type="hidden" name="locationReference">
+        <p class="tiny muted location-privacy-note">Location details are optional. GPS is used only after you press the button and grant browser permission. Please verify the pin before submitting.</p>
+      </section>
       <div class="two-col"><label>Password<input name="password" type="password" required minlength="8" placeholder="At least 8 characters"></label><label>Confirm password<input name="confirm" type="password" required minlength="8" placeholder="Repeat password"></label></div>
       <div class="two-col"><label>Workers role<select name="role" required></select></label><label>Department<select name="department" required></select></label></div>
       <label>Church branch <span class="optional">(optional; can be assigned later)</span><select name="branch"><option value="">Not assigned yet</option></select></label>
@@ -168,6 +183,7 @@
 </div>
 
 <div id="modalBackdrop" class="modal-backdrop hidden"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Details</h2><button id="modalClose" class="icon-button" aria-label="Close">×</button></div><div id="modalBody"></div><div id="modalActions" class="modal-actions"></div></section></div>
+<script src="Js/worldwide-location.js"></script>
 <script src="Js/roles.js"></script>
 <script src="Admin/admin-roles.js"></script>
 <script src="Js/app.js"></script>
