@@ -3,6 +3,14 @@ const INITIAL_ROLES = window.WORKER_ROLE_CATALOG || [];
 const INITIAL_ADMIN_ROLES = window.DEFAULT_ADMIN_ROLE_TEMPLATES || [];
 const INITIAL_DEPARTMENTS = ['Pupils / Children','Youth','Choir','Prayer','Ushering','Evangelism','Pastoral','Media','Welfare','Protocol','Administration','Security','Sanitation','Missions','Finance','Facilities','Other'];
 const STORAGE_KEY='latterday_workers_admin_v2';
+const AUTH_SESSION_KEY='latterday_workers_auth_session_v1';
+
+// Persist only the signed-in user's ID and portal type. The account data remains in the existing demo store.
+function saveAuthSession(user, portal){
+  try{localStorage.setItem(AUTH_SESSION_KEY,JSON.stringify({userId:user.id,portal,signedInAt:new Date().toISOString()}));return true;}
+  catch(error){console.warn('Could not persist the sign-in session:',error);return false;}
+}
+function clearAuthSession(){try{localStorage.removeItem(AUTH_SESSION_KEY);}catch(error){console.warn('Could not clear the sign-in session:',error);}}
 const PERMISSIONS=[
  ['view_workers','View workers'],['manage_workers','Edit existing worker records'],['create_workers','Create new worker accounts (must be granted by Admin Owner 1)'],['approve_workers','Approve or suspend worker accounts'],['approve_profile_changes','Review and approve worker profile changes'],
  ['manage_roles','Add or edit worker roles and job descriptions'],['view_roles','View worker role descriptions'],
@@ -50,7 +58,7 @@ function refreshSignupSelects(){fillSelect($('#signupForm select[name=role]'),db
 refreshSignupSelects();
 $('#signupForm select[name=role]').addEventListener('change',()=>{readRoleId=null;$('#signupRoleAck').checked=false;$('#signupRoleAck').disabled=true;$('#readHint').textContent='Read to the bottom of the description to enable acknowledgement.';const role=findRole($('#signupForm select[name=role]').value);if(!role){$('#signupRoleInfo').classList.add('hidden');return;}$('#signupRoleInfo').classList.remove('hidden');$('#signupRoleTitle').textContent=role.name+' — Job Description';$('#signupRoleBody').innerHTML=roleHtml(role);$('#signupRoleBody').scrollTop=0;$('#signupRolePdf').onclick=()=>downloadRolePdf(role);if($('#signupRoleBody').scrollHeight<=$('#signupRoleBody').clientHeight+2){readRoleId=role.name;$('#signupRoleAck').disabled=false;$('#readHint').textContent='Review the description and confirm that you have read and understood it.';}});
 $('#signupRoleBody').addEventListener('scroll',()=>{const el=$('#signupRoleBody');if(el.scrollTop+el.clientHeight>=el.scrollHeight-8){readRoleId=$('#signupForm select[name=role]').value;$('#signupRoleAck').disabled=false;$('#readHint').textContent='You have reached the end. Confirm that you have read and understood the description.';}});
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;logAction('Signed in','Account login');showDashboard();});
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;saveAuthSession(u,'worker');logAction('Signed in','Account login');showDashboard();});
 const workerPhotoInput=$('#workerProfilePhoto');
 async function imageFileToDataUrl(file){
   if(!file) return '';
@@ -162,7 +170,7 @@ function openModal(title,body,actions=[]){$('#modalTitle').textContent=title;$('
 function closeModal(){$('#modalBackdrop').classList.add('hidden');$('#modalBody').innerHTML='';$('#modalActions').innerHTML='';}
 $('#modalClose').onclick=closeModal;$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal();});
 function downloadBlob(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-$('#logoutBtn').onclick=()=>{if(current)logAction('Signed out','Account logout');current=null;$('#dashboardView').classList.add('hidden');$('#authView').classList.remove('hidden');$('#logoutBtn').classList.add('hidden');$('#sessionName').classList.add('hidden');switchTab('login');};
+$('#logoutBtn').onclick=()=>{if(current)logAction('Signed out','Account logout');clearAuthSession();current=null;$('#dashboardView').classList.add('hidden');$('#authView').classList.remove('hidden');$('#logoutBtn').classList.add('hidden');$('#sessionName').classList.add('hidden');switchTab('login');};
 
 // Initial state
 if(db.users.some(u=>u.isOwner)&&!db.audit.some(x=>x.action==='Demo initialized')){db.audit.unshift({at:new Date().toISOString(),actor:'System',action:'Demo initialized',details:'Initial owner account and role catalogue prepared'});saveDB();}
@@ -180,7 +188,7 @@ $('#adminLoginForm').addEventListener('submit',e=>{
   const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id);
   if(!u||(!u.isAdmin&&!u.isOwner)||u.password!==pw){setAuthMessage('Administrator login failed. Use an account appointed by Admin Owner 1.');return;}
   if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
-  current=u;logAction('Administrator signed in','Admin portal login');showDashboard();
+  current=u;saveAuthSession(u,'admin');logAction('Administrator signed in','Admin portal login');showDashboard();
 });
 // Route worker and administrator login buttons to their own distinct forms.
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
@@ -434,3 +442,26 @@ function switchTab(which){
   $('#authMessage').textContent='';
 }
 if((location.hash||'').toLowerCase()==='#admin-login')switchTab('admin');
+
+// Restore a valid worker/admin session after a page refresh.
+// Sessions are browser-local in this demo build and are cleared explicitly on logout.
+function restoreAuthSession(){
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem(AUTH_SESSION_KEY)||'null');}
+  catch(error){clearAuthSession();return false;}
+  if(!saved||!saved.userId||!['worker','admin'].includes(saved.portal))return false;
+  const user=db.users.find(u=>u.id===saved.userId);
+  const blockedStatuses=['suspended','inactive','transferred','retired','sacked'];
+  const portalMatches=saved.portal==='admin'
+    ? !!user&&(!!user.isAdmin||!!user.isOwner)
+    : !!user&&!user.isAdmin&&!user.isOwner;
+  if(!user||!portalMatches||blockedStatuses.includes(user.status)){
+    clearAuthSession();
+    return false;
+  }
+  current=user;
+  showDashboard();
+  return true;
+}
+
+restoreAuthSession();
