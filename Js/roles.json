@@ -1,0 +1,1102 @@
+[
+  {
+    "id": 1,
+    "name": "Pastor",
+    "purpose": "Provides spiritual leadership, biblical teaching, pastoral care, and oversight of the congregation.",
+    "duties": [
+      "Prepare and deliver biblically grounded sermons and teachings.",
+      "Provide pastoral counselling, prayer, visitation, and spiritual guidance.",
+      "Coordinate ministry leaders and report significant pastoral needs to church leadership."
+    ],
+    "standards": "Demonstrates sound biblical understanding, pastoral maturity, integrity, teaching ability, and accountability to church leadership."
+  },
+  {
+    "id": 2,
+    "name": "Assistant Pastor",
+    "purpose": "Supports the pastor in preaching, pastoral care, service coordination, and day-to-day ministry leadership.",
+    "duties": [
+      "Preach and lead services when assigned by the pastor.",
+      "Follow up members, new converts, and people requiring pastoral care.",
+      "Coordinate assigned ministry teams and communicate progress to the pastor."
+    ],
+    "standards": "Demonstrates sound biblical understanding, pastoral maturity, integrity, teaching ability, and accountability to church leadership."
+  },
+  {
+    "id": 3,
+    "name": "Senior Pastor",
+    "purpose": "Leads the church’s spiritual direction, ministry priorities, and pastoral leadership team.",
+    "duties": [
+      "Set and communicate ministry direction in alignment with church doctrine.",
+      "Mentor pastors and ministry heads and review ministry health.",
+      "Oversee teaching plans, pastoral care standards, and leadership accountability."
+    ],
+    "standards": "Demonstrates sound biblical understanding, pastoral maturity, integrity, teaching ability, and accountability to church leadership."
+  },
+  {
+    "id": 4,
+    "name": "Associate Pastor",
+    "purpose": "Leads assigned congregational ministries while sharing preaching and pastoral responsibilities.",
+    "duties": [
+      "Plan and supervise assigned worship, discipleship, or fellowship activities.",
+      "Teach scripture and provide pastoral support to assigned members.",
+      "Submit ministry plans, attendance information, and concerns to the senior pastor."
+    ],
+    "standards": "Demonstrates sound biblical understanding, pastoral maturity, integrity, teaching ability, and accountability to church leadership."
+  },
+  {
+    "id": 5,
+    "name": "Evangelist",
+    "purpose": "Shares the Christian message through outreach, personal evangelism, and community preaching.",
+    "duties": [
+      "Plan outreach visits and evangelistic meetings with church approval.",
+      "Explain the gospel respectfully and invite interested people to follow-up classes.",
+      "Record outreach contacts and coordinate follow-up with the discipleship team."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 6,
+    "name": "Assistant Evangelist",
+    "purpose": "Supports evangelism activities, outreach logistics, and follow-up of interested people.",
+    "duties": [
+      "Prepare outreach materials and help organize visitation schedules.",
+      "Assist evangelists during public and personal outreach.",
+      "Contact assigned visitors and direct them to the appropriate church group."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 7,
+    "name": "Deacon",
+    "purpose": "Serves the congregation through practical care, service support, and delegated church responsibilities.",
+    "duties": [
+      "Assist with orderly worship services and practical congregational needs.",
+      "Support benevolence, visitation, and member-care assignments.",
+      "Handle church property and confidential matters responsibly."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 8,
+    "name": "Deaconess",
+    "purpose": "Provides practical ministry support and care to women, families, and the wider congregation.",
+    "duties": [
+      "Coordinate assigned care and service activities with ministry leaders.",
+      "Support women and families through visitation, prayer, and referrals.",
+      "Protect private information and report urgent welfare concerns appropriately."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 9,
+    "name": "Elder",
+    "purpose": "Provides mature spiritual guidance, prayer, teaching support, and congregational oversight.",
+    "duties": [
+      "Support worship, prayer, and biblical instruction as assigned.",
+      "Offer wise guidance and help resolve concerns respectfully.",
+      "Encourage unity and communicate serious issues to the pastoral team."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 10,
+    "name": "Church Warden",
+    "purpose": "Coordinates the safe, orderly use of church premises and supports service readiness.",
+    "duties": [
+      "Check that worship spaces are opened, arranged, and secured on schedule.",
+      "Coordinate facility access and report maintenance or safety issues.",
+      "Work with ushers and facilities teams before and after services."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 11,
+    "name": "Choir Director",
+    "purpose": "Leads the choir’s musical preparation and ensures worship music is appropriate and organized.",
+    "duties": [
+      "Select songs in consultation with church leadership and service themes.",
+      "Schedule rehearsals and guide vocal preparation and harmony.",
+      "Coordinate choir attendance, conduct, and service readiness."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 12,
+    "name": "Assistant Choir Director",
+    "purpose": "Supports choir leadership and leads rehearsals or performances when delegated.",
+    "duties": [
+      "Help teach parts and prepare singers for scheduled services.",
+      "Track rehearsal attendance and communicate member support needs.",
+      "Coordinate arrangements with the music director and instrumentalists."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 13,
+    "name": "Choir Member",
+    "purpose": "Participates in choir rehearsals and leads congregational worship through prepared singing.",
+    "duties": [
+      "Attend rehearsals and learn assigned songs and vocal parts.",
+      "Arrive prepared and follow the choir director’s service instructions.",
+      "Maintain respectful conduct and support unity within the choir."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 14,
+    "name": "Worship Leader",
+    "purpose": "Coordinates congregational worship and guides the service music segment.",
+    "duties": [
+      "Prepare worship sets in line with church teaching and service plans.",
+      "Lead songs clearly and work with musicians and sound operators.",
+      "Keep the worship segment orderly and within the agreed service schedule."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 15,
+    "name": "Praise Team Leader",
+    "purpose": "Leads the praise team’s preparation, coordination, and platform service.",
+    "duties": [
+      "Assign songs and parts and organize regular rehearsals.",
+      "Confirm team availability and coordinate with the service leader.",
+      "Model humility, punctuality, and respectful platform conduct."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 16,
+    "name": "Praise Team Member",
+    "purpose": "Supports congregational praise through music, singing, and teamwork.",
+    "duties": [
+      "Learn assigned songs and attend scheduled practice.",
+      "Follow the team leader and service coordinator during worship.",
+      "Maintain appropriate dress, punctuality, and respectful conduct."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 17,
+    "name": "Organist",
+    "purpose": "Provides keyboard accompaniment for hymns, worship songs, and other approved services.",
+    "duties": [
+      "Prepare music and keys for the service plan.",
+      "Coordinate transitions with singers and the worship leader.",
+      "Maintain instruments carefully and report faults promptly."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 18,
+    "name": "Keyboardist",
+    "purpose": "Plays keyboard parts that support worship and approved church programmes.",
+    "duties": [
+      "Practise assigned songs and arrangements before services.",
+      "Coordinate timing and musical cues with the worship leader.",
+      "Use church instruments responsibly and keep equipment secure."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 19,
+    "name": "Drummer",
+    "purpose": "Provides rhythmic accompaniment for worship while supporting a balanced sound.",
+    "duties": [
+      "Prepare and practise rhythms suitable for each approved song.",
+      "Follow the musical director’s cues and sound-team guidance.",
+      "Handle drum equipment carefully and maintain service discipline."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 20,
+    "name": "Guitarist",
+    "purpose": "Provides guitar accompaniment for worship songs and church music programmes.",
+    "duties": [
+      "Learn approved arrangements and practise transitions.",
+      "Coordinate with the keyboardist, drummer, and worship leader.",
+      "Care for instruments, cables, and accessories."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 21,
+    "name": "Instrumentalist",
+    "purpose": "Plays an assigned instrument during worship and church programmes.",
+    "duties": [
+      "Prepare assigned music and attend rehearsals.",
+      "Follow the music director’s cues and approved service plan.",
+      "Maintain the instrument and cooperate with the music team."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 22,
+    "name": "Sound Engineer",
+    "purpose": "Operates audio equipment to provide clear, safe, and balanced sound during services.",
+    "duties": [
+      "Set up microphones, mixers, monitors, and cables before services.",
+      "Balance speech and music levels and respond to technical issues.",
+      "Shut down, store, and report faults in sound equipment after use."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 23,
+    "name": "Projection Operator",
+    "purpose": "Displays lyrics, scriptures, announcements, and approved visuals during services.",
+    "duties": [
+      "Prepare and proofread presentation slides before the service.",
+      "Display the correct content at the correct time.",
+      "Maintain projection equipment and respect copyright and privacy rules."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 24,
+    "name": "Media Director",
+    "purpose": "Plans and supervises the church’s approved media, communications, and digital content.",
+    "duties": [
+      "Prepare a media plan with church leadership approval.",
+      "Coordinate photography, video, graphics, streaming, and publication teams.",
+      "Review content for accuracy, privacy, safeguarding, and church standards."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 25,
+    "name": "Photographer",
+    "purpose": "Captures approved church events and worship activities with care and discretion.",
+    "duties": [
+      "Photograph assigned events without disrupting worship.",
+      "Obtain consent where required, especially for children and private care situations.",
+      "Organize and submit images securely to the media lead."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 26,
+    "name": "Videographer",
+    "purpose": "Records approved church services, testimonies, and events for church use.",
+    "duties": [
+      "Plan camera positions and recording needs before each event.",
+      "Record usable footage while respecting service flow and privacy.",
+      "Store and transfer footage securely to the media lead."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 27,
+    "name": "Live Streaming Operator",
+    "purpose": "Manages the technical delivery of approved church services through live-stream platforms.",
+    "duties": [
+      "Test internet, cameras, audio, scenes, and stream settings before going live.",
+      "Monitor stream quality and respond calmly to technical interruptions.",
+      "End streams properly and secure recordings and account access."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 28,
+    "name": "Graphic Designer",
+    "purpose": "Creates clear and consistent visual materials for church announcements and programmes.",
+    "duties": [
+      "Design flyers, notices, and digital graphics from approved information.",
+      "Check dates, names, scripture references, and contact details before release.",
+      "Use church-approved branding and submit editable source files to the media lead."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 29,
+    "name": "Social Media Manager",
+    "purpose": "Publishes approved church updates and manages respectful online engagement.",
+    "duties": [
+      "Prepare a posting schedule using verified church announcements.",
+      "Publish only approved photos, videos, and statements.",
+      "Respond politely, escalate sensitive messages, and protect account credentials."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 30,
+    "name": "Website Administrator",
+    "purpose": "Maintains the church website content, access, and routine updates.",
+    "duties": [
+      "Publish approved service times, events, notices, and ministry information.",
+      "Keep administrator credentials private and use strong authentication.",
+      "Report outages, suspicious activity, and content errors promptly."
+    ],
+    "standards": "Demonstrates relevant technical skills, respect for privacy and copyright, secure handling of accounts and files, and willingness to follow church approval processes."
+  },
+  {
+    "id": 31,
+    "name": "Church Secretary",
+    "purpose": "Maintains official correspondence, meeting records, and church administrative documentation.",
+    "duties": [
+      "Prepare agendas, minutes, notices, and approved correspondence.",
+      "Keep records organized and share them only with authorized people.",
+      "Track action items and remind responsible leaders of agreed deadlines."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 32,
+    "name": "Assistant Secretary",
+    "purpose": "Supports the secretary with record keeping, correspondence, and meeting preparation.",
+    "duties": [
+      "Prepare attendance sheets and draft meeting notes when assigned.",
+      "File approved documents using the church’s naming and storage rules.",
+      "Follow up assigned administrative tasks and protect confidential records."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 33,
+    "name": "Church Administrator",
+    "purpose": "Coordinates routine church administration and supports leaders with operational information.",
+    "duties": [
+      "Maintain administrative schedules, records, and approved procedures.",
+      "Coordinate communication between departments and church leadership.",
+      "Prepare routine reports and escalate matters outside delegated authority."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 34,
+    "name": "Records Officer",
+    "purpose": "Maintains accurate, organized, and appropriately confidential church records.",
+    "duties": [
+      "File membership, worker, programme, and meeting records as authorized.",
+      "Check records for completeness and report inconsistencies.",
+      "Control access to sensitive files and follow retention instructions."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 35,
+    "name": "Membership Officer",
+    "purpose": "Maintains membership information and supports welcoming and integration of members.",
+    "duties": [
+      "Record approved membership updates and contact details.",
+      "Coordinate newcomer welcome and membership class referrals.",
+      "Keep personal information private and provide authorized membership reports."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 36,
+    "name": "Registration Officer",
+    "purpose": "Manages participant registration for church programmes, events, and training.",
+    "duties": [
+      "Prepare sign-up forms and registration lists.",
+      "Verify participant details and communicate practical event information.",
+      "Secure registration data and provide attendance lists to event leaders."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 37,
+    "name": "Data Entry Officer",
+    "purpose": "Enters and updates approved church information accurately in designated systems.",
+    "duties": [
+      "Enter information from authorized forms and source documents.",
+      "Check spelling, dates, and duplicate records before saving.",
+      "Report errors and never disclose login credentials or private records."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 38,
+    "name": "Human Resources Officer",
+    "purpose": "Supports worker records, recruitment administration, onboarding, and staff welfare processes.",
+    "duties": [
+      "Maintain approved worker profiles, role assignments, and onboarding checklists.",
+      "Coordinate role-description acknowledgement and training records.",
+      "Refer salary and disciplinary decisions to authorized leadership."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 39,
+    "name": "Finance Officer",
+    "purpose": "Maintains assigned financial records and prepares transparent reports for authorized review.",
+    "duties": [
+      "Record approved receipts, payments, and supporting documents.",
+      "Reconcile assigned accounts and flag differences promptly.",
+      "Prepare reports for review and never approve personal or unsupported transactions."
+    ],
+    "standards": "Demonstrates honesty, accuracy, careful recordkeeping, confidentiality, and compliance with church financial approval procedures."
+  },
+  {
+    "id": 40,
+    "name": "Treasurer",
+    "purpose": "Oversees church treasury records, safeguarding of funds, and financial reporting.",
+    "duties": [
+      "Maintain cashbook, bank records, receipts, and payment evidence.",
+      "Prepare regular financial statements for authorized leadership.",
+      "Ensure funds are handled with dual-control and church-approved procedures."
+    ],
+    "standards": "Demonstrates honesty, accuracy, careful recordkeeping, confidentiality, and compliance with church financial approval procedures."
+  },
+  {
+    "id": 41,
+    "name": "Assistant Treasurer",
+    "purpose": "Supports the treasurer with accurate recording and financial administration.",
+    "duties": [
+      "Issue or file receipts and enter approved transactions.",
+      "Assist with reconciliations and prepare supporting schedules.",
+      "Keep financial information confidential and report discrepancies."
+    ],
+    "standards": "Demonstrates honesty, accuracy, careful recordkeeping, confidentiality, and compliance with church financial approval procedures."
+  },
+  {
+    "id": 42,
+    "name": "Accountant",
+    "purpose": "Prepares and reviews financial statements, reconciliations, and accounting records.",
+    "duties": [
+      "Maintain accurate ledgers and reconcile bank and cash records.",
+      "Prepare periodic income, expense, and budget reports.",
+      "Explain material variances and retain supporting documentation."
+    ],
+    "standards": "Demonstrates honesty, accuracy, careful recordkeeping, confidentiality, and compliance with church financial approval procedures."
+  },
+  {
+    "id": 43,
+    "name": "Internal Auditor",
+    "purpose": "Independently checks whether church financial and administrative controls are followed.",
+    "duties": [
+      "Review samples of transactions, approvals, receipts, and reconciliations.",
+      "Document findings objectively and recommend practical control improvements.",
+      "Report audit results to the authorized oversight body without altering source records."
+    ],
+    "standards": "Demonstrates honesty, accuracy, careful recordkeeping, confidentiality, and compliance with church financial approval procedures."
+  },
+  {
+    "id": 44,
+    "name": "Offering Steward",
+    "purpose": "Assists with the orderly collection, counting, and secure handover of offerings.",
+    "duties": [
+      "Follow the approved collection and counting procedure with witnesses.",
+      "Record totals on the required forms and obtain counter-signatures.",
+      "Hand funds to the authorized treasurer and never retain church funds personally."
+    ],
+    "standards": "Demonstrates honesty, accuracy, careful recordkeeping, confidentiality, and compliance with church financial approval procedures."
+  },
+  {
+    "id": 45,
+    "name": "Welfare Director",
+    "purpose": "Coordinates church welfare support with fairness, dignity, and confidentiality.",
+    "duties": [
+      "Assess welfare requests using church-approved criteria.",
+      "Coordinate practical assistance and referrals with authorized leaders.",
+      "Keep case details private and document decisions securely."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 46,
+    "name": "Welfare Worker",
+    "purpose": "Provides practical support to members and families referred by the welfare team.",
+    "duties": [
+      "Deliver approved support and report completion to the welfare lead.",
+      "Treat recipients respectfully and avoid promises beyond approved assistance.",
+      "Protect private information and escalate safeguarding concerns."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 47,
+    "name": "Pastoral Care Officer",
+    "purpose": "Coordinates member follow-up, visitation, prayer support, and pastoral referrals.",
+    "duties": [
+      "Maintain an approved visitation and follow-up schedule.",
+      "Listen respectfully and refer specialist or urgent needs to appropriate leaders.",
+      "Record only necessary information and keep care notes confidential."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 48,
+    "name": "Counsellor",
+    "purpose": "Provides pastoral listening and guidance within training and church-approved boundaries.",
+    "duties": [
+      "Arrange confidential and safe counselling appointments.",
+      "Listen without judgement and refer needs beyond competence to qualified services.",
+      "Keep appropriate notes secure and follow safeguarding and escalation procedures."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 49,
+    "name": "Prayer Coordinator",
+    "purpose": "Organizes prayer meetings and coordinates prayer requests with sensitivity.",
+    "duties": [
+      "Prepare prayer schedules and coordinate prayer team participation.",
+      "Share requests only with permission and protect sensitive details.",
+      "Ensure prayer activities are orderly and aligned with church leadership guidance."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 50,
+    "name": "Prayer Team Member",
+    "purpose": "Participates in organized prayer support for services, members, and church programmes.",
+    "duties": [
+      "Attend assigned prayer meetings and follow the coordinator’s plan.",
+      "Handle prayer requests with discretion and compassion.",
+      "Avoid sharing private information without permission."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 51,
+    "name": "Intercessor",
+    "purpose": "Provides focused intercessory prayer for agreed church and community needs.",
+    "duties": [
+      "Pray regularly for approved ministry and community priorities.",
+      "Observe confidentiality for personal prayer requests.",
+      "Communicate urgent pastoral concerns to the prayer coordinator."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 52,
+    "name": "Evangelism Coordinator",
+    "purpose": "Plans and coordinates the church’s local evangelism strategy and outreach teams.",
+    "duties": [
+      "Develop outreach schedules, locations, and team assignments.",
+      "Ensure volunteers receive suitable preparation and materials.",
+      "Track contacts and arrange consistent follow-up with discipleship leaders."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 53,
+    "name": "Outreach Worker",
+    "purpose": "Builds respectful relationships in the community and shares information about church activities.",
+    "duties": [
+      "Participate in door-to-door, community, and invitation activities as assigned.",
+      "Listen respectfully and avoid coercive or misleading statements.",
+      "Pass interested contacts to the approved follow-up team."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 54,
+    "name": "Mission Coordinator",
+    "purpose": "Coordinates mission activities, partner communication, logistics, and reporting.",
+    "duties": [
+      "Plan approved mission visits and confirm partner arrangements.",
+      "Coordinate budgets, travel details, supplies, and team briefings.",
+      "Submit activity and financial reports after each assignment."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 55,
+    "name": "Missionary",
+    "purpose": "Represents the church in approved mission and service assignments.",
+    "duties": [
+      "Carry out assigned teaching, outreach, or community service activities.",
+      "Respect local communities, safeguarding standards, and partner arrangements.",
+      "Report activities, needs, and use of entrusted resources."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 56,
+    "name": "Discipleship Coordinator",
+    "purpose": "Organizes follow-up and learning pathways to help members grow in Christian faith.",
+    "duties": [
+      "Coordinate new-believer follow-up and discipleship group schedules.",
+      "Prepare approved study materials and identify trained facilitators.",
+      "Track participation and refer pastoral needs to church leaders."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 57,
+    "name": "Bible Study Leader",
+    "purpose": "Facilitates scripture study with preparation, clarity, and respect for church doctrine.",
+    "duties": [
+      "Prepare the passage and study questions before each meeting.",
+      "Encourage participation and keep discussion focused on scripture.",
+      "Refer doctrinal or pastoral questions beyond the role to church leadership."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 58,
+    "name": "Sunday School Superintendent",
+    "purpose": "Oversees Sunday school classes, teachers, curriculum planning, and learning standards.",
+    "duties": [
+      "Prepare class schedules and allocate teachers and rooms.",
+      "Review lesson materials for age suitability and doctrinal alignment.",
+      "Monitor attendance, safeguarding, and resource needs."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 59,
+    "name": "Sunday School Teacher",
+    "purpose": "Teaches assigned Bible lessons to children or adults in an organized class setting.",
+    "duties": [
+      "Prepare lesson objectives, scripture, and age-appropriate activities.",
+      "Maintain a safe, respectful, and inclusive classroom.",
+      "Record attendance and inform the superintendent of concerns or absences."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 60,
+    "name": "Children Ministry Director",
+    "purpose": "Leads the church’s children’s ministry programme and safeguarding practices.",
+    "duties": [
+      "Plan age-appropriate teaching, worship, and special activities.",
+      "Ensure suitable adult-to-child supervision and authorized collection procedures.",
+      "Train volunteers and escalate child-safety concerns immediately."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 61,
+    "name": "Children Ministry Worker",
+    "purpose": "Assists with safe, welcoming, age-appropriate activities for children.",
+    "duties": [
+      "Support lessons, games, registration, and classroom routines.",
+      "Follow child safeguarding, sign-in, sign-out, and supervision rules.",
+      "Report accidents, disclosures, and concerns to the designated safeguarding lead."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 62,
+    "name": "Pupil Teacher",
+    "purpose": "Teaches primary-age pupils using clear Bible lessons and suitable learning activities.",
+    "duties": [
+      "Prepare simple lesson plans, memory verses, and activities.",
+      "Check attendance and support pupils who need additional help.",
+      "Maintain safe class supervision and communicate concerns to the children’s leader."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 63,
+    "name": "Nursery Worker",
+    "purpose": "Cares for nursery-age children during approved church programmes.",
+    "duties": [
+      "Follow check-in, collection, allergy, and emergency instructions.",
+      "Provide age-appropriate play and attentive supervision.",
+      "Keep the nursery clean and report incidents to the children’s ministry lead."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 64,
+    "name": "Youth Pastor",
+    "purpose": "Provides spiritual leadership and pastoral care for the church’s youth ministry.",
+    "duties": [
+      "Plan youth teaching, mentoring, worship, and fellowship programmes.",
+      "Support young people with appropriate guidance and safeguarding boundaries.",
+      "Work with parents, volunteers, and church leadership on youth needs."
+    ],
+    "standards": "Demonstrates sound biblical understanding, pastoral maturity, integrity, teaching ability, and accountability to church leadership."
+  },
+  {
+    "id": 65,
+    "name": "Youth Leader",
+    "purpose": "Coordinates youth meetings, participation, and age-appropriate discipleship activities.",
+    "duties": [
+      "Prepare meeting plans and assign youth team responsibilities.",
+      "Encourage participation and identify mentoring or support needs.",
+      "Maintain safeguarding standards and report concerns to the youth pastor."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 66,
+    "name": "Youth Mentor",
+    "purpose": "Provides consistent encouragement and practical guidance to assigned young people.",
+    "duties": [
+      "Meet young people only within approved safeguarding arrangements.",
+      "Listen, encourage positive choices, and refer complex issues appropriately.",
+      "Maintain appropriate boundaries and document concerns as required."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 67,
+    "name": "Young Adults Coordinator",
+    "purpose": "Organizes fellowship, discipleship, and service opportunities for young adults.",
+    "duties": [
+      "Plan relevant gatherings and small-group activities.",
+      "Connect young adults with mentoring and church service opportunities.",
+      "Gather feedback and report programme outcomes to the pastoral team."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 68,
+    "name": "Women Ministry Leader",
+    "purpose": "Coordinates teaching, fellowship, service, and support activities for women.",
+    "duties": [
+      "Prepare a ministry calendar and delegate programme responsibilities.",
+      "Encourage spiritual growth, mentoring, and practical support.",
+      "Coordinate sensitive welfare matters with authorized church leaders."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 69,
+    "name": "Men Ministry Leader",
+    "purpose": "Coordinates fellowship, discipleship, mentoring, and service activities for men.",
+    "duties": [
+      "Plan meetings, Bible studies, and approved service projects.",
+      "Encourage responsible mentoring and participation across age groups.",
+      "Report programme needs and outcomes to church leadership."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 70,
+    "name": "Family Ministry Coordinator",
+    "purpose": "Supports families through teaching, events, referrals, and relationship-building activities.",
+    "duties": [
+      "Plan family-focused programmes and parenting resources.",
+      "Coordinate referrals for pastoral or specialist support.",
+      "Protect family privacy and follow safeguarding procedures."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 71,
+    "name": "Marriage Ministry Coordinator",
+    "purpose": "Organizes marriage enrichment activities and appropriate pastoral referrals.",
+    "duties": [
+      "Coordinate approved seminars, groups, and enrichment events.",
+      "Refer counselling needs to appropriately qualified and authorized people.",
+      "Maintain confidentiality and respectful inclusion of couples."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 72,
+    "name": "Ushering Coordinator",
+    "purpose": "Leads the ushering team and ensures worshippers are welcomed and seated safely.",
+    "duties": [
+      "Prepare usher rosters and brief the team before services.",
+      "Coordinate seating, movement, accessibility, and emergency response.",
+      "Resolve routine guest needs politely and refer sensitive issues to leaders."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 73,
+    "name": "Usher",
+    "purpose": "Welcomes worshippers and assists with seating, directions, and orderly services.",
+    "duties": [
+      "Arrive before service and follow the ushering assignment.",
+      "Help visitors and worshippers courteously and without discrimination.",
+      "Keep exits and walkways clear and report safety concerns."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 74,
+    "name": "Protocol Officer",
+    "purpose": "Coordinates approved reception and movement arrangements for invited guests and church leaders.",
+    "duties": [
+      "Confirm guest schedules and reception requirements in advance.",
+      "Coordinate seating, escorts, and programme transitions.",
+      "Handle guest information discreetly and follow security instructions."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 75,
+    "name": "Guest Relations Officer",
+    "purpose": "Welcomes visitors and helps them understand church services and next steps.",
+    "duties": [
+      "Greet visitors and provide accurate service and programme information.",
+      "Offer visitor cards or approved contact options with consent.",
+      "Coordinate follow-up with the membership team and protect personal details."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 76,
+    "name": "Hospitality Coordinator",
+    "purpose": "Organizes refreshments and practical hospitality for services and church events.",
+    "duties": [
+      "Estimate needs, assign volunteers, and coordinate approved purchases.",
+      "Check food hygiene, dietary information, and serving arrangements.",
+      "Reconcile supplies and submit expense evidence to the event lead."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 77,
+    "name": "Hospitality Worker",
+    "purpose": "Prepares and serves refreshments for church programmes under the hospitality lead.",
+    "duties": [
+      "Set up and serve refreshments safely and courteously.",
+      "Follow hygiene and food-handling instructions.",
+      "Clean the assigned area and report supply or equipment needs."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 78,
+    "name": "Security Coordinator",
+    "purpose": "Plans access control and safety coverage for church premises and events.",
+    "duties": [
+      "Prepare duty rosters and brief security volunteers on procedures.",
+      "Coordinate incident response and contact emergency services when needed.",
+      "Maintain incident records and protect sensitive security information."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 79,
+    "name": "Security Worker",
+    "purpose": "Helps maintain a safe church environment and reports suspicious or unsafe situations.",
+    "duties": [
+      "Monitor assigned areas and follow access procedures.",
+      "Assist people calmly during emergencies and never use unnecessary force.",
+      "Report incidents promptly to the security coordinator."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 80,
+    "name": "Health and Safety Officer",
+    "purpose": "Promotes safe working practices and helps the church manage hazards and emergencies.",
+    "duties": [
+      "Inspect rooms, exits, electrical areas, and event layouts for hazards.",
+      "Maintain first-aid and emergency procedure information.",
+      "Record incidents and recommend corrective actions to church leadership."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 81,
+    "name": "First Aid Officer",
+    "purpose": "Provides initial first aid within training and coordinates further medical help.",
+    "duties": [
+      "Check first-aid supplies and confirm emergency contacts are available.",
+      "Provide care only within current training and seek emergency help when needed.",
+      "Record incidents securely and replenish used supplies."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 82,
+    "name": "Facilities Manager",
+    "purpose": "Coordinates church building maintenance, cleanliness, utilities, and facility readiness.",
+    "duties": [
+      "Maintain a facilities checklist and arrange approved repairs.",
+      "Coordinate cleaning, access, and maintenance schedules.",
+      "Track faults, contractor visits, and facility-related expenses."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 83,
+    "name": "Maintenance Worker",
+    "purpose": "Performs routine upkeep and reports building or equipment faults.",
+    "duties": [
+      "Complete assigned basic repairs safely and within competence.",
+      "Use tools and supplies responsibly and keep work areas secure.",
+      "Report faults requiring a qualified contractor."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 84,
+    "name": "Cleaner",
+    "purpose": "Maintains cleanliness and hygiene in assigned church spaces.",
+    "duties": [
+      "Clean floors, toilets, seating, and high-touch areas to the agreed schedule.",
+      "Use cleaning products safely and store them away from children.",
+      "Report damage, hazards, and low supplies to the facilities manager."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 85,
+    "name": "Groundskeeper",
+    "purpose": "Maintains the church compound, outdoor areas, and basic landscaping.",
+    "duties": [
+      "Keep walkways, lawns, drains, and outdoor areas tidy.",
+      "Use gardening equipment safely and store it securely.",
+      "Report drainage, boundary, or environmental hazards."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 86,
+    "name": "Transport Coordinator",
+    "purpose": "Organizes approved transport arrangements for church activities and eligible passengers.",
+    "duties": [
+      "Schedule vehicles, routes, drivers, and passenger lists.",
+      "Confirm vehicle readiness and authorized trip details.",
+      "Maintain trip records and escalate breakdowns or safety concerns."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 87,
+    "name": "Church Driver",
+    "purpose": "Drives authorized church journeys safely and maintains assigned vehicle readiness.",
+    "duties": [
+      "Drive only with valid licence and approved trip authorization.",
+      "Perform basic pre-trip checks and obey road safety laws.",
+      "Record mileage, fuel, and faults and secure the vehicle after use."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 88,
+    "name": "Logistics Officer",
+    "purpose": "Coordinates equipment, materials, and supplies required for church programmes.",
+    "duties": [
+      "Prepare event supply lists and delivery schedules.",
+      "Track issue and return of equipment and materials.",
+      "Coordinate storage and report missing or damaged items."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 89,
+    "name": "Storekeeper",
+    "purpose": "Maintains church inventory records and safeguards stored supplies.",
+    "duties": [
+      "Record received, issued, and remaining stock quantities.",
+      "Keep storage areas orderly and limit access appropriately.",
+      "Report low stock, expiry, damage, or discrepancies."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 90,
+    "name": "Event Coordinator",
+    "purpose": "Plans and coordinates church events from preparation through close-out.",
+    "duties": [
+      "Prepare event timelines, task owners, venue plans, and approved budgets.",
+      "Coordinate volunteers, speakers, suppliers, and programme transitions.",
+      "Collect attendance, feedback, and expense reports after the event."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 91,
+    "name": "Event Volunteer",
+    "purpose": "Supports assigned tasks before, during, and after church programmes.",
+    "duties": [
+      "Attend briefing and complete the assigned event duties.",
+      "Follow the event coordinator’s instructions and safety procedures.",
+      "Return equipment and report incidents or unfinished tasks."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 92,
+    "name": "Library Coordinator",
+    "purpose": "Maintains church library resources and encourages responsible access and use.",
+    "duties": [
+      "Catalogue books and learning resources and track loans.",
+      "Keep the library orderly and recommend needed resources.",
+      "Protect borrower details and report missing or damaged items."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 93,
+    "name": "Librarian",
+    "purpose": "Assists readers with church learning resources and manages routine lending.",
+    "duties": [
+      "Issue and receive books using the library register.",
+      "Help users locate suitable books and maintain shelf order.",
+      "Follow loan periods and report overdue or damaged materials."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 94,
+    "name": "Training Coordinator",
+    "purpose": "Plans worker development, induction, and ministry skills training.",
+    "duties": [
+      "Identify training needs with department leaders.",
+      "Schedule trainers, sessions, materials, and attendance records.",
+      "Evaluate training feedback and track completion."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 95,
+    "name": "Safeguarding Officer",
+    "purpose": "Promotes protection of children and vulnerable adults in church activities.",
+    "duties": [
+      "Maintain safeguarding guidance and ensure workers know reporting routes.",
+      "Receive concerns sensitively and report them to the proper authorities or designated leaders.",
+      "Keep records restricted and never investigate allegations beyond assigned authority."
+    ],
+    "standards": "Must complete the church safeguarding orientation, follow child and vulnerable-person protection rules, and demonstrate patience, maturity, and responsible boundaries."
+  },
+  {
+    "id": 96,
+    "name": "Volunteer Coordinator",
+    "purpose": "Recruits, welcomes, schedules, and supports church volunteers.",
+    "duties": [
+      "Maintain volunteer interests, availability, and assignment records.",
+      "Coordinate orientation and role-description acknowledgement.",
+      "Monitor volunteer support and resolve scheduling gaps with team leaders."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 97,
+    "name": "Department Head",
+    "purpose": "Leads an assigned church department and is accountable for its people and activities.",
+    "duties": [
+      "Prepare department plans, schedules, and resource requests.",
+      "Assign duties fairly and support worker development.",
+      "Submit attendance, activity, and issue reports to church leadership."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 98,
+    "name": "Assistant Department Head",
+    "purpose": "Supports a department head and coordinates delegated department activities.",
+    "duties": [
+      "Help maintain schedules, rosters, and worker communication.",
+      "Supervise delegated tasks and provide practical support.",
+      "Report progress and concerns to the department head."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 99,
+    "name": "Cell Group Leader",
+    "purpose": "Leads a small fellowship group focused on prayer, scripture, care, and connection.",
+    "duties": [
+      "Prepare meetings and encourage safe, inclusive participation.",
+      "Follow up members and refer pastoral needs to church leadership.",
+      "Submit basic attendance and group updates while protecting privacy."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  },
+  {
+    "id": 100,
+    "name": "Cell Group Assistant",
+    "purpose": "Supports the cell group leader with meeting preparation and member follow-up.",
+    "duties": [
+      "Prepare meeting space and learning materials.",
+      "Assist with attendance and agreed follow-up contacts.",
+      "Escalate pastoral or safeguarding concerns through approved channels."
+    ],
+    "standards": "Demonstrates Christian character, reliability, respect for church leadership, punctuality, confidentiality, and willingness to complete relevant training."
+  }
+]
