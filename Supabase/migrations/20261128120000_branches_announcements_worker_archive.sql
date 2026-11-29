@@ -90,6 +90,7 @@ alter table public.announcement_reads enable row level security;
 
 -- Branch addresses and coordinates are visible to authenticated church accounts.
 drop policy if exists "authenticated users read church branches" on public.church_branches;
+drop policy if exists "public reads active church branches" on public.church_branches;
 create policy "public reads active church branches"
   on public.church_branches for select using (branch_status='active');
 drop policy if exists "branch managers create branches" on public.church_branches;
@@ -203,3 +204,12 @@ drop trigger if exists capture_worker_status_history_trigger on public.workers;
 create trigger capture_worker_status_history_trigger
 after update of approval_status on public.workers
 for each row execute function public.capture_worker_status_history();
+
+-- Explicit API grants for branch, archive, announcement, and status-history tables.
+-- Row-level security still decides which authenticated users may access each row.
+grant select on public.church_branches to anon, authenticated;
+grant select, insert, update, delete on
+  public.church_branches, public.worker_status_history,
+  public.deleted_workers_archive, public.church_announcements,
+  public.announcement_reads
+  to authenticated;
