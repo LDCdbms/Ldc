@@ -7,7 +7,7 @@
 .optional{font-size:10px;color:#8b95a5;font-weight:500}.status-pill.pending{background:#fff4dc;color:#986313}
 
 /* Extended church administration panels */
-.auth-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.owner-login-note{display:flex;flex-direction:column;gap:4px;background:#f2eff9;border:1px solid #dfd8ef;color:#4b3978;padding:12px;border-radius:10px;margin-bottom:12px;font-size:12px;line-height:1.45}.owner-login-note span{color:#5c6071}.branches-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.branch-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.branch-card h3{margin:8px 0;color:var(--navy)}.branch-card p{font-size:12px;line-height:1.55;color:#4c5a70}.branch-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.branch-help{font-size:12px;line-height:1.55;margin-bottom:12px}.branch-map{height:270px;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:10px 0 14px;z-index:1}.map-search-row{display:grid;grid-template-columns:1fr auto;gap:8px}.map-search-row input{margin:0}.map-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:25px;background:#f3f5f9;color:#687489;font-size:12px}.announcement-list{display:grid;gap:12px}.announcement-card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px}.announcement-card h3,.announcement-card h4{margin:7px 0;color:var(--navy)}.announcement-card p{font-size:13px;line-height:1.65;color:#445168;white-space:normal}.announcement-meta{font-size:10px;color:#7c8799}.announcement-card .role-card-actions{margin-top:12px}.tag.sacked{background:#f7e8e8;color:#992f2f}.tag.inactive{background:#eef0f4;color:#667085}.tag.transferred{background:#eaf2fb;color:#285c91}.tag.retired{background:#f1eff9;color:#5d4b7e}
+.auth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.owner-login-note{display:flex;flex-direction:column;gap:4px;background:#f2eff9;border:1px solid #dfd8ef;color:#4b3978;padding:12px;border-radius:10px;margin-bottom:12px;font-size:12px;line-height:1.45}.owner-login-note span{color:#5c6071}.branches-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.branch-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.branch-card h3{margin:8px 0;color:var(--navy)}.branch-card p{font-size:12px;line-height:1.55;color:#4c5a70}.branch-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.branch-help{font-size:12px;line-height:1.55;margin-bottom:12px}.branch-map{height:270px;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:10px 0 14px;z-index:1}.map-search-row{display:grid;grid-template-columns:1fr auto;gap:8px}.map-search-row input{margin:0}.map-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:25px;background:#f3f5f9;color:#687489;font-size:12px}.announcement-list{display:grid;gap:12px}.announcement-card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px}.announcement-card h3,.announcement-card h4{margin:7px 0;color:var(--navy)}.announcement-card p{font-size:13px;line-height:1.65;color:#445168;white-space:normal}.announcement-meta{font-size:10px;color:#7c8799}.announcement-card .role-card-actions{margin-top:12px}.tag.sacked{background:#f7e8e8;color:#992f2f}.tag.inactive{background:#eef0f4;color:#667085}.tag.transferred{background:#eaf2fb;color:#285c91}.tag.retired{background:#f1eff9;color:#5d4b7e}
 @media(max-width:760px){.branches-grid{grid-template-columns:1fr}.auth-tabs{gap:5px}.auth-tabs .tab{font-size:11px;padding:9px 5px}.map-search-row{grid-template-columns:1fr}.branch-map{height:230px}}
 
 
@@ -38,3 +38,58 @@
 .location-summary span{font-size:11px;color:#40506a;line-height:1.5;overflow-wrap:anywhere}
 .location-privacy-note{margin:8px 0 0;line-height:1.5}
 @media(max-width:520px){.worker-location-section{padding:11px}.worker-location-map{height:215px}.location-control-row{align-items:flex-start;flex-direction:column}}
+
+
+/* Professional worker portal, mandatory photo and approval-based profile management */
+.public-registration-note{border-top:1px solid var(--line);padding-top:13px;margin-top:13px;text-align:center}
+.required-label{display:inline-block;padding:3px 7px;border-radius:99px;background:#fff1f0;color:#b42318;font-size:10px;margin-left:5px}
+.worker-registration-panel{max-width:900px}
+.worker-registration-panel .form-panel{display:block;max-width:none;padding:0;border:0;box-shadow:none;background:transparent}
+.worker-registration-panel .form-panel>label,.worker-registration-panel .form-panel .two-col>label{font-size:12px}
+.worker-registration-panel .form-panel input,.worker-registration-panel .form-panel select{margin-top:6px}
+.profile-photo-upload{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:13px;border:1px dashed #cbd4e2;border-radius:13px;background:#f9fbfe;margin:12px 0 16px}
+.profile-photo-upload>label{flex:1;min-width:220px;margin:0}
+.profile-photo-upload input[type=file]{background:#fff;padding:9px;margin-top:7px}
+.avatar-preview-wrap{width:78px;height:78px;border-radius:50%;overflow:hidden;background:#ece9f8;display:grid;place-items:center;flex:0 0 78px;border:3px solid #fff;box-shadow:0 0 0 1px #d7d3e7}
+.avatar-preview{width:100%;height:100%;object-fit:cover}
+.avatar-placeholder{font-size:10px;font-weight:900;color:#5a478a;letter-spacing:.04em}
+.profile-photo-upload .tiny{width:100%;margin:0 0 0 92px}
+.worker-home-hero{position:relative;padding:24px;border-radius:20px;background:linear-gradient(120deg,#1e3153 0%,#344a73 58%,#51427b 100%);color:#fff;box-shadow:0 14px 34px #1e315326;margin-bottom:18px;overflow:hidden}
+.worker-home-hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-90px;top:-120px;background:#ffffff0d}
+.worker-home-identity{display:flex;align-items:center;gap:17px;position:relative;z-index:1}
+.worker-home-avatar{width:88px;height:88px;border-radius:50%;border:3px solid #ffffffc9;background:#ffffff20;display:grid;place-items:center;overflow:hidden;flex:0 0 88px;font-size:25px;font-weight:900;letter-spacing:.04em}
+.worker-home-avatar img{width:100%;height:100%;object-fit:cover}
+.worker-home-copy{min-width:0}.worker-home-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#d7d2f6}.worker-home-copy h2{font-size:25px;margin:5px 0;color:#fff}.worker-home-copy p{margin:0;color:#e1e5f0;font-size:12px;overflow-wrap:anywhere}
+.worker-home-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.worker-chip{font-size:10px;font-weight:800;padding:5px 9px;border-radius:99px;background:#ffffff20;color:#fff;border:1px solid #ffffff30}
+.worker-home-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 0;position:relative;z-index:1}
+.worker-home-details>div{padding:12px 14px;border:1px solid #ffffff2c;border-radius:12px;background:#ffffff12;min-width:0}
+.worker-home-details span{display:block;font-size:10px;color:#e2e4f2;margin-bottom:5px}.worker-home-details strong{display:block;color:#fff;font-size:13px;overflow-wrap:anywhere}
+.worker-profile-cta{position:absolute;right:22px;top:22px;z-index:2;background:#fff;color:#372b63}
+.profile-overview-card{display:flex;align-items:center;gap:16px;margin-bottom:15px;padding:19px}
+.profile-overview-avatar{width:82px;height:82px;border-radius:50%;overflow:hidden;background:#eeebf7;display:grid;place-items:center;flex:0 0 82px;font-weight:900;color:#59458b;font-size:23px}
+.profile-overview-avatar img{width:100%;height:100%;object-fit:cover}.profile-overview-card h3{margin:0 0 4px;color:var(--navy)}.profile-overview-card p{font-size:12px;margin:0 0 8px;overflow-wrap:anywhere}
+.profile-edit-panel{max-width:850px}.profile-change-form .form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.profile-request-list{display:grid;gap:12px}
+.profile-request-item,.profile-review-card{border:1px solid var(--line);background:#fff;border-radius:13px;padding:15px}
+.profile-request-item>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.profile-request-item>div b{font-size:10px;color:#57458a}.profile-request-item>div span,.profile-request-item small{font-size:10px;color:var(--muted)}.profile-request-item p{font-size:12px;line-height:1.6;color:#4a566b;overflow-wrap:anywhere}
+.profile-review-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.profile-review-head h3{margin:7px 0 3px;font-size:15px;color:var(--navy)}.profile-review-head p{font-size:11px;margin:0}.profile-review-photo{width:66px;height:66px;object-fit:cover;border-radius:50%;border:2px solid #e8e5f1}.profile-diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}.profile-diff-grid>div{padding:11px;background:#f7f8fb;border-radius:10px;min-width:0}.profile-diff-grid small{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:900}.profile-diff-grid p{font-size:12px;line-height:1.7;overflow-wrap:anywhere;color:#3b4659}
+.profile-review-card .role-card-actions .danger{background:#fff0ef;color:#b42318;border:0;padding:8px 10px;border-radius:8px;font-weight:800}
+.message.error{color:#b42318;background:#fff1f0;padding:9px;border-radius:8px}.message.success{color:#13795b;background:#edfaf4;padding:9px;border-radius:8px}
+.worker-table-identity{display:flex;align-items:center;gap:10px;min-width:220px}.table-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;display:grid;place-items:center;flex:0 0 38px}.table-avatar-fallback{background:#efecf8;color:#59458b;font-size:11px;font-weight:900}
+.worker-session .dashboard-head{align-items:center}.worker-session .dashboard-head h1{font-size:28px}.worker-session .portal-layout{grid-template-columns:205px minmax(0,1fr)}.worker-session .side-nav{background:#f9f8fd;border-color:#e8e4f1}.worker-session .nav-item{color:#4d4865}.worker-session .nav-item.active{background:#eeeaf7;color:#4e3a80}
+@media(max-width:760px){.worker-home-hero{padding:18px}.worker-home-identity{align-items:flex-start}.worker-home-avatar{width:68px;height:68px;flex-basis:68px}.worker-home-copy h2{font-size:20px}.worker-profile-cta{position:relative;top:auto;right:auto;margin-top:14px}.worker-home-details{grid-template-columns:1fr}.profile-change-form .form-grid{grid-template-columns:1fr}.profile-diff-grid{grid-template-columns:1fr}.worker-registration-panel{padding:14px}}
+@media(max-width:520px){.worker-home-hero{border-radius:14px}.worker-home-identity{gap:12px}.profile-overview-card{align-items:flex-start}.profile-photo-upload .tiny{margin-left:0}}
+
+/* Profile approval queue cards */
+.profile-request-card{border:1px solid var(--line);background:#fff;border-radius:15px;padding:16px;box-shadow:0 5px 18px #1c2b4a0a}
+.profile-request-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.profile-request-person{display:flex;align-items:center;gap:10px;min-width:0}
+.profile-request-person>span{display:flex;flex-direction:column;min-width:0;gap:3px}
+.profile-request-person strong{font-size:13px;color:var(--navy)}
+.profile-request-person small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.profile-request-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.profile-request-fields>div{padding:10px 11px;border-radius:10px;background:#f7f8fb;min-width:0}
+.profile-request-fields small{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:900;margin-bottom:5px}
+.profile-request-fields strong{font-size:12px;color:#27344b;overflow-wrap:anywhere}
+.profile-review-note{padding:9px 11px;border-left:3px solid #8b78b7;background:#f7f4fc;color:#51446f;font-size:11px;border-radius:5px}
+.profile-request-card .role-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:620px){.profile-request-fields{grid-template-columns:1fr}.profile-request-card{padding:13px}}
