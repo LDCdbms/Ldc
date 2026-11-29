@@ -16,8 +16,8 @@
 <section id="authView" class="auth-wrap">
   <div class="auth-card">
     <div class="welcome-logo"><img src="assets/church-logo.jpg" alt="Church logo"></div>
-    <h1>Workers Database</h1><p class="muted">Create your workers account or sign in to continue.</p>
-    <div class="tabs auth-tabs"><button class="tab active" data-tab="login">Worker login</button><button class="tab" data-tab="signup">Create account</button><button class="tab" data-tab="admin">Admin login</button></div>
+    <h1>Workers Database</h1><p class="muted">Secure access for registered church workers and authorized administrators.</p>
+    <div class="tabs auth-tabs"><button class="tab active" data-tab="login">Worker login</button><button class="tab" data-tab="admin">Admin Portal</button></div>
     <form id="loginForm" class="form-panel">
       <label>Username or email<input name="loginId" autocomplete="username" required placeholder="Username or email"></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label>
@@ -31,9 +31,73 @@
       <button class="primary full" type="submit">Sign in to Admin Portal</button>
       <p class="small-note">Demo owner: <b>owner</b> / <b>ChurchDemo123!</b></p>
     </form>
-    <form id="signupForm" class="form-panel hidden">
+    <div id="authMessage" class="message" role="status"></div><p class="small-note public-registration-note">New worker accounts are created by the church administration. Contact your church administrator for registration.</p>
+  </div>
+</section>
+
+<section id="dashboardView" class="hidden">
+  <div class="dashboard-head"><div><p class="eyebrow">WORKERS PORTAL</p><h1 id="helloTitle">Welcome</h1><p id="welcomeText" class="muted">Church workers and ministry administration.</p></div><span id="accountStatus" class="status-pill"></span></div>
+  <div id="adminStatGrid" class="stat-grid">
+    <div class="stat"><span>Total workers</span><strong id="workersCount">0</strong></div>
+    <div class="stat"><span>Departments</span><strong id="departmentsCount">0</strong></div>
+    <div class="stat"><span>Administrators</span><strong id="adminsCount">0</strong></div>
+    <div class="stat"><span>Pending approval</span><strong id="pendingCount">0</strong></div>
+  </div>
+  <div class="portal-layout">
+    <nav class="side-nav" aria-label="Dashboard navigation">
+      <button class="nav-item active" data-page="overview">▦ <span>Overview</span></button>
+      <button class="nav-item hidden" data-page="registerWorker" data-permission="create_workers" data-admin-only="true">＋ <span>Register worker</span></button>
+      <button class="nav-item" data-page="myProfile">◉ <span>My profile</span></button>
+      <button class="nav-item" data-page="workers" data-permission="view_workers" data-admin-only="true">♙ <span>Workers</span></button>
+      <button class="nav-item" data-page="profileRequests" data-permission="approve_profile_changes" data-admin-only="true">✎ <span>Profile approvals</span></button>
+      <button class="nav-item" data-page="administrators" data-owner="true" data-admin-only="true">♜ <span>Administrator team</span></button>
+      <button class="nav-item" data-page="adminRoles" data-owner="true" data-admin-only="true">⚙ <span>Administrator roles</span></button>
+      <button class="nav-item" data-page="workerRoles">▤ <span>Worker roles & duties</span></button>
+      <button class="nav-item" data-page="departments" data-permission="view_departments" data-admin-only="true">▥ <span>Departments</span></button>
+      <button class="nav-item" data-page="branches" data-permission="view_branches" data-admin-only="true">⌖ <span>Church branches</span></button>
+      <button class="nav-item" data-page="announcements">▣ <span>Announcements</span></button>
+      <button class="nav-item" data-page="deletedWorkers" data-owner="true" data-admin-only="true">▤ <span>Deleted workers</span></button>
+      <button class="nav-item" data-page="salaries" data-permission="view_salary" data-admin-only="true">₦ <span>Salary management</span></button>
+      <button class="nav-item" data-page="attendance" data-permission="manage_attendance" data-admin-only="true">✓ <span>Attendance</span></button>
+      <button class="nav-item" data-page="reports" data-permission="view_reports" data-admin-only="true">▧ <span>Reports</span></button>
+      <button class="nav-item" data-page="audit" data-permission="view_audit" data-admin-only="true">◷ <span>Audit log</span></button>
+      <button class="nav-item" data-page="myRole">♧ <span>My job description</span></button>
+    </nav>
+    <div class="page-area">
+      <section class="page active" id="page-overview">
+        <div class="page-heading"><div><p class="eyebrow">DASHBOARD</p><h2>Church overview</h2><p class="muted">A central view of church workers, roles, and administration.</p></div></div>
+
+        <section id="workerHomeHero" class="worker-home-hero hidden">
+          <div class="worker-home-identity">
+            <div class="worker-home-avatar"><img id="workerHomePhoto" alt="Your profile picture" hidden><span id="workerHomeInitials">LDC</span></div>
+            <div class="worker-home-copy"><span class="worker-home-kicker">WORKER PORTAL</span><h2 id="workerHomeName">Welcome</h2><p id="workerHomeSubline">Your personal church worker space</p><div class="worker-home-tags"><span id="workerHomeStatus" class="worker-chip">Account status</span><span id="workerHomeId" class="worker-chip">Worker ID</span></div></div>
+          </div>
+          <div class="worker-home-details"><div><span>Assigned role</span><strong id="workerHomeRole">—</strong></div><div><span>Department</span><strong id="workerHomeDepartment">—</strong></div><div><span>Church branch</span><strong id="workerHomeBranch">Not assigned</strong></div></div>
+          <button class="primary worker-profile-cta" type="button" data-go="myProfile">Review my profile</button>
+        </section>
+        <div class="overview-grid">
+          <article class="panel welcome-panel"><div class="welcome-icon">✦</div><h3 id="overviewGreeting">Welcome</h3><p id="overviewDescription" class="muted">Manage your assigned church responsibilities here.</p></article>
+          <article class="panel"><h3>Quick actions</h3><div class="quick-actions"><button class="secondary" data-go="workers" data-permission="view_workers">View workers</button><button class="secondary" data-go="workerRoles">Browse job descriptions</button><button class="secondary" data-go="myRole">My role</button><button class="secondary" data-go="administrators" data-owner="true">Manage administrators</button></div></article>
+        </div>
+        <div id="overviewAnnouncements" class="panel section-panel"><h3>Latest church announcements</h3><div id="overviewAnnouncementList" class="announcement-list"><p class="muted">No announcements yet.</p></div></div>
+        <div class="panel section-panel"><h3>Important account information</h3><p class="muted">Administrator access is based on the role and permissions assigned by the Admin Owner. Workers should read their official job description and keep their contact details up to date.</p><div id="ownerBanner" class="owner-banner hidden"><b>Admin Owner 1</b><span>You are the primary owner. You can appoint unlimited administrators and assign or change their permissions. No other administrator can appoint or remove administrators.</span></div></div>
+      </section>
+
+
+      <section class="page" id="page-registerWorker">
+        <div class="page-heading"><div><p class="eyebrow">AUTHORIZED ONBOARDING</p><h2>Register a church worker</h2><p class="muted">Create a worker account from the Admin Portal. A profile picture is mandatory.</p></div></div>
+        <div class="owner-banner"><b>Access control</b><span>Admin Owner 1 can always register workers. Other administrators can use this page only when the owner has explicitly granted the Create Worker Accounts permission.</span></div>
+        <div class="panel worker-registration-panel">
+          <div id="workerCreateMessage" class="message" role="status"></div>
+          <form id="signupForm" class="form-panel">
       <div class="two-col"><label>Username<input name="username" required minlength="3" maxlength="32" placeholder="Choose a username"></label><label>Email<input name="email" type="email" required placeholder="name@example.com"></label></div>
       <label>Phone number<input name="phone" type="tel" required placeholder="e.g. +234 800 000 0000"></label>
+      <div class="profile-photo-upload registration-photo-upload">
+        <div class="avatar-preview-wrap"><img id="workerPhotoPreview" class="avatar-preview" alt="Worker profile photo preview" src="" hidden><div id="workerPhotoPlaceholder" class="avatar-placeholder">PHOTO</div></div>
+        <label>Worker profile picture <span class="required-label">Required</span><input id="workerProfilePhoto" name="profilePhoto" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+        <p class="tiny muted">A clear face photo is required. The image is resized before saving to keep the profile lightweight.</p>
+      </div>
+
       <div class="two-col"><label>Full name <span class="optional">(recommended)</span><input name="fullName" placeholder="First name and surname"></label><label>Date of birth <span class="optional">(optional)</span><input name="dateOfBirth" type="date"></label></div>
       <div class="two-col"><label>Marital status <span class="optional">(optional)</span><select name="maritalStatus"><option value="">Prefer not to say</option><option>Single</option><option>Married</option><option>Widowed</option><option>Divorced</option></select></label><label>Emergency contact <span class="optional">(optional)</span><input name="emergencyContact" placeholder="Name and phone number"></label></div>
       <section class="worker-location-section" aria-labelledby="workerLocationHeading">
@@ -64,44 +128,26 @@
       <button class="primary full" type="submit">Create workers account</button>
       <p class="small-note">New accounts require administrator approval. Salary is determined by church administration.</p>
     </form>
-    <div id="authMessage" class="message" role="status"></div>
-  </div>
-</section>
-
-<section id="dashboardView" class="hidden">
-  <div class="dashboard-head"><div><p class="eyebrow">WORKERS PORTAL</p><h1 id="helloTitle">Welcome</h1><p id="welcomeText" class="muted">Church workers and ministry administration.</p></div><span id="accountStatus" class="status-pill"></span></div>
-  <div class="stat-grid">
-    <div class="stat"><span>Total workers</span><strong id="workersCount">0</strong></div>
-    <div class="stat"><span>Departments</span><strong id="departmentsCount">0</strong></div>
-    <div class="stat"><span>Administrators</span><strong id="adminsCount">0</strong></div>
-    <div class="stat"><span>Pending approval</span><strong id="pendingCount">0</strong></div>
-  </div>
-  <div class="portal-layout">
-    <nav class="side-nav" aria-label="Dashboard navigation">
-      <button class="nav-item active" data-page="overview">▦ <span>Overview</span></button>
-      <button class="nav-item" data-page="workers" data-permission="view_workers">♙ <span>Workers</span></button>
-      <button class="nav-item" data-page="administrators" data-owner="true">♜ <span>Administrator team</span></button>
-      <button class="nav-item" data-page="adminRoles" data-owner="true">⚙ <span>Administrator roles</span></button>
-      <button class="nav-item" data-page="workerRoles">▤ <span>Worker roles & duties</span></button>
-      <button class="nav-item" data-page="departments" data-permission="view_departments">▥ <span>Departments</span></button>
-      <button class="nav-item" data-page="branches" data-permission="view_branches">⌖ <span>Church branches</span></button>
-      <button class="nav-item" data-page="announcements">▣ <span>Announcements</span></button>
-      <button class="nav-item" data-page="deletedWorkers" data-owner="true">▤ <span>Deleted workers</span></button>
-      <button class="nav-item" data-page="salaries" data-permission="view_salary">₦ <span>Salary management</span></button>
-      <button class="nav-item" data-page="attendance" data-permission="manage_attendance">✓ <span>Attendance</span></button>
-      <button class="nav-item" data-page="reports" data-permission="view_reports">▧ <span>Reports</span></button>
-      <button class="nav-item" data-page="audit" data-permission="view_audit">◷ <span>Audit log</span></button>
-      <button class="nav-item" data-page="myRole">♧ <span>My job description</span></button>
-    </nav>
-    <div class="page-area">
-      <section class="page active" id="page-overview">
-        <div class="page-heading"><div><p class="eyebrow">DASHBOARD</p><h2>Church overview</h2><p class="muted">A central view of church workers, roles, and administration.</p></div></div>
-        <div class="overview-grid">
-          <article class="panel welcome-panel"><div class="welcome-icon">✦</div><h3 id="overviewGreeting">Welcome</h3><p id="overviewDescription" class="muted">Manage your assigned church responsibilities here.</p></article>
-          <article class="panel"><h3>Quick actions</h3><div class="quick-actions"><button class="secondary" data-go="workers" data-permission="view_workers">View workers</button><button class="secondary" data-go="workerRoles">Browse job descriptions</button><button class="secondary" data-go="myRole">My role</button><button class="secondary" data-go="administrators" data-owner="true">Manage administrators</button></div></article>
         </div>
-        <div id="overviewAnnouncements" class="panel section-panel"><h3>Latest church announcements</h3><div id="overviewAnnouncementList" class="announcement-list"><p class="muted">No announcements yet.</p></div></div>
-        <div class="panel section-panel"><h3>Important account information</h3><p class="muted">Administrator access is based on the role and permissions assigned by the Admin Owner. Workers should read their official job description and keep their contact details up to date.</p><div id="ownerBanner" class="owner-banner hidden"><b>Admin Owner 1</b><span>You are the primary owner. You can appoint unlimited administrators and assign or change their permissions. No other administrator can appoint or remove administrators.</span></div></div>
+      </section>
+
+
+      <section class="page" id="page-myProfile">
+        <div class="page-heading"><div><p class="eyebrow">PERSONAL ACCOUNT</p><h2>My profile</h2><p class="muted">Request corrections to your name, username, email address, or profile picture.</p></div></div>
+        <div class="profile-overview-card panel"><div class="profile-overview-avatar"><img id="myProfileAvatar" alt="Current profile picture" hidden><span id="myProfileInitials">LDC</span></div><div><h3 id="myProfileDisplayName">My account</h3><p id="myProfileDisplayMeta" class="muted"></p><span class="tag active">Changes require approval</span></div></div>
+        <div class="panel profile-edit-panel"><div class="panel-head"><div><h3>Request profile update</h3><p class="muted">Your existing details remain active until an authorized reviewer approves the request.</p></div></div>
+          <form id="profileChangeForm" class="profile-change-form">
+            <div class="form-grid"><label>Username<input id="profileEditUsername" name="username" required minlength="3" maxlength="32"></label><label>Full name<input id="profileEditFullName" name="fullName" required placeholder="Your full name"></label><label>Gmail / email address<input id="profileEditEmail" name="email" type="email" required></label></div>
+            <div class="profile-photo-upload"><div class="avatar-preview-wrap"><img id="profileChangePhotoPreview" class="avatar-preview" alt="New profile picture preview" hidden><div id="profileChangePhotoPlaceholder" class="avatar-placeholder">NEW PHOTO</div></div><label>New profile picture <span class="optional">(optional)</span><input id="profileChangePhoto" name="profilePhoto" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="tiny muted">Leave blank to keep your current profile picture.</p></div>
+            <button class="primary" type="submit">Submit changes for approval</button><p id="profileChangeMessage" class="message" role="status"></p>
+          </form>
+        </div>
+        <div class="panel section-panel"><h3>My profile update requests</h3><div id="myProfileRequests" class="profile-request-list"><p class="muted">No requests submitted.</p></div></div>
+      </section>
+      <section class="page" id="page-profileRequests">
+        <div class="page-heading"><div><p class="eyebrow">OWNER-DELEGATED REVIEW</p><h2>Profile update approvals</h2><p class="muted">Review worker requests to change usernames, full names, email addresses, and profile pictures.</p></div></div>
+        <div class="permission-note"><b>Approval required:</b> Requested changes do not affect the live worker record until an authorized reviewer approves them. Admin Owner 1 can review all requests; another administrator needs the separate Profile Change Approval permission.</div>
+        <div id="profileRequestsList" class="profile-request-list"></div>
       </section>
 
       <section class="page" id="page-workers">
