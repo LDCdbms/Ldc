@@ -36,16 +36,16 @@
           <label id="otherServiceWrap" class="ca-hidden">Other service name<input type="text" name="otherServiceName" id="otherServiceName" maxlength="100" placeholder="Enter service name"></label>
         </div>
         <div class="ca-divider"></div>
-        <div class="ca-section-heading"><div><h2>Members attendance</h2><p>Enter each count as a whole number. Children includes Boys and Girls.</p></div><div class="ca-total"><span>Total attendance</span><strong id="caTotal">0</strong></div></div>
+        <div class="ca-section-heading"><div><h2>Members attendance</h2><p>Enter each category as a separate whole-number count. All six categories are added to the total.</p></div><div class="ca-total"><span>Total attendance</span><strong id="caTotal">0</strong></div></div>
         <div class="ca-count-grid">
           <label><span>Men</span><input type="number" name="men" id="men" min="0" step="1" value="0" required></label>
           <label><span>Women</span><input type="number" name="women" id="women" min="0" step="1" value="0" required></label>
-          <label><span>Children <small>(total)</small></span><input type="number" name="children" id="children" min="0" step="1" value="0" required></label>
-          <label><span>Boys <small>(included in children)</small></span><input type="number" name="boys" id="boys" min="0" step="1" value="0" required></label>
-          <label><span>Girls <small>(included in children)</small></span><input type="number" name="girls" id="girls" min="0" step="1" value="0" required></label>
-          <label><span>Newcomers <small>(included above)</small></span><input type="number" name="newcomers" id="newcomers" min="0" step="1" value="0" required></label>
+          <label><span>Boys</span><input type="number" name="boys" id="boys" min="0" step="1" value="0" required></label>
+          <label><span>Girls</span><input type="number" name="girls" id="girls" min="0" step="1" value="0" required></label>
+          <label><span>Children</span><input type="number" name="children" id="children" min="0" step="1" value="0" required></label>
+          <label><span>Newcomers</span><input type="number" name="newcomers" id="newcomers" min="0" step="1" value="0" required></label>
         </div>
-        <div class="ca-total-explain">The total is calculated automatically as <b>Men + Women + Children</b>. Boys and Girls are breakdowns of the Children figure; newcomers are included in the relevant age/gender category and are not counted twice.</div>
+        <div class="ca-total-explain">The total is calculated automatically as <b>Men + Women + Boys + Girls + Children + Newcomers</b>. Each of the six fields is counted independently. Example: 5 + 5 + 5 + 5 + 5 + 5 = <b>30</b>.</div>
         <label class="ca-note-label">Pastor's note <small>(optional)</small><textarea name="pastorNote" rows="3" maxlength="1000" placeholder="Optional notes about the service, special attendance circumstances, or corrections."></textarea></label>
         <div class="ca-form-footer"><p id="caFeedback" class="ca-feedback" role="status"></p><button class="ca-button" type="submit">Submit attendance to Branch Attendance Manager</button></div>
       </form>
@@ -53,9 +53,12 @@
     <section class="ca-card"><div class="ca-card-title"><div><h2>My submitted attendance reports</h2><p>Track reports you have sent for this branch.</p></div></div><div id="caHistory" class="ca-history"></div></section>
     <p class="ca-privacy-note">Your report is sent to the LDC BRANCH ATTENDANCE MANAGER for review. The monthly consolidated report is then submitted to Admin Owner 1. Submitted figures remain traceable, and corrections are documented.</p>`;
 
-  const countIds=['men','women','children','boys','girls','newcomers'];
+  const countIds=['men','women','boys','girls','children','newcomers'];
+  // Bring older local submissions forward to the six-category total without changing their source counts.
+  db.churchAttendanceSubmissions.forEach(row=>{row.total=countIds.reduce((sum,key)=>{const value=Number(row[key]||0);return sum+(Number.isSafeInteger(value)&&value>0?value:0);},0);});
+  try{localStorage.setItem(STORE,JSON.stringify(db));}catch(_){/* Existing data remains in memory for this page view. */}
   function number(id){const val=Number(document.getElementById(id).value||0);return Number.isInteger(val)&&val>=0?val:0;}
-  function total(){const n=number('men')+number('women')+number('children');$('#caTotal').textContent=n.toLocaleString();return n;}
+  function total(){const n=countIds.reduce((sum,id)=>sum+number(id),0);$('#caTotal').textContent=n.toLocaleString();return n;}
   function feedback(message,error=false){const el=$('#caFeedback');el.textContent=message;el.className='ca-feedback '+(error?'error':'success');}
   function addAudit(action,details){db.audit.unshift({at:new Date().toISOString(),actor:worker.username,action,details});db.audit=db.audit.slice(0,1000);}
   function save(){try{localStorage.setItem(STORE,JSON.stringify(db));return true;}catch(e){feedback('Your browser storage is full. Please contact administration.',true);return false;}}
@@ -68,9 +71,7 @@
     if(!date||date>today()){feedback('Select a valid service date that is not in the future.',true);return;}
     if(serviceType==='others'&&!other){feedback('Enter the name of the other service.',true);return;}
     const values={};for(const k of countIds){const raw=String(form.elements[k].value??'').trim();if(raw===''||!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000){feedback(`Enter a whole number between 0 and 1,000,000 for ${k}.`,true);return;}values[k]=Number(raw);}
-    if(values.boys+values.girls>values.children){feedback('Boys plus Girls cannot exceed the Children total.',true);return;}
-    const attendanceTotal=values.men+values.women+values.children;
-    if(values.newcomers>attendanceTotal){feedback('Newcomers cannot be greater than the total attendance.',true);return;}
+    const attendanceTotal=countIds.reduce((sum,key)=>sum+values[key],0);
     const label=serviceType==='others'?other:serviceOptions.find(x=>x[0]===serviceType)[1];
     const existing=db.churchAttendanceSubmissions.find(s=>s.branchId===branch.id&&s.serviceDate===date&&s.serviceType===serviceType);
     if(existing&&existing.pastorId!==worker.id){feedback('A report for this branch, date and service already exists. Contact the Branch Attendance Manager if a correction is needed.',true);return;}
