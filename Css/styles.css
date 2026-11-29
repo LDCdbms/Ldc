@@ -93,3 +93,101 @@
 .profile-review-note{padding:9px 11px;border-left:3px solid #8b78b7;background:#f7f4fc;color:#51446f;font-size:11px;border-radius:5px}
 .profile-request-card .role-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:620px){.profile-request-fields{grid-template-columns:1fr}.profile-request-card{padding:13px}}
+
+/* Mobile worker dashboard layout correction.
+   Keep the fixed desktop sidebar, but stack navigation above the page on phones. */
+@media (max-width: 760px) {
+  body.worker-session main {
+    width: 100%;
+    max-width: 100%;
+    margin: 14px 0 24px;
+    padding: 0 14px;
+  }
+
+  body.worker-session #dashboardView,
+  body.worker-session .portal-layout,
+  body.worker-session .page-area,
+  body.worker-session .page-area > .page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* This selector intentionally overrides the desktop-specific
+     .worker-session .portal-layout 205px sidebar rule above. */
+  body.worker-session .portal-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  body.worker-session .side-nav {
+    position: static;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px;
+  }
+
+  body.worker-session .side-nav .nav-item {
+    min-width: 0;
+    min-height: 62px;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 5px;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+
+  body.worker-session .side-nav .nav-item span {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  body.worker-session .page-area {
+    overflow: visible;
+  }
+
+  body.worker-session .worker-home-hero,
+  body.worker-session .panel,
+  body.worker-session .overview-grid {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.worker-session .worker-home-copy {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  body.worker-session .worker-home-copy h2,
+  body.worker-session .worker-home-copy p,
+  body.worker-session .worker-home-details strong {
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  body.worker-session .dashboard-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  body.worker-session main {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  body.worker-session .side-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
