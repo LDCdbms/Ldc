@@ -21,7 +21,7 @@
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
   if(!worker||blocked.includes(String(worker.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('../index.html');return;}
   db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];
-  db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];
+  db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];db.churchAttendanceSubmissions=db.churchAttendanceSubmissions||[];db.ownerNotifications=db.ownerNotifications||[];
   const isPastor=/pastor/i.test(String(worker.role||''));
   const activeWorkerAssignment=(db.workerAssignments||[]).filter(a=>a.workerId===worker.id&&(a.status==='active'||a.assignmentStatus==='active'||a.assignment_status==='active')).sort((a,b)=>String(b.startDate||b.start_date||'').localeCompare(String(a.startDate||a.start_date||'')))[0]||null;
   const workerBranchId=activeWorkerAssignment?.branchId||activeWorkerAssignment?.branch_id||worker.branchId||null;
@@ -41,6 +41,7 @@
   ];
   function save(){try{localStorage.setItem(STORE,JSON.stringify(db));return true;}catch(e){alert('This browser could not save your changes. Please contact church administration.');return false;}}
   function audit(action,details){db.audit.unshift({at:new Date().toISOString(),actor:worker.username,action,details});db.audit=db.audit.slice(0,1000);save();}
+  function notifyOwner(type,title,message,relatedType,relatedId,branchId){const owner=db.users.find(u=>u.isOwner&&u.status!=='suspended');if(!owner)return null;const existing=db.ownerNotifications.find(n=>n.recipientId===owner.id&&n.relatedType===relatedType&&n.relatedId===relatedId);const row={...(existing||{id:`owner-notice-${globalThis.crypto?.randomUUID?.()||Date.now()}`}),recipientId:owner.id,type,title,message,relatedType,relatedId,branchId,createdBy:worker.id,createdByName:worker.fullName||worker.username,createdAt:new Date().toISOString(),isRead:false,readAt:null};if(existing)Object.assign(existing,row);else db.ownerNotifications.unshift(row);return row;}
   function role(){return (db.roles||[]).find(r=>r.name===worker.role)||null;}
   function rolePdf(r){return r?`../assets/job-descriptions/${String(r.id).padStart(3,'0')}-${slug(r.name)}.pdf`:'#';}
   function roleMarkup(r){
@@ -224,8 +225,10 @@
       if(possible){$('#memberRegistrationFeedback').textContent=`Possible duplicate: ${possible.membershipNumber} already exists under ${memberBranchName(possible.branchId)}. Use the existing membership record; request a transfer if the member has moved branches or ask an administrator to reactivate a former member.`;return;}
       const sharedPhone=db.churchMembers.find(m=>memberPhoneKey(m.phone)===phoneKey);
       if(sharedPhone&&!confirm(`This phone number is already associated with ${sharedPhone.fullName} (${sharedPhone.membershipNumber}) in ${memberBranchName(sharedPhone.branchId)}. Some households share a phone number. Continue only if this is a different person and the number is legitimately shared.`))return;
-      const member={id:`church-member-${crypto.randomUUID?.()||Date.now()}`,membershipNumber:makeMemberNumber(),fullName:name,phone,homeAddress:d.homeAddress.trim(),maritalStatus:d.maritalStatus,occupation:d.occupation.trim(),status:d.status,initialStatus:d.status,branchId:workerBranchId,initialBranchId:workerBranchId,registeredBy:worker.id,registeredByName:worker.fullName||worker.username,registeredByRole:worker.role,registeredAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
-      db.churchMembers.unshift(member);memberHistoryEvent(member,'registered',{toStatus:member.status,toBranchId:workerBranchId});save();audit('Church member registered',`${member.membershipNumber} · ${member.fullName} · ${branch.name||branch.branch_name}`);renderMembershipRegistration();
+      const owner=db.users.find(u=>u.isOwner&&u.status!=='suspended');
+      if(!owner){$('#memberRegistrationFeedback').textContent='Admin Owner 1 is not configured in this browser session. Contact church administration before submitting a new member.';return;}
+      const member={id:`church-member-${globalThis.crypto?.randomUUID?.()||Date.now()}`,membershipNumber:makeMemberNumber(),fullName:name,phone,homeAddress:d.homeAddress.trim(),maritalStatus:d.maritalStatus,occupation:d.occupation.trim(),status:d.status,initialStatus:d.status,branchId:workerBranchId,initialBranchId:workerBranchId,registeredBy:worker.id,registeredByName:worker.fullName||worker.username,registeredByRole:worker.role,registeredAt:new Date().toISOString(),updatedAt:new Date().toISOString(),submittedToOwner:true,recipientOwnerId:owner?.id||null,ownerReceivedAt:new Date().toISOString()};
+      db.churchMembers.unshift(member);memberHistoryEvent(member,'registered',{toStatus:member.status,toBranchId:workerBranchId});notifyOwner('member_registration','New church member registered',`${member.fullName} (${member.membershipNumber}) was registered by ${worker.fullName||worker.username} at ${branch.name||branch.branch_name}.`,'church_member',member.id,workerBranchId);save();audit('Church member registered and sent to Admin Owner 1',`${member.membershipNumber} · ${member.fullName} · ${branch.name||branch.branch_name}`);renderMembershipRegistration();
     });
     $('#workerMemberSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();const filtered=db.churchMembers.filter(m=>m.branchId===workerBranchId&&[m.fullName,m.phone,m.membershipNumber].join(' ').toLowerCase().includes(q));$('#workerMemberRows').innerHTML=membershipRows(filtered);});
     $('#workerMemberRows')?.addEventListener('click',e=>{
@@ -242,7 +245,41 @@
     $('#workerBranchMemberSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();const filtered=db.churchMembers.filter(m=>m.branchId===workerBranchId&&[m.fullName,m.phone,m.membershipNumber].join(' ').toLowerCase().includes(q));$('#workerBranchMemberRows').innerHTML=membershipRows(filtered);});
   }
   function renderAttendanceShell(){
-    shell(`${pageHead('PASTOR REPORTING','Update Church attendance','Submit attendance for a service at your assigned branch. Only active workers with a Pastor role can submit a report.')}<div id="churchAttendanceRoot"><div class="wp-panel"><p class="wp-muted">Loading your attendance form…</p></div></div>`);
+    if(!isPastor||String(worker.status||'').toLowerCase()!=='active'){
+      shell(`${pageHead('PASTOR REPORTING','Update Church attendance','Submit service attendance directly to Admin Owner 1.')}<section class="wp-panel"><h2>Access restricted</h2><p class="wp-muted">Attendance submission is available only to active Pastors and Assistant Pastors.</p></section>`);return;
+    }
+    if(!activeWorkerAssignment||!branch||(branch.status||branch.branch_status||'active')!=='active'){
+      shell(`${pageHead('PASTOR REPORTING','Update Church attendance','Submit service attendance directly to Admin Owner 1.')}<section class="wp-panel"><h2>Active branch assignment required</h2><p class="wp-muted">Your account must have an active assignment to an active church branch. Contact church administration.</p></section>`);return;
+    }
+    const branchName=branch.name||branch.branch_name||'Assigned branch';
+    const services=[['sunday_service','Sunday service'],['revival','Revival'],['bible_study','Bible study'],['prayer_meeting','Prayer meeting'],['others','Others']];
+    const counts=['men','women','boys','girls','children','newcomers'];
+    const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+    const list=()=>db.churchAttendanceSubmissions.filter(r=>r.pastorId===worker.id).sort((a,b)=>String(b.serviceDate||'').localeCompare(String(a.serviceDate||'')));
+    const history=()=>{const rows=list();return rows.length?`<div class="wp-member-table-wrap"><table class="wp-member-table"><thead><tr><th>Date / service</th><th>Branch</th><th>Total</th><th>Sent to</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(fmtDate(r.serviceDate))}</b><small>${esc(r.serviceLabel||r.serviceType||'')}</small></td><td>${esc(r.branchName||branchName)}</td><td><b>${Number(r.total||0).toLocaleString()}</b></td><td>Admin Owner 1</td><td><span class="wp-member-status ${esc(r.status||'pending')}">${esc((r.status||'pending').replaceAll('_',' '))}</span></td><td>${esc(r.reviewNote||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="wp-muted">You have not submitted any service attendance yet.</p>';};
+    shell(`${pageHead('PASTOR REPORTING','Update Church attendance','Pastors and Assistant Pastors can submit attendance for their assigned branch directly to Admin Owner 1.')}<section class="wp-welcome-banner"><div><span class="wp-eyebrow">DIRECT SUBMISSION TO ADMIN OWNER 1</span><h2>${esc(branchName)}</h2><p>Submitted by ${esc(worker.fullName||worker.username)} · ${esc(worker.role||'Pastor')}</p></div><div class="wp-welcome-avatar">✓</div></section><section class="wp-panel"><div class="wp-panel-title"><div><h2>Church service attendance form</h2><p class="wp-muted">Enter all six categories independently. The system adds all six fields.</p></div><span class="wp-status-pill">Owner inbox</span></div><form id="pastorAttendanceForm" class="wp-form"><div class="wp-form-grid"><label>Church branch<input value="${esc(branchName)}" disabled></label><label>Pastor<input value="${esc(worker.fullName||worker.username)}" disabled></label><label>Service date<input type="date" name="serviceDate" id="pastorServiceDate" max="${today()}" value="${today()}" required></label><label>Service attendance<select name="serviceType" id="pastorServiceType" required>${services.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><label id="pastorOtherServiceWrap" class="wp-form-wide" hidden>Other service name<input name="otherServiceName" id="pastorOtherServiceName" maxlength="100"></label></div><div class="wp-attendance-total"><span>Automatically calculated total</span><strong id="pastorAttendanceTotal">0</strong></div><div class="wp-form-grid wp-attendance-count-grid" id="pastorAttendanceCounts">${counts.map(c=>`<label>${c[0].toUpperCase()+c.slice(1)}<input type="number" name="${c}" min="0" max="1000000" step="1" value="0" required></label>`).join('')}</div><p class="wp-muted">Total = Men + Women + Boys + Girls + Children + Newcomers. Example: 5 + 5 + 5 + 5 + 5 + 5 = 30.</p><label>Pastor's note (optional)<textarea name="pastorNote" rows="3" maxlength="1000"></textarea></label><button class="wp-primary" type="submit">Send attendance directly to Admin Owner 1</button><p id="pastorAttendanceFeedback" class="wp-feedback" role="status"></p></form></section><section class="wp-panel"><div class="wp-panel-title"><div><h2>My attendance submissions</h2><p class="wp-muted">Track the reports you have sent to Admin Owner 1.</p></div></div><div id="pastorAttendanceHistory">${history()}</div></section>`);
+    const form=$('#pastorAttendanceForm'),feedback=$('#pastorAttendanceFeedback');
+    const updateTotal=()=>{const total=counts.reduce((sum,k)=>sum+Math.max(0,Number(form.elements[k].value)||0),0);$('#pastorAttendanceTotal').textContent=total.toLocaleString();return total;};
+    $('#pastorAttendanceCounts')?.addEventListener('input',updateTotal);
+    $('#pastorServiceType')?.addEventListener('change',()=>{const on=$('#pastorServiceType').value==='others';$('#pastorOtherServiceWrap').hidden=!on;$('#pastorOtherServiceName').required=on;});
+    form?.addEventListener('submit',e=>{
+      e.preventDefault();const d=Object.fromEntries(new FormData(form).entries()),date=d.serviceDate,serviceType=d.serviceType,other=(d.otherServiceName||'').trim();
+      if(!date||date>today()){feedback.textContent='Choose a valid service date that is not in the future.';return;}
+      if(serviceType==='others'&&!other){feedback.textContent='Enter the name of the other service.';return;}
+      const values={};for(const k of counts){const raw=String(form.elements[k].value??'').trim();if(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000){feedback.textContent=`Enter a whole number from 0 to 1,000,000 for ${k}.`;return;}values[k]=Number(raw);}
+      const total=counts.reduce((sum,k)=>sum+values[k],0),serviceLabel=serviceType==='others'?other:services.find(x=>x[0]===serviceType)?.[1]||'Other service';
+      const existing=db.churchAttendanceSubmissions.find(r=>r.branchId===workerBranchId&&r.serviceDate===date&&r.serviceType===serviceType);
+      if(existing&&existing.pastorId!==worker.id){feedback.textContent='An attendance return already exists for this branch, date and service. Contact Admin Owner 1 for guidance.';return;}
+      if(existing&&existing.status!=='needs_correction'){feedback.textContent='This service return has already been submitted. If it needs changing, request a correction from Admin Owner 1.';return;}
+      const owner=db.users.find(u=>u.isOwner&&u.status!=='suspended');
+      if(!owner){feedback.textContent='Admin Owner 1 is not configured in this browser session. Contact church administration before submitting attendance.';return;}
+      const row={...(existing||{id:`church-attendance-${globalThis.crypto?.randomUUID?.()||Date.now()}`}),branchId:workerBranchId,branchName,pastorId:worker.id,pastorName:worker.fullName||worker.username,pastorRole:worker.role,workerId:worker.workerId||'',serviceDate:date,serviceType,serviceLabel,...values,total,pastorNote:(d.pastorNote||'').trim(),status:'pending',reviewNote:'',submittedToOwner:true,recipientOwnerId:owner?.id||null,ownerReceivedAt:new Date().toISOString(),submittedAt:existing?.submittedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+      if(existing){Object.assign(existing,row);}else db.churchAttendanceSubmissions.unshift(row);
+      notifyOwner('attendance_submission','Pastor attendance submitted',`${worker.fullName||worker.username} (${worker.role}) submitted ${serviceLabel} attendance for ${branchName} on ${date}. Total: ${total}.`,'church_attendance',row.id,workerBranchId);
+      audit(existing?'Pastor attendance corrected and resubmitted directly to Admin Owner 1':'Pastor attendance submitted directly to Admin Owner 1',`${branchName} · ${date} · ${serviceLabel} · ${total}`);
+      if(!save())return;feedback.textContent=existing?'Corrected attendance has been sent to Admin Owner 1.':'Attendance has been sent directly to Admin Owner 1.';form.reset();$('#pastorServiceDate').value=today();$('#pastorOtherServiceWrap').hidden=true;$('#pastorOtherServiceName').required=false;updateTotal();$('#pastorAttendanceHistory').innerHTML=history();
+    });
+    updateTotal();
   }
   switch(page){
     case 'overview':renderOverview();break;
@@ -251,6 +288,7 @@
     case 'announcements':renderAnnouncements();break;
     case 'my-job-description':renderMyJob();break;
     case 'id-card':renderIdCard();break;
+    case 'update-church-attendance':renderAttendanceShell();break;
     case 'attendance':renderAttendanceShell();break;
     case 'membership-registration':renderMembershipRegistration();break;
     case 'branch-membership-overview':renderBranchMembershipOverview();break;
