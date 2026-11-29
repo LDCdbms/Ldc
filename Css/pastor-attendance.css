@@ -1,0 +1,8 @@
+.wp-attendance-total{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.2rem 0;padding:1.1rem 1.25rem;border-radius:16px;background:linear-gradient(120deg,#172847,#4c3d83);color:#fff;box-shadow:0 10px 28px rgba(23,40,71,.16)}
+.wp-attendance-total span{font-weight:700;letter-spacing:.02em}.wp-attendance-total strong{font-size:clamp(1.8rem,5vw,2.6rem);font-variant-numeric:tabular-nums}
+.wp-attendance-count-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.wp-attendance-count-grid label{display:grid;gap:.45rem;font-weight:700;color:var(--wp-text,#24334b)}
+.wp-attendance-count-grid input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #d9dfeb;border-radius:11px;padding:.85rem;font:inherit;background:#fff;color:#18263e}
+.wp-attendance-count-grid input:focus{outline:3px solid rgba(81,112,207,.18);border-color:#526ec2}
+.wp-attendance-count-grid input::-webkit-inner-spin-button{opacity:1}
+@media(max-width:700px){.wp-attendance-count-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-attendance-total{align-items:flex-start;flex-direction:column}}
