@@ -5,6 +5,7 @@
   'use strict';
   const STORE='latterday_workers_admin_v2';
   const SESSION='latterday_workers_auth_session_v1';
+  let workerGlobalNavEventsBound=false;
   const root=document.getElementById('workerPortalRoot');
   if(!root)return;
   const page=document.body.dataset.workerPage||'overview';
@@ -75,28 +76,48 @@
   }
   function pageLabel(){return nav.find(x=>x[0]===page)?.[2]||'Worker dashboard';}
   function pageHead(eyebrow,title,desc=''){return `<div class="wp-page-head"><div><span>${esc(eyebrow)}</span><h1>${esc(title)}</h1><p>${esc(desc)}</p></div></div>`;}
+  function renderWorkerFooter(){
+    const target=$('#ldcGlobalFooter');
+    if(!target)return;
+    if(window.LDCFooter){window.LDCFooter.render(target,db.footerSettings,'../');return;}
+    let loader=document.querySelector('script[data-ldc-footer-loader]');
+    if(!loader){loader=document.createElement('script');loader.src='../Js/site-footer.js';loader.dataset.ldcFooterLoader='1';document.body.appendChild(loader);}
+    loader.addEventListener('load',()=>window.LDCFooter?.render(target,db.footerSettings,'../'),{once:true});
+    if(window.LDCFooter)window.LDCFooter.render(target,db.footerSettings,'../');
+  }
   function shell(content){
     const welcome=`${greeting()}, ${worker.fullName||worker.username}`;
     root.className='wp-shell';
+    const visibleNav=nav.filter(([id])=>!['membership-registration','branch-membership-overview'].includes(id)||isPastor);
+    const navGroups=[
+      {title:'MY ACCOUNT',ids:['overview','my-profile','id-card','my-job-description','worker-roles']},
+      {title:'CHURCH UPDATES',ids:['announcements']},
+      {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']}
+    ];
+    const navMarkup=navGroups.map(group=>{const items=visibleNav.filter(item=>group.ids.includes(item[0]));if(!items.length)return '';return `<section class="wp-nav-group"><div class="wp-sidebar-caption">${group.title}</div><div class="wp-nav">${items.map(([id,icon,label,url])=>{const isAttendance=id==='update-church-attendance';const disabled=isAttendance&&(!isPastor||!workerIsActive);return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;}).join('')}</div></section>`;}).join('');
     root.innerHTML=`
       <aside class="wp-sidebar" id="wpSidebar">
-        <a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a>
-        <div class="wp-sidebar-caption">MY WORKSPACE</div>
-        <nav class="wp-nav" aria-label="Worker dashboard navigation">
-          ${nav.filter(([id])=>!['membership-registration','branch-membership-overview'].includes(id)||isPastor).map(([id,icon,label,url])=>{
-            const isAttendance=id==='update-church-attendance';
-            const disabled=isAttendance&&(!isPastor||!workerIsActive);
-            return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors and Assistant Pastors</small>':''}</a>`;
-          }).join('')}
-        </nav>
+        <div class="wp-sidebar-head"><a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a><button class="wp-sidebar-close" id="wpSidebarClose" type="button" aria-label="Close navigation">×</button></div>
+        <nav class="wp-nav-groups" aria-label="Worker dashboard navigation">${navMarkup}</nav>
         <div class="wp-sidebar-foot"><span class="wp-mini-avatar">${esc(initials)}</span><span><b>${esc(worker.fullName||worker.username)}</b><small>${esc(worker.workerId||'Worker account')}</small></span></div>
       </aside>
+      <button class="wp-sidebar-backdrop" id="wpSidebarBackdrop" type="button" aria-label="Close navigation"></button>
       <div class="wp-main">
-        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-label="Open menu">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span>${esc(welcome)}</span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
+        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-controls="wpSidebar" aria-expanded="false" aria-label="Open menu">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span>${esc(welcome)}</span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
         <main class="wp-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main>
       </div>`;
-    window.LDCFooter?.render($('#ldcGlobalFooter'), db.footerSettings, '../');
-    $('#wpMenuToggle').onclick=()=>$('#wpSidebar').classList.toggle('open');
+    const sidebar=$('#wpSidebar'),menuButton=$('#wpMenuToggle'),backdrop=$('#wpSidebarBackdrop');
+    const setSidebarOpen=open=>{sidebar.classList.toggle('open',!!open);backdrop.classList.toggle('visible',!!open);menuButton.setAttribute('aria-expanded',String(!!open));document.body.classList.toggle('wp-nav-open',!!open);};
+    menuButton.onclick=()=>setSidebarOpen(!sidebar.classList.contains('open'));
+    $('#wpSidebarClose').onclick=()=>setSidebarOpen(false);
+    backdrop.onclick=()=>setSidebarOpen(false);
+    $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>setSidebarOpen(false)));
+    if(!workerGlobalNavEventsBound){
+      document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const activeSidebar=$('#wpSidebar');if(!activeSidebar)return;activeSidebar.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');});
+      window.addEventListener('resize',()=>{if(window.innerWidth>900){$('#wpSidebar')?.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');}});
+      workerGlobalNavEventsBound=true;
+    }
+    renderWorkerFooter();
     $('#wpLogout').onclick=()=>{audit('Signed out','Worker portal logout');localStorage.removeItem(SESSION);location.href='../index.html';};
   }
   function visibleAnnouncements(){

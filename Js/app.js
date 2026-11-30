@@ -80,7 +80,7 @@ function refreshSignupSelects(){fillSelect($('#signupForm select[name=role]'),db
 refreshSignupSelects();
 $('#signupForm select[name=role]').addEventListener('change',()=>{readRoleId=null;$('#signupRoleAck').checked=false;$('#signupRoleAck').disabled=true;$('#readHint').textContent='Read to the bottom of the description to enable acknowledgement.';const role=findRole($('#signupForm select[name=role]').value);if(!role){$('#signupRoleInfo').classList.add('hidden');return;}$('#signupRoleInfo').classList.remove('hidden');$('#signupRoleTitle').textContent=role.name+' — Job Description';$('#signupRoleBody').innerHTML=roleHtml(role);$('#signupRoleBody').scrollTop=0;$('#signupRolePdf').onclick=()=>downloadRolePdf(role);if($('#signupRoleBody').scrollHeight<=$('#signupRoleBody').clientHeight+2){readRoleId=role.name;$('#signupRoleAck').disabled=false;$('#readHint').textContent='Review the description and confirm that you have read and understood it.';}});
 $('#signupRoleBody').addEventListener('scroll',()=>{const el=$('#signupRoleBody');if(el.scrollTop+el.clientHeight>=el.scrollHeight-8){readRoleId=$('#signupForm select[name=role]').value;$('#signupRoleAck').disabled=false;$('#readHint').textContent='You have reached the end. Confirm that you have read and understood the description.';}});
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id||(x.loginAliases||[]).some(a=>String(a).toLowerCase()===id))||(['owner','owner@church.demo'].includes(id)?db.users.find(x=>x.isOwner):null);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;saveAuthSession(u,'worker');logAction('Signed in','Account login');showDashboard();});
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id||(x.loginAliases||[]).some(a=>String(a).toLowerCase()===id))||(['owner','owner@church.demo'].includes(id)?db.users.find(x=>x.isOwner):null);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;saveAuthSession(u,'worker');logAction('Signed in','Account login');window.location.assign('Workers/overview.html');});
 const workerPhotoInput=$('#workerProfilePhoto');
 async function imageFileToDataUrl(file){
   if(!file) return '';
@@ -114,9 +114,23 @@ function cryptoRandom(){return (globalThis.crypto?.getRandomValues?Array.from(cr
 function setAuthMessage(m){$('#authMessage').textContent=m;}
 
 // Dashboard navigation and permissions
+function setDashboardNav(open){
+  const nav=$('#dashboardSideNav'),backdrop=$('#dashboardNavBackdrop'),button=$('#dashboardMenuBtn');
+  if(!nav)return;
+  const isOpen=!!open;
+  nav.classList.toggle('open',isOpen);
+  backdrop?.classList.toggle('visible',isOpen);
+  button?.setAttribute('aria-expanded',String(isOpen));
+  document.body.classList.toggle('dashboard-nav-open',isOpen);
+}
+$('#dashboardMenuBtn')?.addEventListener('click',()=>setDashboardNav(!$('#dashboardSideNav')?.classList.contains('open')));
+$('#dashboardNavClose')?.addEventListener('click',()=>setDashboardNav(false));
+$('#dashboardNavBackdrop')?.addEventListener('click',()=>setDashboardNav(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setDashboardNav(false);});
+window.addEventListener('resize',()=>{if(window.innerWidth>900)setDashboardNav(false);});
 $$('.nav-item').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.page)));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.go)));
-function goPage(name){if(!canOpenPage(name)){alert('Your administrator role does not include permission to access this section.');return;}activePage=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));renderPage(name);window.scrollTo({top:0,behavior:'smooth'});}
+function goPage(name){if(!canOpenPage(name)){alert('Your administrator role does not include permission to access this section.');return;}setDashboardNav(false);activePage=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));renderPage(name);window.scrollTo({top:0,behavior:'smooth'});}
 function canOpenPage(name){const map={workers:'view_workers',administrators:'owner',adminRoles:'owner',workerRoles:null,departments:'view_departments',salaries:'view_salary',attendance:'manage_attendance',reports:'view_reports',audit:'view_audit',myRole:null,overview:null};if(map[name]==='owner')return isOwner();if(!map[name])return true;return hasPermission(map[name]);}
 function showDashboard(){ $('#authView').classList.add('hidden');$('#dashboardView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');$('#sessionName').classList.remove('hidden');$('#sessionName').textContent=current.username;$('#helloTitle').textContent=`Welcome, ${current.username}`;$('#welcomeText').textContent=current.isOwner?'Primary owner access — full control of the workers database.':current.isAdmin?`Administrator · ${current.adminRole||'No role title'}`:`Your assigned role is ${current.role}.`;$('#accountStatus').textContent=current.isOwner?'ADMIN OWNER 1':current.isAdmin?'ADMINISTRATOR':current.status==='pending'?'PENDING APPROVAL':'WORKER';$('#accountStatus').className='status-pill '+(current.status==='pending'?'pending':'');$('#ownerBanner').classList.toggle('hidden',!isOwner());$('#newWorkerBtn').classList.toggle('hidden',!hasPermission('manage_workers'));$$('[data-owner="true"]').forEach(el=>el.classList.toggle('hidden',!isOwner()));$$('[data-permission]').forEach(el=>el.classList.toggle('hidden',!hasPermission(el.dataset.permission)));$$('[data-go]').forEach(el=>el.classList.toggle('hidden',el.dataset.owner==='true'&&!isOwner()||(el.dataset.permission&&!hasPermission(el.dataset.permission))));renderStats();goPage('overview');}
 function renderStats(){const workers=db.users.filter(u=>!u.isOwner);$('#workersCount').textContent=workers.length;$('#departmentsCount').textContent=db.departments.length;$('#adminsCount').textContent=db.users.filter(u=>u.isAdmin&&!u.isOwner).length;$('#pendingCount').textContent=workers.filter(u=>u.status==='pending').length;$('#overviewGreeting').textContent=current.isOwner?'Welcome, LDC G.O':`Welcome, ${current.fullName||current.username}`;$('#overviewDescription').textContent=current.isAdmin?'Use your assigned administration permissions to carry out church database responsibilities.':'Review your assigned role, job description, and account status.';}
@@ -202,7 +216,7 @@ function openModal(title,body,actions=[]){$('#modalTitle').textContent=title;$('
 function closeModal(){$('#modalBackdrop').classList.add('hidden');$('#modalBody').innerHTML='';$('#modalActions').innerHTML='';}
 $('#modalClose').onclick=closeModal;$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal();});
 function downloadBlob(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-$('#logoutBtn').onclick=()=>{if(current)logAction('Signed out','Account logout');clearAuthSession();current=null;$('#dashboardView').classList.add('hidden');$('#authView').classList.remove('hidden');$('#logoutBtn').classList.add('hidden');$('#sessionName').classList.add('hidden');switchTab('login');};
+$('#logoutBtn').onclick=()=>{if(current)logAction('Signed out','Account logout');setDashboardNav(false);document.body.classList.remove('worker-session');$('#dashboardMenuBtn')?.classList.add('hidden');clearAuthSession();current=null;$('#dashboardView').classList.add('hidden');$('#authView').classList.remove('hidden');$('#logoutBtn').classList.add('hidden');$('#sessionName').classList.add('hidden');switchTab('login');};
 
 // Initial state
 if(db.users.some(u=>u.isOwner)&&!db.audit.some(x=>x.action==='Demo initialized')){db.audit.unshift({at:new Date().toISOString(),actor:'System',action:'Demo initialized',details:'Initial owner account and role catalogue prepared'});saveDB();}
@@ -404,6 +418,8 @@ function renderWorkerHome(){
 const showDashboardBeforeProfileApproval=showDashboard;
 showDashboard=function(){
   showDashboardBeforeProfileApproval();
+  $('#dashboardMenuBtn')?.classList.remove('hidden');
+  setDashboardNav(false);
   const admin=!!(current?.isAdmin||current?.isOwner);
   document.body.classList.toggle('worker-session',!admin);
   $('#workerHomeHero')?.classList.toggle('hidden',admin);
@@ -411,6 +427,7 @@ showDashboard=function(){
   $$('[data-admin-only="true"]').forEach(el=>el.classList.toggle('hidden',!admin));
   $$('[data-owner="true"]').forEach(el=>el.classList.toggle('hidden',!isOwner()));
   $$('[data-permission]').forEach(el=>el.classList.toggle('hidden',!hasPermission(el.dataset.permission)));
+  $$('[data-nav-group]').forEach(group=>{group.hidden=!Array.from(group.querySelectorAll('.nav-item')).some(item=>!item.classList.contains('hidden'));});
   $('#newWorkerBtn')?.classList.toggle('hidden',!(isOwner()||hasPermission('create_workers')));
   if(!admin)renderWorkerHome();
 };
@@ -495,7 +512,10 @@ function restoreAuthSession(){
   }
   current=user;
   if(saved.portal==='admin'){window.location.replace('Admin/overview.html');return true;}
-  showDashboard();
+  // Route workers straight into the dedicated Workers portal. Admin and Worker
+  // workspaces no longer alternate between the legacy combined dashboard shell
+  // and the newer page-based portal after sign-in or refresh.
+  window.location.replace('Workers/overview.html');
   return true;
 }
 

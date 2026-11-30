@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const STORE='latterday_workers_admin_v2';
+  const FOOTER_SCRIPT_URL=document.currentScript?.src||'';
+  const DEFAULT_LOGO_URL=FOOTER_SCRIPT_URL?new URL('../assets/church-logo.jpg',FOOTER_SCRIPT_URL).href:'assets/church-logo.jpg';
   const defaults={churchName:'The Latter Day Church of Christ',footerSubtitle:'Workers & Ministry Database',contactEmail:'',contactPhone:'',mainChurchWebsite:'',facebookUrl:'',whatsappNumber:'',instagramUrl:'',developerName:'Kodemaster Coperation',developerUrl:''};
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function currentSettings(passed){let stored={};try{stored=JSON.parse(localStorage.getItem(STORE)||'{}')?.footerSettings||{};}catch(e){}return {...defaults,...stored,...(passed||{})};}
@@ -15,11 +17,12 @@
   function render(target,passed,base=''){
     if(!target)return;
     const s=currentSettings(passed),mail=String(s.contactEmail||'').trim(),phone=String(s.contactPhone||'').trim(),wa=String(s.whatsappNumber||'').replace(/[^0-9]/g,''),site=safeHttp(s.mainChurchWebsite),fb=safeHttp(s.facebookUrl),ig=safeHttp(s.instagramUrl),dev=safeHttp(s.developerUrl);
+    let logoSrc=DEFAULT_LOGO_URL;try{if(base)logoSrc=new URL('assets/church-logo.jpg',new URL(base,location.href)).href;}catch(e){}
     const social=(key,label,href,extra='')=>href?`<a class="ldc-social ldc-social-${key}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}">${icons[key]}<span>${label}</span></a>`:`<span class="ldc-social ldc-social-${key} is-unset" aria-disabled="true" title="Add ${label} in Admin → Website footer settings">${icons[key]}<span>${label}</span></span>`;
     const waLink=wa?`https://wa.me/${wa}`:'';
     target.innerHTML=`<footer class="ldc-site-footer">
       <div class="ldc-footer-main">
-        <section class="ldc-footer-brand"><img class="ldc-footer-logo" src="${esc(base)}assets/church-logo.jpg" alt="Church logo"><div><h2>${esc(s.churchName||defaults.churchName)}</h2><p>${esc(s.footerSubtitle||defaults.footerSubtitle)}</p></div></section>
+        <section class="ldc-footer-brand"><img class="ldc-footer-logo" src="${esc(logoSrc)}" alt="The Latter Day Church of Christ logo"><div><h2>${esc(s.churchName||defaults.churchName)}</h2><p>${esc(s.footerSubtitle||defaults.footerSubtitle)}</p></div></section>
         <section class="ldc-footer-contact"><h3>Contact us</h3>${mail?`<a href="mailto:${esc(mail)}">${esc(mail)}</a>`:'<span class="ldc-footer-unset">Contact email not configured</span>'}${phone?`<a href="tel:${esc(phone.replace(/[^+0-9]/g,''))}">${esc(phone)}</a>`:''}<div class="ldc-footer-visit">${site?`<a class="ldc-footer-main-link" href="${esc(site)}" target="_blank" rel="noopener noreferrer">Visit main church website ↗</a>`:'<span class="ldc-footer-unset">Main church website link not configured</span>'}</div></section>
         <section class="ldc-footer-socials"><h3>Connect with us</h3><div class="ldc-social-row">${social('facebook','Facebook',fb)}${social('whatsapp','WhatsApp',waLink)}${social('instagram','Instagram',ig)}${social('gmail','Gmail',mail?`mailto:${mail}`:'')}</div></section>
       </div>

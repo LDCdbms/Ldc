@@ -9,6 +9,7 @@
   const root=document.getElementById('churchMembershipAdminRoot');
   if(!root)return;
   const page=document.body.dataset.membershipAdminPage||'analytics';
+  let mcaGlobalNavEventsBound=false;
   const $=s=>document.querySelector(s);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const uid=p=>`${p}-${globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
@@ -29,7 +30,7 @@
   const branchScope=()=>owner?null:(current.assignedBranchId||((current.adminRole==='Branch Supervisor'||(current.permissions||[]).includes('verify_branch_workers'))?'__unassigned_branch__':null));
   const canSeeMembers=has('view_church_members')||has('manage_church_members');
   const pagePermission={members:canSeeMembers,analytics:has('view_membership_analytics'),growth:has('view_membership_analytics'),history:canSeeMembers,transfers:has('manage_membership_transfers')||has('manage_church_members'),attendance:has('view_attendance_analytics'),savedReport:has('view_membership_analytics')};
-  if(!pagePermission[page]){root.innerHTML='<section class="mca-denied"><h1>Access restricted</h1><p>Your administrator role does not include access to this section. Ask Admin Owner 1 to assign the required permission.</p><a href="overview.html">Return to Admin Overview</a></section>';return;}
+  if(!pagePermission[page]){root.innerHTML='<div class="mca-denied-page"><section class="mca-denied"><h1>Access restricted</h1><p>Your administrator role does not include access to this section. Ask Admin Owner 1 to assign the required permission.</p><a href="overview.html">Return to Admin Overview</a></section><div id="ldcGlobalFooter" class="ldc-global-footer"></div></div>';renderMcaFooter();return;}
 
   const nav=[
     ['overview','▦','Admin overview','overview.html',true],
@@ -137,12 +138,35 @@
   function selectedMonthControls(){return `<div class="mca-period-control"><label>Report month<input type="month" id="membershipReportMonth" value="${esc(monthInput())}"></label><label>Historical trend<select id="membershipPeriodMonths"><option value="1" ${monthsInput()===1?'selected':''}>1 month</option><option value="6" ${monthsInput()===6?'selected':''}>6 months</option><option value="12" ${monthsInput()===12?'selected':''}>1 year</option><option value="36" ${monthsInput()===36?'selected':''}>3 years</option></select></label><span>Comparisons use the selected month against the immediately preceding month.</span></div>`;}
   function reportActions(){return `<div class="mca-report-actions"><button class="mca-btn primary" data-mca-action="print-report">Download / Print PDF report</button><button class="mca-btn" data-mca-action="export-members">Export membership CSV</button><button class="mca-btn" data-mca-action="export-growth">Export branch growth CSV</button></div>`;}
   function renderShell(content,title){
-    root.innerHTML=`<div class="mca-shell"><div class="mca-overlay" id="mcaOverlay"></div><aside class="mca-sidebar" id="mcaSidebar"><div class="mca-brand"><img src="../assets/church-logo.jpg" alt="Latter Day Church of Christ logo"><div><b>The Latter Day Church of Christ</b><small>Membership intelligence</small></div><button id="mcaClose" class="mca-close" aria-label="Close sidebar">×</button></div><div class="mca-nav-title">ADMIN PORTAL</div><a class="mca-nav-link" href="overview.html"><span>▦</span>Admin overview</a><div class="mca-nav-title">CHURCH MEMBERSHIP</div>${nav.filter(x=>x[4]&&x[0]!=='overview').map(([id,icon,label,url])=>`<a class="mca-nav-link ${page===id?'active':''}" href="${url}"><span>${icon}</span>${esc(label)}</a>`).join('')}<div class="mca-sidebar-foot"><b>${esc(current.fullName||current.username)}</b><small>${esc(owner?'Admin Owner 1':current.adminRole||'Administrator')}</small><a href="overview.html">Return to main Admin Portal ↗</a></div></aside><section class="mca-main"><header class="mca-topbar"><button id="mcaMenu" class="mca-menu" aria-label="Open sidebar">☰</button><div><small>THE LATTER DAY CHURCH OF CHRIST</small><b>${esc(title)}</b></div><div class="mca-top-user"><span>${esc(greeting())}, ${esc(current.fullName||current.username)}</span><button id="mcaLogout" class="mca-btn">Sign out</button></div></header><main class="mca-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></section><div id="mcaToast" class="mca-toast" role="status"></div></div>`;
-    window.LDCFooter?.render($('#ldcGlobalFooter'), db.footerSettings, '../');
-    $('#mcaMenu').onclick=()=>openSidebar(true);$('#mcaClose').onclick=()=>openSidebar(false);$('#mcaOverlay').onclick=()=>openSidebar(false);
+    const membershipLinks=nav.filter(x=>x[4]&&x[0]!=='overview').map(([id,icon,label,url])=>`<a class="mca-nav-link ${page===id?'active':''}" href="${url}" ${page===id?'aria-current="page"':''}><span>${icon}</span><span>${esc(label)}</span></a>`).join('');
+    root.innerHTML=`<div class="mca-shell"><aside class="mca-sidebar" id="mcaSidebar" aria-label="Admin membership navigation"><div class="mca-brand"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><b>The Latter Day Church of Christ</b><small>Administration workspace</small></div><button id="mcaClose" class="mca-close" type="button" aria-label="Close navigation">×</button></div><nav class="mca-sidebar-nav"><section class="mca-nav-group"><div class="mca-nav-title">ADMIN WORKSPACE</div><a class="mca-nav-link" href="overview.html"><span>▦</span><span>Admin overview</span></a></section><section class="mca-nav-group"><div class="mca-nav-title">CHURCH MEMBERSHIP</div>${membershipLinks}</section></nav><div class="mca-sidebar-foot"><b>${esc(current.fullName||current.username)}</b><small>${esc(owner?'LDC G.O':current.adminRole||'Administrator')}</small><a href="overview.html">Return to main Admin Portal ↗</a></div></aside><button class="mca-overlay" id="mcaOverlay" type="button" aria-label="Close navigation"></button><section class="mca-main"><header class="mca-topbar"><button id="mcaMenu" class="mca-menu" type="button" aria-controls="mcaSidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div><small>THE LATTER DAY CHURCH OF CHRIST</small><b>${esc(title)}</b></div><div class="mca-top-user"><span>${esc(greeting())}, ${esc(current.fullName||current.username)}</span><button id="mcaLogout" class="mca-btn" type="button">Sign out</button></div></header><main class="mca-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></section><div id="mcaToast" class="mca-toast" role="status"></div></div>`;
+    renderMcaFooter();
+    const sidebar=$('#mcaSidebar'),menuButton=$('#mcaMenu'),closeButton=$('#mcaClose'),overlay=$('#mcaOverlay');
+    menuButton.onclick=()=>openSidebar(!sidebar.classList.contains('open'));
+    closeButton.onclick=()=>openSidebar(false);
+    overlay.onclick=()=>openSidebar(false);
+    sidebar.querySelectorAll('.mca-nav-link').forEach(link=>link.addEventListener('click',()=>openSidebar(false)));
+    if(!mcaGlobalNavEventsBound){
+      document.addEventListener('keydown',event=>{if(event.key==='Escape')openSidebar(false);});
+      window.addEventListener('resize',()=>{if(window.innerWidth>900)openSidebar(false);});
+      mcaGlobalNavEventsBound=true;
+    }
     $('#mcaLogout').onclick=()=>{audit('Admin membership portal signed out','Membership analytics logout');localStorage.removeItem(SESSION);location.href='login.html';};
   }
-  function openSidebar(show){$('#mcaSidebar').classList.toggle('open',show);$('#mcaOverlay').classList.toggle('show',show);document.body.classList.toggle('mca-no-scroll',show);}
+  function openSidebar(show){
+    const sidebar=$('#mcaSidebar'),overlay=$('#mcaOverlay'),menu=$('#mcaMenu');
+    if(!sidebar||!overlay)return;
+    const open=!!show;
+    sidebar.classList.toggle('open',open);overlay.classList.toggle('show',open);
+    menu?.setAttribute('aria-expanded',String(open));document.body.classList.toggle('mca-no-scroll',open);
+  }
+  function renderMcaFooter(){
+    const target=$('#ldcGlobalFooter');if(!target)return;
+    if(window.LDCFooter){window.LDCFooter.render(target,db.footerSettings,'../');return;}
+    let loader=document.querySelector('script[data-ldc-footer-loader]');
+    if(!loader){loader=document.createElement('script');loader.src='../Js/site-footer.js';loader.dataset.ldcFooterLoader='1';document.body.appendChild(loader);}
+    loader.addEventListener('load',()=>window.LDCFooter?.render(target,db.footerSettings,'../'),{once:true});
+  }
   function greeting(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
   function pageHeading(title,desc,tag='CHURCH GROWTH & MEMBERSHIP INTELLIGENCE'){return `<div class="mca-heading"><div><span>${tag}</span><h1>${title}</h1><p>${desc}</p></div></div>`;}
   function metric(label,value,caption,tone='purple'){return `<article class="mca-metric ${tone}"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(caption||'')}</small></article>`;}
