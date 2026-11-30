@@ -43,6 +43,9 @@
     {group:'ATTENDANCE, MESSAGES & EVENTS',items:[
       ['pastor-submissions','📨','Pastor direct submissions','owner'],['owner-messages','✉','Messages from Pastors','owner'],['attendance-analytics','▥','Attendance analytics','view_attendance_analytics'],['events-program-calendar','🗓','Events & program calendar','view_events_calendar'],['announcements','▣','Announcements','view_announcements']
     ]},
+    {group:'STAFF REQUESTS & HR',items:[
+      ['admin-request-submission','✉','Submit HR request'],['hr-request-review','▣','HR request review','owner']
+    ]},
     {group:'FINANCE & REPORTING',items:[
       ['salary-management','₦','Salary management','view_salary'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
     ]},
@@ -174,6 +177,7 @@
       const shortcutGroups=menu.map(group=>{const items=group.items.filter(i=>allowed(i[0]));if(!items.length)return '';return `<section class="admin-shortcut-group"><h3>${esc(group.group)}</h3><div class="shortcut-grid">${items.map(([slug,icon,label])=>`<a class="shortcut-card" href="${menuUrl(slug)}"><span>${icon}</span><strong>${esc(label)}</strong><small>Open section →</small></a>`).join('')}</div></section>`;}).join('');
       return `${pageTitle('▦','Church overview','Welcome to the administration workspace. Use the grouped sections below to open each management function.','ADMIN DASHBOARD')}
       <div class="notice-card admin-welcome-greeting"><b>${esc(greeting())}, ${esc(current.fullName||current.username)}.</b><span>Welcome to The Latter Day Church of Christ Admin Portal. Your administration workspace is ready.</span></div>
+      ${isOwner()?`<div class="notice-card hr-dashboard-callout"><div><b>Staff Requests & HR</b><span>Review retirement, transfer, leave and resignation applications submitted by workers and administrators.</span></div><span class="badge pending" id="hrPendingRequestsCount">Checking pending requests…</span><a class="btn primary" href="hr-request-review.html">Open HR request inbox →</a></div>`:''}
       ${eventCalendarMarkup()}
       <div class="metric-grid">${metric('Total workers',ws.length,'All worker records')}${metric('Active workers',active,'Currently serving')}${metric('Pending registrations',pending,'Awaiting account approval')}${metric('Pending profile requests',pendingProfiles,'Awaiting review')}${metric('Pastor attendance submissions',pastorAttendancePending,'Sent directly to Admin Owner 1')}${metric('Open monitoring flags',openFlags,'Require follow-up')}${metric('Church branches',db.branches.length,'Registered locations')}</div>
       ${panel('Quick shortcuts',`<div class="admin-shortcut-groups">${shortcutGroups}</div>`)}
@@ -287,8 +291,19 @@
     tryAutoAdminGreeting();
   }
   async function logout(){addAudit('Administrator signed out','Admin Portal logout');await window.LDC_LIVE_AUTH?.signOut();try{localStorage.removeItem(SESSION);}catch(e){}location.href='login.html';}
+  async function syncPendingHrRequestCount(){
+    if(PAGE!=='overview'||!isOwner())return;
+    const target=$('#hrPendingRequestsCount'),client=window.LDC_SUPABASE_CLIENT;
+    if(!target||!client)return;
+    try{
+      const {count,error}=await client.from('ldc_staff_change_requests').select('id',{count:'exact',head:true}).eq('status','pending');
+      if(error)throw error;
+      const n=Number(count||0);target.textContent=`${n} pending request${n===1?'':'s'}`;
+      target.classList.toggle('approved',n===0);target.classList.toggle('pending',n>0);
+    }catch(err){target.textContent='Open inbox';console.warn('LDC HR request count:',err.message||err);}
+  }
   async function syncLiveOwnerMessages(){const client=window.LDC_SUPABASE_CLIENT;if(!client||!isOwner()||ownerMessagesSynced||ownerMessagesSyncInFlight)return;ownerMessagesSyncInFlight=true;try{const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('church_admin_owner_messages').select('*').eq('recipient_user_id',user.id).order('created_at',{ascending:false});if(error)throw error;db.ownerMessages=(data||[]).map(r=>({id:r.id,ownerId:r.recipient_user_id,senderId:r.sender_user_id,senderName:r.sender_name||'Pastor / Assistant Pastor',senderRole:r.sender_role||'Pastor',branchId:r.branch_id,branchName:r.branch_name||branchName(r.branch_id),subject:r.subject,body:r.message_body,category:r.category,priority:r.priority,status:r.status,isRead:!!r.owner_read_at,createdAt:r.created_at,replies:r.owner_reply?[{id:`reply-${r.id}`,authorId:r.owner_replied_by,authorName:'Admin Owner 1',body:r.owner_reply,createdAt:r.owner_replied_at}]:[]}));save();ownerMessagesSynced=true;if(PAGE==='owner-messages')render();}catch(err){console.warn('LDC owner inbox sync:',err.message);}finally{ownerMessagesSyncInFlight=false;}}
-  function render(){baseShell();bindPage();if(PAGE==='owner-messages')syncLiveOwnerMessages();}
+  function render(){baseShell();bindPage();if(PAGE==='owner-messages')syncLiveOwnerMessages();if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();}
 
   function bindPage(){
     const content=$('#adminPageContent');

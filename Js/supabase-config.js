@@ -1,11 +1,8 @@
-/* Public Supabase configuration for browser-side Supabase Auth.
- * The sb_publishable_ key is designed for public browser use with RLS.
- * NEVER place a service_role/secret key in this file.
+/* Public Supabase configuration for browser-side Auth recovery only.
+ * Never put a service_role key in this file. The anon/publishable key is intended
+ * for browser use when Row Level Security is correctly configured.
  */
-window.LDC_SUPABASE_CONFIG = Object.freeze({
-  url: 'https://uyrrojrcgsmhbzqkkqpy.supabase.co',
-  anonKey: 'sb_publishable_eQMYnK_sp1zcBGLdGy9Haw_19R83tmd',
-  ownerEmail: 'ldcdbms@gmail.com',
-  ownerUsername: 'LDC G.O WORLDWIDE',
-  ownerDisplayName: 'LDC G.O WORLDWIDE'
-});
+window.LDC_SUPABASE_CONFIG = window.LDC_SUPABASE_CONFIG || {
+  url: 'https://YOUR-SUPABASE-PROJECT-REF.supabase.co',
+  anonKey: 'YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY'
+};
