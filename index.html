@@ -11,7 +11,7 @@
 <div class="app-shell">
 <header class="topbar">
   <div class="brand"><img src="assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><strong>The Latter Day Church of Christ</strong><small>Workers & Ministry Database</small></div></div>
-  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span class="demo-pill">LOCAL DEMO</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
+  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span class="demo-pill" id="connectionModePill">SUPABASE SETUP REQUIRED</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
 </header>
 <main>
 <section id="authView" class="auth-wrap login-auth-wrap">
@@ -43,7 +43,7 @@
       </div>
       <form id="loginForm" class="form-panel login-form" autocomplete="on">
         <div class="login-form-caption"><span class="portal-dot worker-dot"></span><span>WORKER ACCESS</span></div>
-        <label>Username, email or phone number<input name="loginId" autocomplete="username" required placeholder="Enter username, email or phone"></label>
+        <label>Account email address<input name="loginId" type="email" autocomplete="username" required placeholder="Enter your registered email address"></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></label>
         <p class="password-recovery-inline"><a href="password-recovery.html">Forgot password?</a><span>Reset securely by email</span></p>
         <button class="primary full login-submit" type="submit">Sign in to Worker Portal <span aria-hidden="true">→</span></button>
@@ -52,11 +52,11 @@
       <form id="adminLoginForm" class="form-panel login-form hidden" autocomplete="on">
         <div class="owner-login-note"><b>Restricted administration access</b><span>For Admin Owner 1 and administrators appointed by the owner. Worker accounts cannot sign in here.</span></div>
         <div class="login-form-caption"><span class="portal-dot admin-dot"></span><span>ADMINISTRATOR ACCESS</span></div>
-        <label>Administrator username or email<input name="loginId" autocomplete="username" required placeholder="Enter administrator username or email"></label>
+        <label>Administrator email address<input name="loginId" type="email" autocomplete="username" required placeholder="ldcdbms@gmail.com for LDC G.O"></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Enter your administrator password"></label>
-        <p class="password-recovery-inline"><a href="password-recovery.html">Forgot password?</a><span>Reset securely by email</span></p>
+        <p class="password-recovery-inline"><a href="password-recovery.html?email=ldcdbms@gmail.com">Forgot password?</a><span>Reset securely by email</span></p>
         <button class="primary full login-submit" type="submit">Sign in to Admin Portal <span aria-hidden="true">→</span></button>
-        <p class="small-note">Only accounts appointed or authorized by Admin Owner 1 can enter this portal.</p>
+        <p class="small-note">LDC G.O WORLDWIDE signs in with ldcdbms@gmail.com. Other administrators must use their own appointed email accounts.</p>
       </form>
       <div id="authMessage" class="message login-message" role="status" aria-live="polite"></div>
       <p class="small-note public-registration-note">New worker accounts are created by church administration. Contact your church administrator for registration.</p>
@@ -264,13 +264,17 @@
     </div>
   </div>
   <button id="dashboardNavBackdrop" class="dashboard-nav-backdrop" type="button" aria-label="Close navigation"></button>
-  <div class="notice"><b>Prototype security:</b> This ZIP is a browser-local demo. Do not enter real salary or private worker information until Supabase authentication, database policies, and secure server-side permission checks are configured.</div>
+  <div class="notice"><b>Live connection status:</b> Sign-in and password recovery are handled by Supabase Auth. Some legacy dashboard records still use this browser's local storage and have not yet been migrated to the shared database. Do not use this transitional release for live salary or other sensitive records until all dashboard data workflows are migrated and tested.</div>
 </section>
 </main>
 <div id="ldcGlobalFooter" class="ldc-global-footer"></div>
 </div>
 
 <div id="modalBackdrop" class="modal-backdrop hidden"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">Details</h2><button id="modalClose" class="icon-button" aria-label="Close">×</button></div><div id="modalBody"></div><div id="modalActions" class="modal-actions"></div></section></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="Js/supabase-config.js"></script>
+<script src="Js/supabase-client.js"></script>
+<script src="Js/live-auth.js"></script>
 <script src="Js/worldwide-location.js"></script>
 <script src="Js/roles.js"></script>
 <script src="Admin/admin-roles.js"></script>
