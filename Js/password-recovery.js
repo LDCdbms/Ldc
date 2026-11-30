@@ -2,11 +2,7 @@
   'use strict';
   const $ = (selector) => document.querySelector(selector);
   const config = window.LDC_SUPABASE_CONFIG || {};
-  const isConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(config.url || ''))
-    && !/YOUR_|PLACEHOLDER/i.test(String(config.url || ''))
-    && typeof config.anonKey === 'string'
-    && config.anonKey.length > 20
-    && !/YOUR_|PLACEHOLDER/i.test(config.anonKey);
+  const isConfigured = !!window.LDC_SUPABASE_CLIENT;
   const feedback = (el, message, isError = false) => {
     if (!el) return;
     el.textContent = message;
@@ -21,14 +17,15 @@
     return;
   }
 
-  const supabase = window.supabase.createClient(config.url, config.anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
+  const supabase = window.LDC_SUPABASE_CLIENT;
   const page = document.body.dataset.authPage;
 
   if (page === 'request') {
     const form = $('#recoveryRequestForm');
     const output = $('#recoveryFeedback');
+    const emailInput = form?.querySelector('input[name="email"]');
+    const presetEmail = new URLSearchParams(window.location.search).get('email');
+    if (emailInput && presetEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(presetEmail)) emailInput.value = presetEmail.toLowerCase();
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const email = String(new FormData(form).get('email') || '').trim().toLowerCase();
@@ -37,7 +34,7 @@
       button.disabled = true;
       button.textContent = 'Sending…';
       try {
-        const redirectTo = `${window.location.origin}/password-reset.html`;
+        const redirectTo = new URL('password-reset.html', window.location.href).toString();
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
         form.reset();
@@ -87,6 +84,7 @@
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         await supabase.auth.signOut();
+        try { localStorage.removeItem('latterday_workers_auth_session_v1'); } catch (_) {}
         form.reset();
         form.hidden = true;
         state.hidden = false;

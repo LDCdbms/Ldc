@@ -1,8 +1,7 @@
 /* LDC Church Membership & Growth Intelligence Centre.
- * Uses the existing browser demo store for the current prototype. The matching
- * Supabase migration supplies the secure online tables/RPCs for backend wiring.
+ * Requires a verified Supabase Auth session. Some membership dashboard state remains in browser storage pending full Postgres migration.
  */
-(() => {
+(async () => {
   'use strict';
   const STORE='latterday_workers_admin_v2';
   const SESSION='latterday_workers_auth_session_v1';
@@ -20,7 +19,8 @@
   const fmtNum=v=>Number(v||0).toLocaleString();
   let db=null,session=null,current=null;
   try{db=JSON.parse(localStorage.getItem(STORE)||'null');session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(_){db=null;session=null;}
-  if(!db||!Array.isArray(db.users)||!session||session.portal!=='admin'){location.replace('login.html');return;}
+  if(!db||!Array.isArray(db.users)||!session||session.portal!=='admin'||!session.supabaseUserId){location.replace('login.html');return;}
+  if(!window.LDC_LIVE_AUTH||!(await window.LDC_LIVE_AUTH.verifySession(session))){try{localStorage.removeItem(SESSION);}catch(_){}location.replace('login.html');return;}
   current=db.users.find(u=>u.id===session.userId&&(u.isAdmin||u.isOwner));
   if(!current||['suspended','inactive','deleted','terminated'].includes(String(current.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('login.html');return;}
   db.churchMembers ||= [];db.membershipHistory ||= [];db.membershipTransfers ||= [];db.churchAttendanceSubmissions ||= [];db.monthlyMembershipReports ||= [];
@@ -139,7 +139,7 @@
   function reportActions(){return `<div class="mca-report-actions"><button class="mca-btn primary" data-mca-action="print-report">Download / Print PDF report</button><button class="mca-btn" data-mca-action="export-members">Export membership CSV</button><button class="mca-btn" data-mca-action="export-growth">Export branch growth CSV</button></div>`;}
   function renderShell(content,title){
     const membershipLinks=nav.filter(x=>x[4]&&x[0]!=='overview').map(([id,icon,label,url])=>`<a class="mca-nav-link ${page===id?'active':''}" href="${url}" ${page===id?'aria-current="page"':''}><span>${icon}</span><span>${esc(label)}</span></a>`).join('');
-    root.innerHTML=`<div class="mca-shell"><aside class="mca-sidebar" id="mcaSidebar" aria-label="Admin membership navigation"><div class="mca-brand"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><b>The Latter Day Church of Christ</b><small>Administration workspace</small></div><button id="mcaClose" class="mca-close" type="button" aria-label="Close navigation">×</button></div><nav class="mca-sidebar-nav"><section class="mca-nav-group"><div class="mca-nav-title">ADMIN WORKSPACE</div><a class="mca-nav-link" href="overview.html"><span>▦</span><span>Admin overview</span></a></section><section class="mca-nav-group"><div class="mca-nav-title">CHURCH MEMBERSHIP</div>${membershipLinks}</section></nav><div class="mca-sidebar-foot"><b>${esc(current.fullName||current.username)}</b><small>${esc(owner?'LDC G.O':current.adminRole||'Administrator')}</small><a href="overview.html">Return to main Admin Portal ↗</a></div></aside><button class="mca-overlay" id="mcaOverlay" type="button" aria-label="Close navigation"></button><section class="mca-main"><header class="mca-topbar"><button id="mcaMenu" class="mca-menu" type="button" aria-controls="mcaSidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div><small>THE LATTER DAY CHURCH OF CHRIST</small><b>${esc(title)}</b></div><div class="mca-top-user"><span>${esc(greeting())}, ${esc(current.fullName||current.username)}</span><button id="mcaLogout" class="mca-btn" type="button">Sign out</button></div></header><main class="mca-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></section><div id="mcaToast" class="mca-toast" role="status"></div></div>`;
+    root.innerHTML=`<div class="mca-shell"><aside class="mca-sidebar" id="mcaSidebar" aria-label="Admin membership navigation"><div class="mca-brand"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><b>The Latter Day Church of Christ</b><small>Administration workspace</small></div><button id="mcaClose" class="mca-close" type="button" aria-label="Close navigation">×</button></div><nav class="mca-sidebar-nav"><section class="mca-nav-group"><div class="mca-nav-title">ADMIN WORKSPACE</div><a class="mca-nav-link" href="overview.html"><span>▦</span><span>Admin overview</span></a></section><section class="mca-nav-group"><div class="mca-nav-title">CHURCH MEMBERSHIP</div>${membershipLinks}</section></nav><div class="mca-sidebar-foot"><b>${esc(current.fullName||current.username)}</b><small>${esc(owner?'LDC G.O WORLDWIDE':current.adminRole||'Administrator')}</small><a href="overview.html">Return to main Admin Portal ↗</a></div></aside><button class="mca-overlay" id="mcaOverlay" type="button" aria-label="Close navigation"></button><section class="mca-main"><header class="mca-topbar"><button id="mcaMenu" class="mca-menu" type="button" aria-controls="mcaSidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div><small>THE LATTER DAY CHURCH OF CHRIST</small><b>${esc(title)}</b></div><div class="mca-top-user"><span>${esc(greeting())}, ${esc(current.fullName||current.username)}</span><button id="mcaLogout" class="mca-btn" type="button">Sign out</button></div></header><main class="mca-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></section><div id="mcaToast" class="mca-toast" role="status"></div></div>`;
     renderMcaFooter();
     const sidebar=$('#mcaSidebar'),menuButton=$('#mcaMenu'),closeButton=$('#mcaClose'),overlay=$('#mcaOverlay');
     menuButton.onclick=()=>openSidebar(!sidebar.classList.contains('open'));
@@ -151,7 +151,7 @@
       window.addEventListener('resize',()=>{if(window.innerWidth>900)openSidebar(false);});
       mcaGlobalNavEventsBound=true;
     }
-    $('#mcaLogout').onclick=()=>{audit('Admin membership portal signed out','Membership analytics logout');localStorage.removeItem(SESSION);location.href='login.html';};
+    $('#mcaLogout').onclick=async()=>{audit('Admin membership portal signed out','Membership analytics logout');await window.LDC_LIVE_AUTH?.signOut();localStorage.removeItem(SESSION);location.href='login.html';};
   }
   function openSidebar(show){
     const sidebar=$('#mcaSidebar'),overlay=$('#mcaOverlay'),menu=$('#mcaMenu');

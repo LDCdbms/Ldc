@@ -5,9 +5,9 @@ const INITIAL_DEPARTMENTS = ['Pupils / Children','Youth','Choir','Prayer','Usher
 const STORAGE_KEY='latterday_workers_admin_v2';
 const AUTH_SESSION_KEY='latterday_workers_auth_session_v1';
 
-// Persist only the signed-in user's ID and portal type. The account data remains in the existing demo store.
-function saveAuthSession(user, portal){
-  try{localStorage.setItem(AUTH_SESSION_KEY,JSON.stringify({userId:user.id,portal,signedInAt:new Date().toISOString()}));return true;}
+// Persist the UI identity and Supabase Auth user ID; live session validity is checked on reload.
+function saveAuthSession(user, portal, supabaseUserId=user.id){
+  try{localStorage.setItem(AUTH_SESSION_KEY,JSON.stringify({userId:user.id,supabaseUserId,portal,email:user.email,signedInAt:new Date().toISOString()}));return true;}
   catch(error){console.warn('Could not persist the sign-in session:',error);return false;}
 }
 function clearAuthSession(){try{localStorage.removeItem(AUTH_SESSION_KEY);}catch(error){console.warn('Could not clear the sign-in session:',error);}}
@@ -29,25 +29,24 @@ function applyGoOwnerIdentity(store){
     const previousUsername = String(owner.username || '').trim().toLowerCase();
     const previousEmail = String(owner.email || '').trim().toLowerCase();
     owner.loginAliases = [...new Set([...(owner.loginAliases || []), 'owner', 'owner@church.demo', previousUsername, previousEmail].filter(Boolean))];
-    const usernameTaken = store.users.some(u => u.id !== owner.id && String(u.username || '').toLowerCase() === 'ldcgoadmin');
-    const emailTaken = store.users.some(u => u.id !== owner.id && String(u.email || '').toLowerCase() === 'ldcdbms@gmail.com');
-    if (!usernameTaken) owner.username = 'LDCGOADMIN';
-    if (!emailTaken) owner.email = 'ldcdbms@gmail.com';
-    owner.fullName = 'LDC G.O';
-    owner.displayName = 'LDC G.O';
+    owner.username = 'LDC G.O WORLDWIDE';
+    owner.email = 'ldcdbms@gmail.com';
+    owner.loginAliases = [...new Set([...(owner.loginAliases || []), 'ldc g.o worldwide', 'ldcdbms@gmail.com'])];
+    owner.fullName = 'LDC G.O WORLDWIDE';
+    owner.displayName = 'LDC G.O WORLDWIDE';
     owner.officeTitle = 'General Overseer';
     owner.isAdmin = true;
     owner.isOwner = true;
     owner.adminRole = 'Admin Owner 1';
     owner.permissions = ['*'];
-    // Intentionally leave owner.password untouched. Authentication credentials are not reset here.
+    // Supabase Auth owns the credential; no password is stored in the local UI record.
 }
 
 function loadDB(){
  try{const old=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(old)return migrate(old);}catch(e){}
  const legacy=(()=>{try{return JSON.parse(localStorage.getItem('latterday_workers_demo_v1')||'null')}catch(e){return null}})();
  const d={roles:INITIAL_ROLES.map(r=>({...r})),departments:[...INITIAL_DEPARTMENTS],adminRoles:INITIAL_ADMIN_ROLES.map(r=>({...r})),users:[],audit:[],attendance:[],salaryHistory:[],branches:[],announcements:[],deletedWorkers:[],announcementReads:{},profileChangeRequests:[]};
- d.users.push({id:'owner-1',username:'LDCGOADMIN',email:'ldcdbms@gmail.com',phone:'+234 000 000 0000',password:'ChurchDemo123!',fullName:'LDC G.O',displayName:'LDC G.O',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString(),roleAcknowledgedAt:null});
+ d.users.push({id:'owner-1',username:'LDC G.O WORLDWIDE',email:'ldcdbms@gmail.com',phone:'',fullName:'LDC G.O WORLDWIDE',displayName:'LDC G.O WORLDWIDE',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString(),roleAcknowledgedAt:null});
  if(legacy?.users){legacy.users.filter(x=>!x.isOwner).forEach((u,i)=>d.users.push({...u,id:u.id||`legacy-${i}-${Date.now()}`,status:u.status||'active',permissions:u.permissions||[],isAdmin:!!u.isAdmin,adminRole:u.adminRole||'',createdAt:u.createdAt||new Date().toISOString()}));}
  applyGoOwnerIdentity(d);
  saveDB(d);return d;
@@ -55,12 +54,12 @@ function loadDB(){
 function migrate(d){
  d.roles=(d.roles||[]).map(r=>typeof r==='string'?{id:Date.now()+Math.random(),name:r,purpose:'Carries out the responsibilities assigned to this church role.',duties:['Follow the direction of the responsible ministry leader.','Carry out assigned responsibilities reliably and respectfully.','Protect confidential information and follow church policies.'],standards:'Demonstrates integrity, punctuality, confidentiality, and willingness to complete relevant training.'}:r);
  d.departments=d.departments||[...INITIAL_DEPARTMENTS];d.adminRoles=d.adminRoles||INITIAL_ADMIN_ROLES.map(r=>({...r}));d.audit=d.audit||[];d.attendance=d.attendance||[];d.salaryHistory=d.salaryHistory||[];d.branches=d.branches||[];d.announcements=d.announcements||[];d.deletedWorkers=d.deletedWorkers||[];d.announcementReads=d.announcementReads||{};d.profileChangeRequests=d.profileChangeRequests||[];
- d.users=d.users||[];let owner=d.users.find(u=>u.isOwner);if(!owner){owner={id:'owner-1',username:'LDCGOADMIN',email:'ldcdbms@gmail.com',phone:'+234 000 000 0000',password:'ChurchDemo123!',fullName:'LDC G.O',displayName:'LDC G.O',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString()};d.users.unshift(owner);}else{owner.id=owner.id||'owner-1';owner.isOwner=true;owner.isAdmin=true;owner.permissions=['*'];owner.status='active';}
- d.users.forEach(u=>{u.id=u.id||`user-${Math.random().toString(36).slice(2)}`;u.status=u.status||'active';u.permissions=u.permissions||[];u.createdAt=u.createdAt||new Date().toISOString();});
+ d.users=d.users||[];let owner=d.users.find(u=>u.isOwner);if(!owner){owner={id:'owner-1',username:'LDC G.O WORLDWIDE',email:'ldcdbms@gmail.com',phone:'',fullName:'LDC G.O WORLDWIDE',displayName:'LDC G.O WORLDWIDE',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString()};d.users.unshift(owner);}else{owner.id=owner.id||'owner-1';owner.isOwner=true;owner.isAdmin=true;owner.permissions=['*'];owner.status='active';}
+ d.users.forEach(u=>{u.id=u.id||`user-${Math.random().toString(36).slice(2)}`;u.status=u.status||'active';u.permissions=u.permissions||[];u.createdAt=u.createdAt||new Date().toISOString();if(Object.prototype.hasOwnProperty.call(u,'password'))delete u.password;});
  applyGoOwnerIdentity(d);
  saveDB(d);return d;
 }
-function saveDB(x=db){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(x));return true;}catch(e){console.error('Could not save local demo data:',e);setAuthMessage?.('This browser could not save the account. Enable site storage and try again.');return false;}}
+function saveDB(x=db){try{(x.users||[]).forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,'password'))delete u.password;});localStorage.setItem(STORAGE_KEY,JSON.stringify(x));return true;}catch(e){console.error('Could not save local demo data:',e);setAuthMessage?.('This browser could not save the account. Enable site storage and try again.');return false;}}
 function logAction(action,details){db.audit.unshift({at:new Date().toISOString(),actor:current?.username||'System',action,details});db.audit=db.audit.slice(0,500);saveDB();}
 function isOwner(){return !!current?.isOwner;}
 function hasPermission(p){return !!current&&(current.isOwner||(current.isAdmin&&(!current.adminRole||!!current.adminRoleAcknowledgedAt)&&((current.permissions||[]).includes('*')||(current.permissions||[]).includes(p))));}
@@ -80,7 +79,7 @@ function refreshSignupSelects(){fillSelect($('#signupForm select[name=role]'),db
 refreshSignupSelects();
 $('#signupForm select[name=role]').addEventListener('change',()=>{readRoleId=null;$('#signupRoleAck').checked=false;$('#signupRoleAck').disabled=true;$('#readHint').textContent='Read to the bottom of the description to enable acknowledgement.';const role=findRole($('#signupForm select[name=role]').value);if(!role){$('#signupRoleInfo').classList.add('hidden');return;}$('#signupRoleInfo').classList.remove('hidden');$('#signupRoleTitle').textContent=role.name+' — Job Description';$('#signupRoleBody').innerHTML=roleHtml(role);$('#signupRoleBody').scrollTop=0;$('#signupRolePdf').onclick=()=>downloadRolePdf(role);if($('#signupRoleBody').scrollHeight<=$('#signupRoleBody').clientHeight+2){readRoleId=role.name;$('#signupRoleAck').disabled=false;$('#readHint').textContent='Review the description and confirm that you have read and understood it.';}});
 $('#signupRoleBody').addEventListener('scroll',()=>{const el=$('#signupRoleBody');if(el.scrollTop+el.clientHeight>=el.scrollHeight-8){readRoleId=$('#signupForm select[name=role]').value;$('#signupRoleAck').disabled=false;$('#readHint').textContent='You have reached the end. Confirm that you have read and understood the description.';}});
-$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id||(x.loginAliases||[]).some(a=>String(a).toLowerCase()===id))||(['owner','owner@church.demo'].includes(id)?db.users.find(x=>x.isOwner):null);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;saveAuthSession(u,'worker');logAction('Signed in','Account login');window.location.assign('Workers/overview.html');});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,values=new FormData(form),email=String(values.get('loginId')||'').trim().toLowerCase(),password=String(values.get('password')||''),button=form.querySelector('button[type=submit]');if(!window.LDC_LIVE_AUTH){setAuthMessage('Supabase sign-in is not loaded. Check the live-auth scripts and project configuration.');return;}button.disabled=true;button.textContent='Signing in…';try{const result=await window.LDC_LIVE_AUTH.signIn({email,password,portal:'worker',store:db});current=result.user;saveDB();saveAuthSession(current,'worker',result.authUser.id);logAction('Worker signed in through Supabase Auth',current.email);window.location.assign('Workers/overview.html');}catch(error){setAuthMessage(error.message||'Worker sign-in failed.');}finally{button.disabled=false;button.textContent='Sign in to Worker Portal →';}});
 const workerPhotoInput=$('#workerProfilePhoto');
 async function imageFileToDataUrl(file){
   if(!file) return '';
@@ -107,7 +106,7 @@ $('#signupForm').addEventListener('submit',async e=>{
   const role=findRole(roleName);if(!role)return setWorkerCreateMessage('Please select a valid worker role.',true);
   let photoData='';try{photoData=await imageFileToDataUrl(photoFile);}catch(error){return setWorkerCreateMessage(error.message,true);}
   const nextWorkerNumber=db.users.filter(x=>!x.isOwner).length+db.deletedWorkers.length+1;
-  const u={id:`worker-${cryptoRandom()}`,workerId:`LDC-${String(nextWorkerNumber).padStart(6,'0')}`,username,email,phone,fullName:String(f.get('fullName')||'').trim(),profilePhotoData:photoData,dateOfBirth:f.get('dateOfBirth')||'',maritalStatus:f.get('maritalStatus')||'',address:location?.formattedAddress||String(f.get('address')||''),country:location?.country||'',state:location?.state||'',localGovernment:location?.lga||'',town:location?.town||'',street:location?.street||'',postalCode:location?.postalCode||'',latitude:location?.lat??null,longitude:location?.lng??null,locationLabel:location?.label||'',locationProvider:location?.provider||'',locationReference:location?.reference||'',emergencyContact:String(f.get('emergencyContact')||'').trim(),password:pw,role:roleName,department,branchId:branchId||null,salary:null,isAdmin:false,isOwner:false,permissions:[],status:'pending',createdAt:new Date().toISOString(),createdBy:current.username,createdById:current.id,roleAcknowledgedAt:new Date().toISOString()};
+  const u={id:`worker-${cryptoRandom()}`,workerId:`LDC-${String(nextWorkerNumber).padStart(6,'0')}`,username,email,phone,fullName:String(f.get('fullName')||'').trim(),profilePhotoData:photoData,dateOfBirth:f.get('dateOfBirth')||'',maritalStatus:f.get('maritalStatus')||'',address:location?.formattedAddress||String(f.get('address')||''),country:location?.country||'',state:location?.state||'',localGovernment:location?.lga||'',town:location?.town||'',street:location?.street||'',postalCode:location?.postalCode||'',latitude:location?.lat??null,longitude:location?.lng??null,locationLabel:location?.label||'',locationProvider:location?.provider||'',locationReference:location?.reference||'',emergencyContact:String(f.get('emergencyContact')||'').trim(),role:roleName,department,branchId:branchId||null,salary:null,isAdmin:false,isOwner:false,permissions:[],status:'pending',createdAt:new Date().toISOString(),createdBy:current.username,createdById:current.id,roleAcknowledgedAt:new Date().toISOString()};
   db.users.push(u);saveDB();logAction('Worker account created by administration',`${username} registered for ${roleName}`);e.target.reset();window.WorkerLocationPicker?.reset();$('#signupRoleInfo').classList.add('hidden');$('#workerPhotoPreview').hidden=true;$('#workerPhotoPlaceholder').hidden=false;setWorkerCreateMessage(`Worker account ${u.workerId} was created. The account is pending approval.`);renderStats();
 });
 function cryptoRandom(){return (globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(new Uint32Array(2))).map(x=>x.toString(36)).join(''):Math.random().toString(36).slice(2));}
@@ -133,7 +132,7 @@ $$('[data-go]').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.go)))
 function goPage(name){if(!canOpenPage(name)){alert('Your administrator role does not include permission to access this section.');return;}setDashboardNav(false);activePage=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));renderPage(name);window.scrollTo({top:0,behavior:'smooth'});}
 function canOpenPage(name){const map={workers:'view_workers',administrators:'owner',adminRoles:'owner',workerRoles:null,departments:'view_departments',salaries:'view_salary',attendance:'manage_attendance',reports:'view_reports',audit:'view_audit',myRole:null,overview:null};if(map[name]==='owner')return isOwner();if(!map[name])return true;return hasPermission(map[name]);}
 function showDashboard(){ $('#authView').classList.add('hidden');$('#dashboardView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');$('#sessionName').classList.remove('hidden');$('#sessionName').textContent=current.username;$('#helloTitle').textContent=`Welcome, ${current.username}`;$('#welcomeText').textContent=current.isOwner?'Primary owner access — full control of the workers database.':current.isAdmin?`Administrator · ${current.adminRole||'No role title'}`:`Your assigned role is ${current.role}.`;$('#accountStatus').textContent=current.isOwner?'ADMIN OWNER 1':current.isAdmin?'ADMINISTRATOR':current.status==='pending'?'PENDING APPROVAL':'WORKER';$('#accountStatus').className='status-pill '+(current.status==='pending'?'pending':'');$('#ownerBanner').classList.toggle('hidden',!isOwner());$('#newWorkerBtn').classList.toggle('hidden',!hasPermission('manage_workers'));$$('[data-owner="true"]').forEach(el=>el.classList.toggle('hidden',!isOwner()));$$('[data-permission]').forEach(el=>el.classList.toggle('hidden',!hasPermission(el.dataset.permission)));$$('[data-go]').forEach(el=>el.classList.toggle('hidden',el.dataset.owner==='true'&&!isOwner()||(el.dataset.permission&&!hasPermission(el.dataset.permission))));renderStats();goPage('overview');}
-function renderStats(){const workers=db.users.filter(u=>!u.isOwner);$('#workersCount').textContent=workers.length;$('#departmentsCount').textContent=db.departments.length;$('#adminsCount').textContent=db.users.filter(u=>u.isAdmin&&!u.isOwner).length;$('#pendingCount').textContent=workers.filter(u=>u.status==='pending').length;$('#overviewGreeting').textContent=current.isOwner?'Welcome, LDC G.O':`Welcome, ${current.fullName||current.username}`;$('#overviewDescription').textContent=current.isAdmin?'Use your assigned administration permissions to carry out church database responsibilities.':'Review your assigned role, job description, and account status.';}
+function renderStats(){const workers=db.users.filter(u=>!u.isOwner);$('#workersCount').textContent=workers.length;$('#departmentsCount').textContent=db.departments.length;$('#adminsCount').textContent=db.users.filter(u=>u.isAdmin&&!u.isOwner).length;$('#pendingCount').textContent=workers.filter(u=>u.status==='pending').length;$('#overviewGreeting').textContent=current.isOwner?'Welcome, LDC G.O WORLDWIDE':`Welcome, ${current.fullName||current.username}`;$('#overviewDescription').textContent=current.isAdmin?'Use your assigned administration permissions to carry out church database responsibilities.':'Review your assigned role, job description, and account status.';}
 function renderPage(name){renderStats();switch(name){case'workers':renderWorkers();break;case'administration':break;case'administrators':renderAdmins();break;case'adminRoles':renderAdminRoles();break;case'workerRoles':renderWorkerRoles();break;case'departments':renderDepartments();break;case'salaries':renderSalaries();break;case'attendance':renderAttendance();break;case'reports':renderReports();break;case'audit':renderAudit();break;case'myRole':renderMyRole();break;}}
 
 // Workers directory / admin actions
@@ -216,7 +215,7 @@ function openModal(title,body,actions=[]){$('#modalTitle').textContent=title;$('
 function closeModal(){$('#modalBackdrop').classList.add('hidden');$('#modalBody').innerHTML='';$('#modalActions').innerHTML='';}
 $('#modalClose').onclick=closeModal;$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal();});
 function downloadBlob(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-$('#logoutBtn').onclick=()=>{if(current)logAction('Signed out','Account logout');setDashboardNav(false);document.body.classList.remove('worker-session');$('#dashboardMenuBtn')?.classList.add('hidden');clearAuthSession();current=null;$('#dashboardView').classList.add('hidden');$('#authView').classList.remove('hidden');$('#logoutBtn').classList.add('hidden');$('#sessionName').classList.add('hidden');switchTab('login');};
+$('#logoutBtn').onclick=async()=>{if(current)logAction('Signed out','Account logout');setDashboardNav(false);document.body.classList.remove('worker-session');$('#dashboardMenuBtn')?.classList.add('hidden');await window.LDC_LIVE_AUTH?.signOut();clearAuthSession();current=null;$('#dashboardView').classList.add('hidden');$('#authView').classList.remove('hidden');$('#logoutBtn').classList.add('hidden');$('#sessionName').classList.add('hidden');switchTab('login');};
 
 // Initial state
 if(db.users.some(u=>u.isOwner)&&!db.audit.some(x=>x.action==='Demo initialized')){db.audit.unshift({at:new Date().toISOString(),actor:'System',action:'Demo initialized',details:'Initial owner account and role catalogue prepared'});saveDB();}
@@ -229,12 +228,13 @@ function switchTab(which){
   const af=$('#adminLoginForm');if(af)af.classList.toggle('hidden',which!=='admin');
   $('#authMessage').textContent='';
 }
-$('#adminLoginForm').addEventListener('submit',e=>{
-  e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')||'').trim().toLowerCase(),pw=String(f.get('password')||'');
-  const u=db.users.find(x=>String(x.username||'').toLowerCase()===id||String(x.email||'').toLowerCase()===id||String(x.phone||'').toLowerCase()===id||(x.loginAliases||[]).some(a=>String(a).toLowerCase()===id))||(['owner','owner@church.demo'].includes(id)?db.users.find(x=>x.isOwner):null);
-  if(!u||(!u.isAdmin&&!u.isOwner)||u.password!==pw){setAuthMessage('Administrator login failed. Use an account appointed by Admin Owner 1.');return;}
-  if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
-  current=u;saveAuthSession(u,'admin');logAction('Administrator signed in','Admin portal login');window.location.assign('Admin/overview.html');
+$('#adminLoginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.currentTarget,f=new FormData(form),email=String(f.get('loginId')||'').trim().toLowerCase(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]');
+  if(!window.LDC_LIVE_AUTH){setAuthMessage('Supabase sign-in is not loaded. Check the live-auth scripts and project configuration.');return;}
+  button.disabled=true;button.textContent='Signing in…';
+  try{const result=await window.LDC_LIVE_AUTH.signIn({email,password,portal:'admin',store:db});current=result.user;saveDB();saveAuthSession(current,'admin',result.authUser.id);logAction('Administrator signed in through Supabase Auth',current.email);window.location.assign('Admin/overview.html');}
+  catch(error){setAuthMessage(error.message||'Administrator sign-in failed.');}
+  finally{button.disabled=false;button.textContent='Sign in to Admin Portal →';}
 });
 // Route worker and administrator login buttons to their own distinct forms.
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
@@ -494,13 +494,13 @@ function switchTab(which){
 }
 if((location.hash||'').toLowerCase()==='#admin-login')switchTab('admin');
 
-// Restore a valid worker/admin session after a page refresh.
-// Sessions are browser-local in this demo build and are cleared explicitly on logout.
-function restoreAuthSession(){
+// Restore only a Supabase-authenticated worker/admin session after a page refresh.
+async function restoreAuthSession(){
   let saved=null;
   try{saved=JSON.parse(localStorage.getItem(AUTH_SESSION_KEY)||'null');}
   catch(error){clearAuthSession();return false;}
-  if(!saved||!saved.userId||!['worker','admin'].includes(saved.portal))return false;
+  if(!saved||!saved.userId||!saved.supabaseUserId||!['worker','admin'].includes(saved.portal))return false;
+  if(!window.LDC_LIVE_AUTH||!(await window.LDC_LIVE_AUTH.verifySession(saved))){clearAuthSession();return false;}
   const user=db.users.find(u=>u.id===saved.userId);
   const blockedStatuses=['suspended','inactive','transferred','retired','sacked'];
   const portalMatches=saved.portal==='admin'
@@ -519,4 +519,4 @@ function restoreAuthSession(){
   return true;
 }
 
-restoreAuthSession();
+restoreAuthSession().catch(error=>{console.warn('LDC session verification failed:',error);clearAuthSession();});
