@@ -1,4 +1,4 @@
-/* LDC live authentication bridge.
+/* LDC live authentication bridge. Build: 2026-11-30-cachefix-2.
  * Authentication and account authorization are checked by Supabase Auth + RLS.
  * This bridge maps the signed-in identity into the current legacy UI model while
  * the remaining dashboard modules are migrated from localStorage to Postgres.
