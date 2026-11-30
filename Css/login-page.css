@@ -1,3 +1,4 @@
+@import url("site-footer.css");
 /* LDC sign-in redesign. Loaded after the existing portal stylesheet. */
 :root{
   --ldc-login-navy:#172b49;

@@ -1,3 +1,4 @@
+@import url("site-footer.css");
 /* The Latter Day Church of Christ — worker portal */
 .wp-shell{min-height:100vh;display:grid;grid-template-columns:270px minmax(0,1fr);background:#f3f5fa;color:#17243b;font-family:Inter,Segoe UI,Arial,sans-serif}
 .wp-sidebar{position:sticky;top:0;height:100vh;background:linear-gradient(165deg,#172b4b,#253a63 70%,#40316b);color:#fff;padding:22px 15px;display:flex;flex-direction:column;z-index:20;overflow-y:auto}
