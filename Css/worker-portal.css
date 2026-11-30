@@ -21,17 +21,47 @@ img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img,.wp-brand img{
 @media print{@page{size:A4;margin:10mm}.wp-sidebar,.wp-topbar,.wp-page-head,.wp-idcard-actions,.wp-footer,.wp-muted{display:none!important}.wp-shell,.wp-main,.wp-content{display:block!important;background:#fff!important;width:100%!important;margin:0!important;padding:0!important}.wp-idcard-wrap{display:grid;grid-template-columns:85.6mm;gap:8mm;justify-content:center}.wp-idcard-front,.wp-idcard-back{width:85.6mm!important;height:54mm!important;aspect-ratio:auto!important;border-radius:3mm!important;box-shadow:none!important;break-inside:avoid;padding:3mm!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.wp-idcard-front-body{padding:3mm 0;gap:3mm}.wp-idcard-photo{width:20mm;height:25mm}.wp-idcard-info h2{font-size:10pt}.wp-idcard-info p{font-size:6.5pt}.wp-idcard-head img{width:8mm;height:8mm}.wp-idcard-head b{font-size:6.2pt}.wp-idcard-head small{font-size:5pt}.wp-idcard-foot{font-size:5pt}.wp-id-back-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2mm;padding:1.5mm 0}.wp-id-back-grid small{font-size:4.2pt}.wp-id-back-grid b{font-size:4.9pt;line-height:1.05}}
 @media(prefers-reduced-motion:reduce){img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img,.wp-brand img,.worker-loading-card img{animation:none!important}}
 
-/* Church membership registration and branch member register */
-.wp-member-search{width:100%;max-width:520px;border:1px solid #dfe4ed;border-radius:11px;padding:12px 14px;margin:10px 0 16px;background:#fff;color:#17223b}
-.wp-member-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5e9f1;border-radius:13px}
-.wp-member-table{width:100%;min-width:960px;border-collapse:collapse;font-size:12px}
-.wp-member-table th,.wp-member-table td{padding:11px 12px;text-align:left;border-bottom:1px solid #edf0f5;vertical-align:top}
-.wp-member-table th{background:#f5f6fb;color:#59647b;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
-.wp-member-table td small{display:block;color:#7e8799;margin-top:4px}
-.wp-member-actions{display:grid;gap:6px;min-width:145px}
-.wp-member-actions select{min-width:130px;border:1px solid #dfe4ed;background:#fff;padding:8px;border-radius:8px}
-.wp-member-status{display:inline-flex;border-radius:99px;padding:5px 9px;font-size:10px;text-transform:capitalize;font-weight:800;background:#eef1f7;color:#59647b}
-.wp-member-status.active{background:#e1f6ec;color:#16734f}.wp-member-status.fluctuating{background:#fff1d2;color:#9b6700}.wp-member-status.left{background:#fde7eb;color:#ae4053}
-.wp-form-wide{grid-column:1/-1}.wp-member-registration-note{padding:13px 15px;border-radius:11px;background:#f4f2ff;color:#51488b;font-size:12px}
-.wp-member-registration-note b{color:#352b73}
-@media(max-width:620px){.wp-member-table{min-width:900px}.wp-member-search{max-width:none}}
+
+/* Shared LDC event calendar, admin role assignment and member-photo enhancements */
+.ldc-event-dashboard-wide{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;margin:22px 0;padding:clamp(16px,2.5vw,26px);border-radius:22px;background:linear-gradient(120deg,#142a4e 0%,#294d78 52%,#4e3d83 100%);color:#fff;box-shadow:0 16px 36px rgba(20,42,78,.17);overflow:hidden}
+.ldc-event-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+.ldc-event-eyebrow{display:block;font-size:.72rem;letter-spacing:.15em;font-weight:800;opacity:.78;margin-bottom:6px}
+.ldc-event-head h2{margin:0;font-size:clamp(1.25rem,2.2vw,1.8rem);line-height:1.2;color:#fff}
+.ldc-event-head p{margin:7px 0 0;color:rgba(255,255,255,.82)}
+.ldc-event-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:999px;background:#fff;color:#273e68;text-decoration:none;font-weight:800;white-space:nowrap}
+.ldc-event-reminders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:11px;margin:14px 0}
+.ldc-event-reminder{display:flex;flex-direction:column;gap:6px;padding:14px 15px;border:1px solid rgba(255,255,255,.25);border-radius:15px;background:rgba(255,255,255,.13);backdrop-filter:blur(8px)}
+.ldc-event-reminder b{font-size:1rem;overflow-wrap:anywhere}.ldc-event-reminder span{font-weight:800;color:#ffe08a}.ldc-event-reminder small{color:rgba(255,255,255,.78);line-height:1.45}
+.ldc-event-upcoming{display:grid;gap:8px}.ldc-event-upcoming>article{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:13px;min-width:0}.ldc-event-upcoming time{font-weight:800;color:#ffe08a}.ldc-event-upcoming article div{min-width:0}.ldc-event-upcoming b{display:block;overflow-wrap:anywhere}.ldc-event-upcoming small{display:block;margin-top:4px;color:rgba(255,255,255,.75)}.ldc-event-upcoming article>span{font-size:.75rem;font-weight:800;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.18)}
+.ldc-event-empty{color:rgba(255,255,255,.8);margin:8px 0}.ldc-event-downloads{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.ldc-event-downloads button,.ldc-event-downloads a{cursor:pointer}
+.audio-greeting-btn,.wp-audio-greeting{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.admin-role-assign-panel{min-width:min(440px,86vw);max-height:65vh;overflow:auto;padding:14px;background:#f7f8fc;border:1px solid #e2e6f0;border-radius:13px;margin-top:10px;color:#1d2940}
+.admin-role-assignment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;padding:12px;border:1px solid #e1e6ef;border-radius:12px;background:#fafbff;max-height:360px;overflow:auto}
+.admin-role-assign{display:inline-block}.admin-role-count{display:block;margin-top:4px;color:#626d82}
+.wp-member-photo-field{display:flex!important;flex-direction:column;align-items:flex-start;gap:8px}.wp-member-avatar,.mca-member-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:#ebe6fb;color:#4c3a88;font-weight:800;overflow:hidden;border:2px solid rgba(91,66,150,.18)}.wp-member-avatar img,.mca-member-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.wp-member-avatar-empty,.mca-member-avatar-empty{font-size:1rem}
+.mca-member-cell{display:flex;align-items:center;gap:10px;min-width:180px}.mca-member-cell>div{display:flex;flex-direction:column;min-width:0}.mca-member-cell small{opacity:.72}.mca-member-avatar{width:38px;height:38px;flex-basis:38px}
+@media(max-width:720px){.ldc-event-upcoming>article{grid-template-columns:1fr;gap:5px}.ldc-event-upcoming article>span{justify-self:start}.ldc-event-head{align-items:stretch}.ldc-event-link{align-self:flex-start}.admin-role-assign-panel{min-width:0;width:min(78vw,390px)}}
+@media print{.ldc-event-dashboard-wide{color:#111;background:#fff;box-shadow:none;border:1px solid #ddd}.ldc-event-head h2,.ldc-event-head p,.ldc-event-reminder small,.ldc-event-upcoming small{color:#222}.ldc-event-reminder,.ldc-event-upcoming>article{background:#fff;border:1px solid #ddd;color:#111}.ldc-event-reminder span,.ldc-event-upcoming time{color:#333}.ldc-event-link,.ldc-event-downloads{display:none}}
+
+/* Shared LDC event calendar, admin role assignment and member-photo enhancements */
+.ldc-event-dashboard-wide{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;margin:22px 0;padding:clamp(16px,2.5vw,26px);border-radius:22px;background:linear-gradient(120deg,#142a4e 0%,#294d78 52%,#4e3d83 100%);color:#fff;box-shadow:0 16px 36px rgba(20,42,78,.17);overflow:hidden}
+.ldc-event-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+.ldc-event-eyebrow{display:block;font-size:.72rem;letter-spacing:.15em;font-weight:800;opacity:.78;margin-bottom:6px}
+.ldc-event-head h2{margin:0;font-size:clamp(1.25rem,2.2vw,1.8rem);line-height:1.2;color:#fff}
+.ldc-event-head p{margin:7px 0 0;color:rgba(255,255,255,.82)}
+.ldc-event-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:999px;background:#fff;color:#273e68;text-decoration:none;font-weight:800;white-space:nowrap}
+.ldc-event-reminders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:11px;margin:14px 0}
+.ldc-event-reminder{display:flex;flex-direction:column;gap:6px;padding:14px 15px;border:1px solid rgba(255,255,255,.25);border-radius:15px;background:rgba(255,255,255,.13);backdrop-filter:blur(8px)}
+.ldc-event-reminder b{font-size:1rem;overflow-wrap:anywhere}.ldc-event-reminder span{font-weight:800;color:#ffe08a}.ldc-event-reminder small{color:rgba(255,255,255,.78);line-height:1.45}
+.ldc-event-upcoming{display:grid;gap:8px}.ldc-event-upcoming>article{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:13px;min-width:0}.ldc-event-upcoming time{font-weight:800;color:#ffe08a}.ldc-event-upcoming article div{min-width:0}.ldc-event-upcoming b{display:block;overflow-wrap:anywhere}.ldc-event-upcoming small{display:block;margin-top:4px;color:rgba(255,255,255,.75)}.ldc-event-upcoming article>span{font-size:.75rem;font-weight:800;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.18)}
+.ldc-event-empty{color:rgba(255,255,255,.8);margin:8px 0}.ldc-event-downloads{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.ldc-event-downloads button,.ldc-event-downloads a{cursor:pointer}
+.audio-greeting-btn,.wp-audio-greeting{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.admin-role-assign-panel{min-width:min(440px,86vw);max-height:65vh;overflow:auto;padding:14px;background:#f7f8fc;border:1px solid #e2e6f0;border-radius:13px;margin-top:10px;color:#1d2940}
+.admin-role-assignment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;padding:12px;border:1px solid #e1e6ef;border-radius:12px;background:#fafbff;max-height:360px;overflow:auto}
+.admin-role-assign{display:inline-block}.admin-role-count{display:block;margin-top:4px;color:#626d82}
+.wp-member-photo-field{display:flex!important;flex-direction:column;align-items:flex-start;gap:8px}.wp-member-avatar,.mca-member-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:#ebe6fb;color:#4c3a88;font-weight:800;overflow:hidden;border:2px solid rgba(91,66,150,.18)}.wp-member-avatar img,.mca-member-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.wp-member-avatar-empty,.mca-member-avatar-empty{font-size:1rem}
+.mca-member-cell{display:flex;align-items:center;gap:10px;min-width:180px}.mca-member-cell>div{display:flex;flex-direction:column;min-width:0}.mca-member-cell small{opacity:.72}.mca-member-avatar{width:38px;height:38px;flex-basis:38px}
+@media(max-width:720px){.ldc-event-upcoming>article{grid-template-columns:1fr;gap:5px}.ldc-event-upcoming article>span{justify-self:start}.ldc-event-head{align-items:stretch}.ldc-event-link{align-self:flex-start}.admin-role-assign-panel{min-width:0;width:min(78vw,390px)}}
+@media print{.ldc-event-dashboard-wide{color:#111;background:#fff;box-shadow:none;border:1px solid #ddd}.ldc-event-head h2,.ldc-event-head p,.ldc-event-reminder small,.ldc-event-upcoming small{color:#222}.ldc-event-reminder,.ldc-event-upcoming>article{background:#fff;border:1px solid #ddd;color:#111}.ldc-event-reminder span,.ldc-event-upcoming time{color:#333}.ldc-event-link,.ldc-event-downloads{display:none}}
+
+.admin-welcome-greeting{border-left:5px solid #7c6ce7;background:linear-gradient(100deg,#f4f1ff,#eef7ff);padding:18px 22px;border-radius:14px;margin:14px 0 18px}.admin-welcome-greeting b{display:block;font-size:1.08rem;color:#263b63;margin-bottom:4px}.admin-welcome-greeting span{color:#5c6880}
