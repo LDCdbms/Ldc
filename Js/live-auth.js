@@ -34,9 +34,9 @@
 
     user.id = authUser.id;
     user.email = email;
-    user.username = isOwner ? (window.LDC_SUPABASE_CONFIG?.ownerUsername || 'LDC G.O WORLDWIDE') : (profile?.username || authUser.user_metadata?.username || email.split('@')[0] || 'member');
-    user.fullName = isOwner ? (window.LDC_SUPABASE_CONFIG?.ownerDisplayName || 'LDC G.O WORLDWIDE') : (profile?.full_name || authUser.user_metadata?.full_name || existing?.fullName || user.username);
-    user.displayName = isOwner ? (window.LDC_SUPABASE_CONFIG?.ownerDisplayName || 'LDC G.O WORLDWIDE') : user.fullName;
+    user.username = isOwner ? 'LDC G.O WORLDWIDE' : (profile?.username || authUser.user_metadata?.username || email.split('@')[0] || 'member');
+    user.fullName = isOwner ? 'LDC G.O WORLDWIDE' : (profile?.full_name || authUser.user_metadata?.full_name || existing?.fullName || user.username);
+    user.displayName = isOwner ? 'LDC G.O WORLDWIDE' : user.fullName;
     user.phone = profile?.phone || authUser.phone || existing?.phone || '';
     user.workerId = profile?.worker_code || existing?.workerId || '';
     user.role = role?.role_name || existing?.role || (isOwner ? 'Admin Owner' : 'Worker');
@@ -55,6 +55,7 @@
     }
     if (isOwner) {
       user.officeTitle = 'General Overseer';
+        user.adminRole = 'LDC G.O WORLDWIDE';
       user.department = 'Administration';
       user.status = 'active';
       user.permissions = ['*'];
@@ -81,20 +82,24 @@
       if (portal === 'admin') {
         const { data: adminRow, error: adminError } = await supabase
           .from('admin_members')
-          .select('user_id,is_owner,is_active,admin_role_id,admin_roles(role_name,permissions)')
+          .select('user_id,is_owner,is_active,admin_role_id')
           .eq('user_id', authUser.id)
           .maybeSingle();
         if (adminError) throw new Error(`Could not verify administrator access: ${adminError.message}`);
         if (!adminRow || !adminRow.is_active) throw new Error('This email is not assigned to an active administrator account. Contact LDC G.O.');
-        const configuredOwnerEmail = String(window.LDC_SUPABASE_CONFIG?.ownerEmail || 'ldcdbms@gmail.com').toLowerCase();
-        if (normalizedEmail === configuredOwnerEmail && !adminRow.is_owner) {
-          throw new Error('The LDC G.O account is not yet registered as the Admin Owner. Run the supplied owner bootstrap SQL in Supabase, then sign in again.');
-        }
-        if (adminRow.is_owner && normalizedEmail !== configuredOwnerEmail) {
+        if (adminRow.is_owner && normalizedEmail !== String(window.LDC_SUPABASE_CONFIG?.ownerEmail || 'ldcdbms@gmail.com').toLowerCase()) {
           throw new Error('The primary owner email does not match the configured LDC G.O. email.');
         }
-        const normalizedAdminRole = Array.isArray(adminRow.admin_roles) ? adminRow.admin_roles[0] : adminRow.admin_roles;
-        membership = { ...adminRow, admin_roles: normalizedAdminRole || null };
+        membership = { ...adminRow, admin_roles: null };
+        // Fetch the role separately using its primary key. Avoid embedding admin_roles
+        // because multiple foreign keys may exist between these tables in PostgREST.
+        if (adminRow.admin_role_id) {
+          const { data: roleRow, error: roleError } = await supabase.from('admin_roles')
+            .select('id,role_name,permissions').eq('id', adminRow.admin_role_id).maybeSingle();
+          if (roleError) throw new Error(`Could not load administrator role: ${roleError.message}`);
+          membership.admin_roles = roleRow || null;
+          membership.admin_role_name = roleRow?.role_name || '';
+        }
         const { data: workerRow, error: workerError } = await supabase.from('workers')
           .select('id,worker_code,username,full_name,email,phone,approval_status,worker_role_id,department_id')
           .eq('id', authUser.id).maybeSingle();
@@ -150,12 +155,8 @@
     const { data, error } = await supabase.auth.getUser();
     if (error || !data?.user || data.user.id !== saved.supabaseUserId) return false;
     if (saved.portal === 'admin') {
-      const result = await supabase.from('admin_members').select('is_active,is_owner').eq('user_id', data.user.id).maybeSingle();
-      if (result.error || !result.data?.is_active) return false;
-      const ownerEmail = String(window.LDC_SUPABASE_CONFIG?.ownerEmail || 'ldcdbms@gmail.com').toLowerCase();
-      const signedInEmail = String(data.user.email || '').toLowerCase();
-      if (signedInEmail === ownerEmail) return !!result.data.is_owner;
-      return !result.data.is_owner;
+      const result = await supabase.from('admin_members').select('is_active').eq('user_id', data.user.id).maybeSingle();
+      return !result.error && !!result.data?.is_active;
     }
     if (saved.portal === 'worker') {
       const result = await supabase.from('workers').select('approval_status').eq('id', data.user.id).maybeSingle();
