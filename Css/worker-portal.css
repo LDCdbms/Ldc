@@ -66,3 +66,42 @@ img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img,.wp-brand img{
 @media print{.ldc-event-dashboard-wide{color:#111;background:#fff;box-shadow:none;border:1px solid #ddd}.ldc-event-head h2,.ldc-event-head p,.ldc-event-reminder small,.ldc-event-upcoming small{color:#222}.ldc-event-reminder,.ldc-event-upcoming>article{background:#fff;border:1px solid #ddd;color:#111}.ldc-event-reminder span,.ldc-event-upcoming time{color:#333}.ldc-event-link,.ldc-event-downloads{display:none}}
 
 .admin-welcome-greeting{border-left:5px solid #7c6ce7;background:linear-gradient(100deg,#f4f1ff,#eef7ff);padding:18px 22px;border-radius:14px;margin:14px 0 18px}.admin-welcome-greeting b{display:block;font-size:1.08rem;color:#263b63;margin-bottom:4px}.admin-welcome-greeting span{color:#5c6880}
+
+
+/* Worker portal navigation mirrors the Admin portal drawer behaviour. */
+.wp-sidebar-head{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ffffff22;padding-bottom:15px}
+.wp-sidebar-head .wp-brand{flex:1;min-width:0;padding:5px 5px 5px 3px;border:0}
+.wp-sidebar-close{display:none;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border:1px solid #ffffff35;border-radius:10px;background:#ffffff16;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.wp-nav-groups{overflow-y:auto;overscroll-behavior:contain;flex:1;padding-bottom:12px}
+.wp-nav-group .wp-sidebar-caption{margin:19px 9px 8px}
+.wp-nav-group:first-child .wp-sidebar-caption{margin-top:18px}
+.wp-sidebar-backdrop{display:none}
+@media(max-width:720px){
+  .wp-sidebar{z-index:40}
+  .wp-sidebar-head{min-height:58px}
+  .wp-sidebar-close{display:inline-flex}
+  .wp-sidebar-backdrop{position:fixed;inset:0;z-index:35;display:block;border:0;padding:0;background:rgba(10,18,35,.5);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+  .wp-sidebar-backdrop.visible{opacity:1;visibility:visible}
+  body.wp-nav-open{overflow:hidden}
+  .wp-sidebar-foot{flex:none}
+}
+@media(min-width:721px){.wp-sidebar{height:100dvh}.wp-sidebar-head{flex:none}}
+
+@media(max-width:720px){.wp-sidebar{padding:17px 14px max(18px,env(safe-area-inset-bottom))}.wp-nav-groups{min-height:0}.wp-sidebar-head .wp-brand b{font-size:12px}.wp-sidebar-foot{padding-top:14px}}
+
+
+/* Keep Worker, Admin and Membership navigation consistent on phones and tablets. */
+@media(max-width:900px){
+  .wp-shell{display:block}
+  .wp-sidebar{position:fixed;left:0;top:0;bottom:0;width:min(310px,88vw);height:100dvh;transform:translateX(-105%);transition:transform .24s ease;z-index:40;box-shadow:14px 0 40px rgba(10,20,40,.25)}
+  .wp-sidebar.open{transform:translateX(0)}
+  .wp-sidebar-close{display:inline-flex}
+  .wp-sidebar-backdrop{position:fixed;inset:0;z-index:35;display:block;border:0;padding:0;background:rgba(10,18,35,.5);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+  .wp-sidebar-backdrop.visible{opacity:1;visibility:visible}
+  .wp-menu-toggle{display:inline-flex}
+  .wp-main{margin-left:0}
+  .wp-topbar{justify-content:flex-start}
+  .wp-topbar-user{margin-left:auto}
+  .wp-topbar-user>span{display:none}
+  body.wp-nav-open{overflow:hidden}
+}

@@ -14,3 +14,30 @@
 @keyframes ldcLogoMotion{0%,100%{transform:translateY(0) rotate(0) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.055)}}
 img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img{animation:ldcLogoMotion 4s ease-in-out infinite;transform-origin:center}
 @media(prefers-reduced-motion:reduce){img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img{animation:none!important}}
+
+
+/* Consistent, single mobile navigation drawer for the combined dashboard. */
+.dashboard-menu-btn{display:none;align-items:center;gap:7px;border:1px solid #ddd7ef;background:#f4f1fb;color:#3e2d75;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:850;cursor:pointer}
+.side-nav{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.side-nav-head{display:flex;align-items:center;justify-content:space-between;padding:5px 8px 10px;color:#867c9f;font-size:10px;font-weight:900;letter-spacing:.14em}.side-nav .nav-group-title{margin:0}
+.side-nav-close{display:none;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #ffffff35;border-radius:10px;background:#ffffff16;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.nav-group{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.nav-group[hidden]{display:none!important}
+.nav-group-title{padding:8px 11px 5px;color:#8b829f;font-size:9px;font-weight:900;letter-spacing:.13em}
+.dashboard-nav-backdrop{display:none}
+@media(max-width:900px){
+  .dashboard-menu-btn{display:inline-flex}
+  .portal-layout{display:block}
+  .side-nav{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(315px,88vw);height:100dvh;max-height:100dvh;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;padding:17px 12px 22px;border:0;border-radius:0 19px 19px 0;box-shadow:18px 0 45px rgba(20,20,45,.25);transform:translateX(-105%);transition:transform .24s ease;background:linear-gradient(165deg,#172847 0%,#20274c 58%,#38275f 100%)}
+  .side-nav.open{transform:translateX(0)}
+  .side-nav-head{color:#c8c1dc;padding:2px 7px 13px}
+  .side-nav-close{display:inline-flex}
+  .side-nav .nav-group-title{color:#bcb3d5;padding:9px 11px 5px}
+  .side-nav .nav-item{justify-content:flex-start;text-align:left;flex-direction:row;gap:11px;padding:10px 12px;font-size:12px;color:#e5e2ef}
+  .side-nav .nav-item span{font-size:12px}
+  .side-nav .nav-item.active{background:#7464c5;color:#fff}
+  .side-nav .nav-item:hover{background:#ffffff18;color:#fff}
+  .dashboard-nav-backdrop{position:fixed;inset:0;z-index:75;display:block;border:0;padding:0;background:rgba(12,19,36,.48);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+  .dashboard-nav-backdrop.visible{opacity:1;visibility:visible}
+  body.dashboard-nav-open{overflow:hidden}
+}

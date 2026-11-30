@@ -93,3 +93,37 @@ img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out 
 #footerSettingsPreview{min-width:0;width:100%;overflow:hidden}
 @media(max-width:760px){.admin-permission-groups{grid-template-columns:minmax(0,1fr)}.admin-role-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.admin-role-summary article{padding:11px}.admin-role-summary span{font-size:10px}.admin-role-summary strong{font-size:20px}.admin-role-shortcuts{display:grid;grid-template-columns:1fr}.admin-role-shortcuts .btn{width:100%;min-height:42px}.admin-permission-group{padding:11px}.admin-permission-option{padding:10px}.admin-permission-heading{align-items:flex-start}.admin-permission-tools{width:100%}.admin-permission-tools .btn{flex:1}}
 @media(prefers-reduced-motion:reduce){.admin-role-catalog-card,.admin-permission-option{transition:none!important}}
+
+
+/* Admin portal navigation: one accessible drawer, one close control and a clear backdrop. */
+.admin-sidebar-head{position:relative;display:flex;align-items:center;min-height:94px;border-bottom:1px solid rgba(255,255,255,.12)}
+.admin-sidebar-head .admin-brand{flex:1;min-width:0;border:0;min-height:0;padding:20px 18px}
+.admin-sidebar-close{display:none;align-items:center;justify-content:center;flex:none;margin-right:12px;width:36px;height:36px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.admin-sidebar-backdrop{display:none}
+.admin-content{max-width:1600px}
+.nav-group{margin-bottom:15px}
+.nav-group-title{padding-top:8px}
+.admin-login-footer{width:min(1100px,calc(100% - 32px));margin:0 auto 24px}
+@media(max-width:900px){
+  .admin-sidebar-head{min-height:88px}
+  .admin-sidebar-head .admin-brand{padding:17px 14px}
+  .admin-sidebar-close{display:inline-flex}
+  .admin-sidebar-backdrop{position:fixed;inset:0;z-index:25;display:block;border:0;padding:0;background:rgba(10,18,35,.5);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+  .admin-sidebar-backdrop.visible{opacity:1;visibility:visible}
+  body.admin-nav-open{overflow:hidden}
+  .admin-sidebar{z-index:30}
+}
+@media(max-width:620px){
+  .admin-sidebar{width:min(310px,88vw)}
+  .admin-content{padding-top:17px}
+  .admin-topbar>div:first-of-type b{font-size:14px}
+  .audio-greeting-btn{display:none}
+}
+
+
+/* Organize dashboard shortcuts by the same named sections as the sidebar. */
+.admin-shortcut-groups{display:grid;gap:21px}
+.admin-shortcut-group{min-width:0}
+.admin-shortcut-group h3{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--admin-line);color:#6e7890;font-size:10px;font-weight:900;letter-spacing:1.25px;text-transform:uppercase}
+.admin-shortcut-group .shortcut-grid{margin:0}
+@media(max-width:620px){.admin-shortcut-groups{gap:15px}.admin-shortcut-group h3{font-size:9px}}
