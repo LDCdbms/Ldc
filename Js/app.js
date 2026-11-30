@@ -23,47 +23,41 @@ const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const slug=(v)=>String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let db=loadDB(), current=null, activePage='overview', readRoleId=null;
 db.branches=db.branches||[];db.announcements=db.announcements||[];db.deletedWorkers=db.deletedWorkers||[];db.announcementReads=db.announcementReads||{};db.profileChangeRequests=db.profileChangeRequests||[];INITIAL_ADMIN_ROLES.forEach(r=>{if(!db.adminRoles.some(x=>x.name===r.name))db.adminRoles.push({...r});});saveDB();
-function readCandidateStore(key){
- try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&Array.isArray(value.users)?value:null;}catch(_){return null;}
+function applyGoOwnerIdentity(store){
+    const owner = (store.users || []).find(u => u.isOwner);
+    if (!owner) return;
+    const previousUsername = String(owner.username || '').trim().toLowerCase();
+    const previousEmail = String(owner.email || '').trim().toLowerCase();
+    owner.loginAliases = [...new Set([...(owner.loginAliases || []), 'owner', 'owner@church.demo', previousUsername, previousEmail].filter(Boolean))];
+    const usernameTaken = store.users.some(u => u.id !== owner.id && String(u.username || '').toLowerCase() === 'ldcgoadmin');
+    const emailTaken = store.users.some(u => u.id !== owner.id && String(u.email || '').toLowerCase() === 'ldcdbms@gmail.com');
+    if (!usernameTaken) owner.username = 'LDCGOADMIN';
+    if (!emailTaken) owner.email = 'ldcdbms@gmail.com';
+    owner.fullName = 'LDC G.O';
+    owner.displayName = 'LDC G.O';
+    owner.officeTitle = 'General Overseer';
+    owner.isAdmin = true;
+    owner.isOwner = true;
+    owner.adminRole = 'Admin Owner 1';
+    owner.permissions = ['*'];
+    // Intentionally leave owner.password untouched. Authentication credentials are not reset here.
 }
-function discoverExistingStore(){
-  const keys=[STORAGE_KEY,'latterday_workers_demo_v1','latterday_workers_v1','latterday_workers_db','ldc_workers_db','church_workers_db','churchWorkersDB'];
-  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/(latterday|church.?workers|ldc.?workers)/i.test(k)&&!keys.includes(k))keys.push(k);}}catch(_){}
-  const candidates=keys.map((key,index)=>({key,index,data:readCandidateStore(key)})).filter(x=>x.data);
-  if(!candidates.length)return null;
-  // Prefer the database with the most worker records; retain the canonical key on ties.
-  candidates.sort((a,b)=>(b.data.users.length-a.data.users.length)||(a.index-b.index));
-  const chosen=candidates[0];
-  if(chosen.key!==STORAGE_KEY){
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chosen.data));console.warn(`Recovered ${chosen.data.users.length} account(s) from saved store "${chosen.key}" into the current church database key. The original store was left untouched.`);}catch(error){console.warn('Could not copy recovered account data into the current database key:',error);}
-  }
-  return chosen.data;
-}
+
 function loadDB(){
- const existing=discoverExistingStore();
- if(existing)return migrate(existing);
+ try{const old=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(old)return migrate(old);}catch(e){}
+ const legacy=(()=>{try{return JSON.parse(localStorage.getItem('latterday_workers_demo_v1')||'null')}catch(e){return null}})();
  const d={roles:INITIAL_ROLES.map(r=>({...r})),departments:[...INITIAL_DEPARTMENTS],adminRoles:INITIAL_ADMIN_ROLES.map(r=>({...r})),users:[],audit:[],attendance:[],salaryHistory:[],branches:[],announcements:[],deletedWorkers:[],announcementReads:{},profileChangeRequests:[]};
- d.users.push({id:'owner-1',username:'owner',email:'owner@church.demo',phone:'+234 000 000 0000',password:'ChurchDemo123!',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString(),roleAcknowledgedAt:null});
+ d.users.push({id:'owner-1',username:'LDCGOADMIN',email:'ldcdbms@gmail.com',phone:'+234 000 000 0000',password:'ChurchDemo123!',fullName:'LDC G.O',displayName:'LDC G.O',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString(),roleAcknowledgedAt:null});
+ if(legacy?.users){legacy.users.filter(x=>!x.isOwner).forEach((u,i)=>d.users.push({...u,id:u.id||`legacy-${i}-${Date.now()}`,status:u.status||'active',permissions:u.permissions||[],isAdmin:!!u.isAdmin,adminRole:u.adminRole||'',createdAt:u.createdAt||new Date().toISOString()}));}
+ applyGoOwnerIdentity(d);
  saveDB(d);return d;
-}
-function normalizeLoginValue(value){return String(value??'').trim().toLowerCase();}
-function loginMatches(user,loginId){
- const id=normalizeLoginValue(loginId);if(!id)return false;
- const identity=[user?.username,user?.email,user?.phone,user?.loginId].map(normalizeLoginValue).filter(Boolean);
- if(identity.includes(id))return true;
- const digits=id.replace(/[^0-9]/g,'');
- return digits.length>=7&&String(user?.phone||'').replace(/[^0-9]/g,'')===digits;
-}
-function passwordMatches(user,password){
- const supplied=String(password??'');
- const saved=user?.password??user?.loginPassword??user?.plainPassword;
- return saved!=null&&String(saved)===supplied;
 }
 function migrate(d){
  d.roles=(d.roles||[]).map(r=>typeof r==='string'?{id:Date.now()+Math.random(),name:r,purpose:'Carries out the responsibilities assigned to this church role.',duties:['Follow the direction of the responsible ministry leader.','Carry out assigned responsibilities reliably and respectfully.','Protect confidential information and follow church policies.'],standards:'Demonstrates integrity, punctuality, confidentiality, and willingness to complete relevant training.'}:r);
  d.departments=d.departments||[...INITIAL_DEPARTMENTS];d.adminRoles=d.adminRoles||INITIAL_ADMIN_ROLES.map(r=>({...r}));d.audit=d.audit||[];d.attendance=d.attendance||[];d.salaryHistory=d.salaryHistory||[];d.branches=d.branches||[];d.announcements=d.announcements||[];d.deletedWorkers=d.deletedWorkers||[];d.announcementReads=d.announcementReads||{};d.profileChangeRequests=d.profileChangeRequests||[];
- d.users=d.users||[];let owner=d.users.find(u=>u.isOwner);if(!owner){owner={id:'owner-1',username:'owner',email:'owner@church.demo',phone:'+234 000 000 0000',password:'ChurchDemo123!',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString()};d.users.unshift(owner);}else{owner.id=owner.id||'owner-1';owner.isOwner=true;owner.isAdmin=true;owner.permissions=['*'];owner.status='active';}
+ d.users=d.users||[];let owner=d.users.find(u=>u.isOwner);if(!owner){owner={id:'owner-1',username:'LDCGOADMIN',email:'ldcdbms@gmail.com',phone:'+234 000 000 0000',password:'ChurchDemo123!',fullName:'LDC G.O',displayName:'LDC G.O',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',salary:null,isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString()};d.users.unshift(owner);}else{owner.id=owner.id||'owner-1';owner.isOwner=true;owner.isAdmin=true;owner.permissions=['*'];owner.status='active';}
  d.users.forEach(u=>{u.id=u.id||`user-${Math.random().toString(36).slice(2)}`;u.status=u.status||'active';u.permissions=u.permissions||[];u.createdAt=u.createdAt||new Date().toISOString();});
+ applyGoOwnerIdentity(d);
  saveDB(d);return d;
 }
 function saveDB(x=db){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(x));return true;}catch(e){console.error('Could not save local demo data:',e);setAuthMessage?.('This browser could not save the account. Enable site storage and try again.');return false;}}
@@ -86,16 +80,7 @@ function refreshSignupSelects(){fillSelect($('#signupForm select[name=role]'),db
 refreshSignupSelects();
 $('#signupForm select[name=role]').addEventListener('change',()=>{readRoleId=null;$('#signupRoleAck').checked=false;$('#signupRoleAck').disabled=true;$('#readHint').textContent='Read to the bottom of the description to enable acknowledgement.';const role=findRole($('#signupForm select[name=role]').value);if(!role){$('#signupRoleInfo').classList.add('hidden');return;}$('#signupRoleInfo').classList.remove('hidden');$('#signupRoleTitle').textContent=role.name+' — Job Description';$('#signupRoleBody').innerHTML=roleHtml(role);$('#signupRoleBody').scrollTop=0;$('#signupRolePdf').onclick=()=>downloadRolePdf(role);if($('#signupRoleBody').scrollHeight<=$('#signupRoleBody').clientHeight+2){readRoleId=role.name;$('#signupRoleAck').disabled=false;$('#readHint').textContent='Review the description and confirm that you have read and understood it.';}});
 $('#signupRoleBody').addEventListener('scroll',()=>{const el=$('#signupRoleBody');if(el.scrollTop+el.clientHeight>=el.scrollHeight-8){readRoleId=$('#signupForm select[name=role]').value;$('#signupRoleAck').disabled=false;$('#readHint').textContent='You have reached the end. Confirm that you have read and understood the description.';}});
-$('#loginForm').addEventListener('submit',e=>{
- e.preventDefault();const f=new FormData(e.currentTarget),id=String(f.get('loginId')||'').trim(),pw=String(f.get('password')||'');
- const u=db.users.find(x=>loginMatches(x,id));
- if(!u){$('#authMessage').textContent=db.users.some(x=>!x.isOwner)?'No matching worker account was found in this browser database. Check the username, email or phone number, or contact the administrator to confirm the account was created on this website.':'No worker accounts are saved in this browser yet. Ask the church administrator to register your account.';return;}
- if(u.isAdmin||u.isOwner){$('#authMessage').textContent='This is an administrator account. Please sign in through the separate Admin Portal.';return;}
- if(!passwordMatches(u,pw)){ $('#authMessage').textContent='The account was found, but the password does not match. Check the password and try again.';return;}
- if(['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'].includes(String(u.status||'').toLowerCase())){ $('#authMessage').textContent='This account is currently inactive. Please contact church administration.';return;}
- current=u;if(!saveAuthSession(u,'worker')){ $('#authMessage').textContent='Sign-in succeeded, but this browser could not save your session. Enable site storage and try again.';return;}
- logAction('Signed in','Worker portal login');window.location.assign('Workers/overview.html');
-});
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')).trim().toLowerCase(),pw=String(f.get('password'));const u=db.users.find(x=>x.username.toLowerCase()===id||x.email.toLowerCase()===id||String(x.phone||'').toLowerCase()===id||(x.loginAliases||[]).some(a=>String(a).toLowerCase()===id))||(['owner','owner@church.demo'].includes(id)?db.users.find(x=>x.isOwner):null);if(!u||u.isAdmin||u.isOwner||u.password!==pw){$('#authMessage').textContent='Incorrect login details.';return;}if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){ $('#authMessage').textContent='This account is suspended. Please contact church administration.';return;}current=u;saveAuthSession(u,'worker');logAction('Signed in','Account login');showDashboard();});
 const workerPhotoInput=$('#workerProfilePhoto');
 async function imageFileToDataUrl(file){
   if(!file) return '';
@@ -133,17 +118,27 @@ $$('.nav-item').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.page)
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.go)));
 function goPage(name){if(!canOpenPage(name)){alert('Your administrator role does not include permission to access this section.');return;}activePage=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));renderPage(name);window.scrollTo({top:0,behavior:'smooth'});}
 function canOpenPage(name){const map={workers:'view_workers',administrators:'owner',adminRoles:'owner',workerRoles:null,departments:'view_departments',salaries:'view_salary',attendance:'manage_attendance',reports:'view_reports',audit:'view_audit',myRole:null,overview:null};if(map[name]==='owner')return isOwner();if(!map[name])return true;return hasPermission(map[name]);}
-function showDashboard(){ $('#authView').classList.add('hidden');$('#dashboardView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');$('#sessionName').classList.remove('hidden');$('#sessionName').textContent=current.username;const h=new Date().getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';$('#helloTitle').textContent=`${g}, ${current.fullName||current.username}`;$('#welcomeText').textContent=current.isOwner?'Primary owner access — full control of the workers database.':current.isAdmin?`Administrator · ${current.adminRole||'No role title'}`:`Your assigned role is ${current.role}.`;$('#accountStatus').textContent=current.isOwner?'ADMIN OWNER 1':current.isAdmin?'ADMINISTRATOR':current.status==='pending'?'PENDING APPROVAL':'WORKER';$('#accountStatus').className='status-pill '+(current.status==='pending'?'pending':'');$('#ownerBanner').classList.toggle('hidden',!isOwner());$('#newWorkerBtn').classList.toggle('hidden',!hasPermission('manage_workers'));$$('[data-owner="true"]').forEach(el=>el.classList.toggle('hidden',!isOwner()));$$('[data-permission]').forEach(el=>el.classList.toggle('hidden',!hasPermission(el.dataset.permission)));$$('[data-go]').forEach(el=>el.classList.toggle('hidden',el.dataset.owner==='true'&&!isOwner()||(el.dataset.permission&&!hasPermission(el.dataset.permission))));renderStats();goPage('overview');}
-function renderStats(){const workers=db.users.filter(u=>!u.isOwner);$('#workersCount').textContent=workers.length;$('#departmentsCount').textContent=db.departments.length;$('#adminsCount').textContent=db.users.filter(u=>u.isAdmin&&!u.isOwner).length;$('#pendingCount').textContent=workers.filter(u=>u.status==='pending').length;$('#overviewGreeting').textContent=current.isOwner?'Welcome, Admin Owner 1':`Welcome, ${current.username}`;$('#overviewDescription').textContent=current.isAdmin?'Use your assigned administration permissions to carry out church database responsibilities.':'Review your assigned role, job description, and account status.';}
+function showDashboard(){ $('#authView').classList.add('hidden');$('#dashboardView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');$('#sessionName').classList.remove('hidden');$('#sessionName').textContent=current.username;$('#helloTitle').textContent=`Welcome, ${current.username}`;$('#welcomeText').textContent=current.isOwner?'Primary owner access — full control of the workers database.':current.isAdmin?`Administrator · ${current.adminRole||'No role title'}`:`Your assigned role is ${current.role}.`;$('#accountStatus').textContent=current.isOwner?'ADMIN OWNER 1':current.isAdmin?'ADMINISTRATOR':current.status==='pending'?'PENDING APPROVAL':'WORKER';$('#accountStatus').className='status-pill '+(current.status==='pending'?'pending':'');$('#ownerBanner').classList.toggle('hidden',!isOwner());$('#newWorkerBtn').classList.toggle('hidden',!hasPermission('manage_workers'));$$('[data-owner="true"]').forEach(el=>el.classList.toggle('hidden',!isOwner()));$$('[data-permission]').forEach(el=>el.classList.toggle('hidden',!hasPermission(el.dataset.permission)));$$('[data-go]').forEach(el=>el.classList.toggle('hidden',el.dataset.owner==='true'&&!isOwner()||(el.dataset.permission&&!hasPermission(el.dataset.permission))));renderStats();goPage('overview');}
+function renderStats(){const workers=db.users.filter(u=>!u.isOwner);$('#workersCount').textContent=workers.length;$('#departmentsCount').textContent=db.departments.length;$('#adminsCount').textContent=db.users.filter(u=>u.isAdmin&&!u.isOwner).length;$('#pendingCount').textContent=workers.filter(u=>u.status==='pending').length;$('#overviewGreeting').textContent=current.isOwner?'Welcome, LDC G.O':`Welcome, ${current.fullName||current.username}`;$('#overviewDescription').textContent=current.isAdmin?'Use your assigned administration permissions to carry out church database responsibilities.':'Review your assigned role, job description, and account status.';}
 function renderPage(name){renderStats();switch(name){case'workers':renderWorkers();break;case'administration':break;case'administrators':renderAdmins();break;case'adminRoles':renderAdminRoles();break;case'workerRoles':renderWorkerRoles();break;case'departments':renderDepartments();break;case'salaries':renderSalaries();break;case'attendance':renderAttendance();break;case'reports':renderReports();break;case'audit':renderAudit();break;case'myRole':renderMyRole();break;}}
 
 // Workers directory / admin actions
 $('#workerSearch').addEventListener('input',renderWorkers);
 function renderWorkers(){const q=($('#workerSearch').value||'').toLowerCase();const ws=db.users.filter(u=>!u.isOwner&&(`${u.username} ${u.fullName||''} ${u.workerId||''} ${u.email} ${u.role} ${u.department} ${u.phone}`).toLowerCase().includes(q));$('#workersTable').innerHTML=ws.length?ws.map(u=>`<tr><td><span class="worker-name">${safe(u.fullName||u.username)}</span><div class="subline">${safe(u.workerId||'')} · @${safe(u.username)} · ${safe(u.email)} · ${safe(u.phone)}</div></td><td>${safe(u.role)}</td><td>${safe(u.department)}</td><td><span class="tag ${safe(u.status)}">${safe(u.status)}</span></td><td>${u.roleAcknowledgedAt?'<span class="tag active">Read & acknowledged</span>':'<span class="tag pending">Not acknowledged</span>'}</td><td class="row-actions">${hasPermission('manage_workers')?`<button onclick="editWorker('${u.id}')">Edit</button>`:''}${hasPermission('approve_workers')&&u.status==='pending'?`<button onclick="approveWorker('${u.id}')">Approve</button>`:''}${hasPermission('approve_workers')&&u.status==='active'?`<button onclick="suspendWorker('${u.id}')" class="danger">Suspend</button>`:''}<button onclick="viewWorkerRole('${u.id}')">Job details</button></td></tr>`).join(''):'<tr><td class="empty" colspan="6">No workers found.</td></tr>';}
 window.approveWorker=id=>{if(!hasPermission('approve_workers'))return;const u=userById(id);if(!u)return;u.status='active';saveDB();logAction('Worker approved',u.username);renderWorkers();renderStats();};
-window.suspendWorker=id=>{if(!hasPermission('approve_workers'))return;const u=userById(id);if(!u)return;if(!confirm(`Suspend ${u.username}?`))return;u.status='suspended';saveDB();logAction('Worker suspended',u.username);renderWorkers();renderStats();};
-window.editWorker=id=>{if(!hasPermission('manage_workers'))return;const u=userById(id);if(!u)return;const roles=db.roles.map(r=>r.name),deps=db.departments;openModal(`Edit worker: ${u.username}`,`<div class="form-grid"><label>Username<input id="editUsername" value="${safe(u.username)}"></label><label>Full name<input id="editFullName" value="${safe(u.fullName||'')}"></label><label>Phone<input id="editPhone" value="${safe(u.phone)}"></label><label>Date of birth<input id="editDob" type="date" value="${safe(u.dateOfBirth||'')}"></label><label>Marital status<select id="editMarital"><option value="">Prefer not to say</option>${['Single','Married','Widowed','Divorced'].map(x=>`<option ${u.maritalStatus===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Emergency contact<input id="editEmergency" value="${safe(u.emergencyContact||'')}"></label><label>Home address<input id="editAddress" value="${safe(u.address||'')}"></label><label>Worker role<select id="editRole">${roles.map(r=>`<option ${r===u.role?'selected':''}>${safe(r)}</option>`).join('')}</select></label><label>Department<select id="editDepartment">${deps.map(r=>`<option ${r===u.department?'selected':''}>${safe(r)}</option>`).join('')}</select></label></div><label>Account status<select id="editStatus"><option value="pending" ${u.status==='pending'?'selected':''}>Pending</option><option value="active" ${u.status==='active'?'selected':''}>Active</option><option value="suspended" ${u.status==='suspended'?'selected':''}>Suspended</option><option value="inactive" ${u.status==='inactive'?'selected':''}>Inactive</option><option value="transferred" ${u.status==='transferred'?'selected':''}>Transferred</option><option value="retired" ${u.status==='retired'?'selected':''}>Retired</option><option value="sacked" ${u.status==='sacked'?'selected':''}>Sacked</option></select></label><p class="modal-help">Changing a worker role requires the worker to review and acknowledge the new role description again.</p>`,[{label:'Save changes',kind:'primary',run:()=>{const oldRole=u.role;const oldDepartment=u.department;u.username=$('#editUsername').value.trim()||u.username;u.fullName=$('#editFullName').value.trim();u.phone=$('#editPhone').value.trim();u.dateOfBirth=$('#editDob').value;u.maritalStatus=$('#editMarital').value;u.emergencyContact=$('#editEmergency').value.trim();u.address=$('#editAddress').value.trim();u.role=$('#editRole').value;u.department=$('#editDepartment').value;u.status=$('#editStatus').value;if(oldDepartment!==u.department)logAction('Worker department transferred',`${u.username}: ${oldDepartment} to ${u.department}`);if(oldRole!==u.role)u.roleAcknowledgedAt=null;saveDB();logAction('Worker updated',u.username);closeModal();renderWorkers();renderStats();}}]);};
-window.viewWorkerRole=id=>{const u=userById(id);if(!u)return;const role=findRole(u.role);openModal(`${u.username} — ${u.role}`,role?roleHtml(role):'<p>No job description has been added yet.</p>',[{label:'Download PDF',kind:'primary',run:()=>role&&downloadRolePdf(role)}]);};
+window.suspendWorker=id=>{if(!isOwner())return alert('Only Admin Owner 1 can suspend a worker.');window.ownerWorkerAction(id,'suspend');};
+window.editWorker=id=>{
+  if(!hasPermission('manage_workers'))return;
+  const u=userById(id);if(!u)return;
+  openModal(`Edit worker details: ${u.username}`,`<div class="form-grid"><label>Username<input id="editUsername" value="${safe(u.username)}" required></label><label>Full name<input id="editFullName" value="${safe(u.fullName||'')}" required></label><label>Email<input id="editEmail" type="email" value="${safe(u.email)}" required></label><label>Phone<input id="editPhone" value="${safe(u.phone)}" required></label><label>Date of birth<input id="editDob" type="date" value="${safe(u.dateOfBirth||'')}"></label><label>Marital status<select id="editMarital"><option value="">Prefer not to say</option>${['Single','Married','Widowed','Divorced'].map(x=>`<option ${u.maritalStatus===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Emergency contact<input id="editEmergency" value="${safe(u.emergencyContact||'')}"></label><label>Home address<input id="editAddress" value="${safe(u.address||'')}"></label></div><p class="modal-help">Worker role, department, branch and employment status are controlled through the assignment and employment registers so their history is preserved. Only Admin Owner 1 can approve final employment status changes.</p>`,[{label:'Save worker details',kind:'primary',run:()=>{
+    const username=$('#editUsername').value.trim(),fullName=$('#editFullName').value.trim(),email=$('#editEmail').value.trim(),phone=$('#editPhone').value.trim();
+    if(!username||!fullName||!email||!phone)return alert('Username, full name, email and phone are required.');
+    const duplicate=db.users.find(x=>x.id!==u.id&&(x.username.toLowerCase()===username.toLowerCase()||x.email.toLowerCase()===email.toLowerCase()||x.phone===phone));
+    if(duplicate)return alert('Another account already uses that username, email or phone number.');
+    Object.assign(u,{username,fullName,email,phone,dateOfBirth:$('#editDob').value,maritalStatus:$('#editMarital').value,emergencyContact:$('#editEmergency').value.trim(),address:$('#editAddress').value.trim()});
+    saveDB();logAction('Worker personal details updated by administrator',u.username);closeModal();renderWorkers();renderStats();
+  }}]);
+};
 $('#newWorkerBtn').onclick=()=>{if(!isOwner()&&!hasPermission('create_workers'))return alert('Admin Owner 1 must grant you permission to create worker accounts.');goPage('registerWorker');window.WorkerLocationPicker?.open();};
 
 // Admin team: only owner can appoint or manage admins. Unlimited workers can be promoted.
@@ -221,14 +216,11 @@ function switchTab(which){
   $('#authMessage').textContent='';
 }
 $('#adminLoginForm').addEventListener('submit',e=>{
-  e.preventDefault();const f=new FormData(e.currentTarget),id=String(f.get('loginId')||'').trim(),pw=String(f.get('password')||'');
-  const u=db.users.find(x=>loginMatches(x,id));
-  if(!u){setAuthMessage('No matching administrator account was found in this browser database. Confirm that the account was appointed in this website.');return;}
-  if(!u.isAdmin&&!u.isOwner){setAuthMessage('This is a worker account. Please use Worker Login.');return;}
-  if(!passwordMatches(u,pw)){setAuthMessage('The administrator account was found, but the password does not match.');return;}
-  if(['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'].includes(String(u.status||'').toLowerCase())){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
-  current=u;if(!saveAuthSession(u,'admin')){setAuthMessage('Sign-in succeeded, but this browser could not save the session. Enable site storage and try again.');return;}
-  logAction('Administrator signed in','Admin portal login');window.location.assign('Admin/overview.html');
+  e.preventDefault();const f=new FormData(e.target),id=String(f.get('loginId')||'').trim().toLowerCase(),pw=String(f.get('password')||'');
+  const u=db.users.find(x=>String(x.username||'').toLowerCase()===id||String(x.email||'').toLowerCase()===id||String(x.phone||'').toLowerCase()===id||(x.loginAliases||[]).some(a=>String(a).toLowerCase()===id))||(['owner','owner@church.demo'].includes(id)?db.users.find(x=>x.isOwner):null);
+  if(!u||(!u.isAdmin&&!u.isOwner)||u.password!==pw){setAuthMessage('Administrator login failed. Use an account appointed by Admin Owner 1.');return;}
+  if(['suspended','inactive','transferred','retired','sacked'].includes(u.status)){setAuthMessage('This administrator account is inactive. Contact Admin Owner 1.');return;}
+  current=u;saveAuthSession(u,'admin');logAction('Administrator signed in','Admin portal login');window.location.assign('Admin/overview.html');
 });
 // Route worker and administrator login buttons to their own distinct forms.
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
@@ -254,8 +246,8 @@ function renderWorkers(){
       if(status==='active')actions+=`<button class="danger" onclick="ownerWorkerAction('${u.id}','suspend')">Suspend</button>`;
       if(['active','suspended','inactive','transferred'].includes(status))actions+=`<button class="danger" onclick="ownerWorkerAction('${u.id}','sack')">Sack</button>`;
       if(['suspended','inactive','transferred','retired','sacked'].includes(status))actions+=`<button onclick="ownerWorkerAction('${u.id}','reactivate')">Reactivate</button>`;
-      actions+=`<button onclick="reassignWorker('${u.id}')">Reassign</button><button class="danger" onclick="archiveWorker('${u.id}')">Delete</button>`;
-    }else if(hasPermission('approve_workers')&&status==='active')actions+=`<button class="danger" onclick="suspendWorker('${u.id}')">Suspend</button>`;
+      actions+=`<button onclick="reassignWorker('${u.id}')">Reassign</button><button onclick="viewWorkerStatusHistory('${u.id}')">Status history</button><button class="danger" onclick="archiveWorker('${u.id}')">Delete</button>`;
+    }
     actions+=`<button onclick="viewWorkerRole('${u.id}')">Job details</button>`;
     return `<tr><td><span class="worker-name">${safe(u.fullName||u.username)}</span><div class="subline">${safe(u.workerId||'')} · @${safe(u.username)} · ${safe(u.email)} · ${safe(u.phone)}</div></td><td>${safe(u.role)}</td><td>${safe(u.department)}<div class="subline">${safe(branch?.name||'No branch assigned')}</div></td><td><span class="tag ${safe(status)}">${safe(status)}</span></td><td>${u.roleAcknowledgedAt?'<span class="tag active">Read & acknowledged</span>':'<span class="tag pending">Not acknowledged</span>'}</td><td class="row-actions">${actions}</td></tr>`;
   }).join(''):'<tr><td class="empty" colspan="6">No workers found.</td></tr>';
@@ -339,10 +331,12 @@ window.deleteAnnouncement=id=>{if(!isOwner())return;const a=db.announcements.fin
 // Owner-only worker lifecycle controls.
 window.ownerWorkerAction=(id,action)=>{
   if(!isOwner())return;const u=userById(id);if(!u||u.isOwner)return;
-  if(action==='suspend'){if(!confirm(`Suspend ${u.username}? They will not be able to sign in.`))return;u.status='suspended';u.statusReason='Suspended by Admin Owner 1';}
-  if(action==='sack'){const reason=prompt(`Reason for sacking ${u.username} (optional):`);if(reason===null)return;u.status='sacked';u.statusReason=reason.trim();u.sackedAt=new Date().toISOString();}
-  if(action==='reactivate'){if(!confirm(`Reactivate ${u.username}?`))return;u.status='active';u.statusReason='';u.reactivatedAt=new Date().toISOString();}
-  u.statusUpdatedAt=new Date().toISOString();u.statusUpdatedBy=current.username;saveDB();logAction(`Worker ${action}ed`,`${u.username}${u.statusReason?': '+u.statusReason:''}`);renderWorkers();renderStats();
+  const previousStatus=u.status||'active';let reason='';
+  if(action==='suspend'){if(!confirm(`Suspend ${u.username}? They will not be able to sign in.`))return;u.status='suspended';reason='Suspended by Admin Owner 1';u.statusReason=reason;}
+  if(action==='sack'){reason=prompt(`Reason for sacking ${u.username} (required):`);if(reason===null)return;if(!reason.trim())return alert('A reason is required for this employment decision.');u.status='sacked';u.statusReason=reason.trim();u.sackedAt=new Date().toISOString();}
+  if(action==='reactivate'){reason=prompt(`Reason for reactivating ${u.username} (required):`);if(reason===null)return;if(!reason.trim())return alert('A reason is required for reactivation.');u.status='active';u.statusReason='';u.reactivatedAt=new Date().toISOString();}
+  const changedAt=new Date().toISOString();u.statusUpdatedAt=changedAt;u.statusUpdatedBy=current.username;u.statusHistory=u.statusHistory||[];u.statusHistory.unshift({from:previousStatus,to:u.status,reason:reason.trim(),changedAt,changedBy:current.id,changedByName:current.fullName||current.username});
+  saveDB();logAction(`Worker ${action}ed`,`${u.username}: ${previousStatus} → ${u.status}${reason?` · ${reason.trim()}`:''}`);renderWorkers();renderStats();
 };
 window.reassignWorker=id=>{
   if(!isOwner())return;const u=userById(id);if(!u)return;
@@ -500,9 +494,8 @@ function restoreAuthSession(){
     return false;
   }
   current=user;
-  // Always restore administrators into the dedicated page-based Admin Portal.
-  if(saved.portal==='admin'){location.replace('Admin/overview.html');return true;}
-  location.replace('Workers/overview.html');
+  if(saved.portal==='admin'){window.location.replace('Admin/overview.html');return true;}
+  showDashboard();
   return true;
 }
 
