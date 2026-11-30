@@ -1,7 +1,7 @@
 /* The Latter Day Church of Christ — separate worker portal pages.
-   Browser demo shares the existing worker/admin store and persistent-session key.
+   Uses a verified Supabase Auth session; legacy page data is still read from the browser store during migration.
    Production must use Supabase Auth, RLS and private Storage for multi-device use. */
-(() => {
+(async () => {
   'use strict';
   const STORE='latterday_workers_admin_v2';
   const SESSION='latterday_workers_auth_session_v1';
@@ -18,7 +18,8 @@
   let db=null,session=null,worker=null;
   try{db=JSON.parse(localStorage.getItem(STORE)||'null');session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
   const blocked=['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'];
-  if(!db||!Array.isArray(db.users)||!session||session.portal!=='worker'||!session.userId){location.replace('../index.html');return;}
+  if(!db||!Array.isArray(db.users)||!session||session.portal!=='worker'||!session.userId||!session.supabaseUserId){location.replace('../index.html');return;}
+  if(!window.LDC_LIVE_AUTH||!(await window.LDC_LIVE_AUTH.verifySession(session))){try{localStorage.removeItem(SESSION);}catch(_){}location.replace('../index.html');return;}
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
   if(!worker||blocked.includes(String(worker.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('../index.html');return;}
   db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];
@@ -63,7 +64,8 @@
     ['update-church-attendance','✓','Update Church attendance','update-church-attendance.html'],
     ['id-card','▣','My worker ID card','id-card.html'],
     ['membership-registration','♙','Membership Registration','membership-registration.html'],
-    ['branch-membership-overview','▦','Branch Membership Overview','branch-membership-overview.html']
+    ['branch-membership-overview','▦','Branch Membership Overview','branch-membership-overview.html'],
+    ['admin-request-submission','✉','Workers / Admin Request Submission','admin-request-submission.html']
   ];
   function save(){try{localStorage.setItem(STORE,JSON.stringify(db));return true;}catch(e){alert('This browser could not save your changes. Please contact church administration.');return false;}}
   function audit(action,details){db.audit.unshift({at:new Date().toISOString(),actor:worker.username,action,details});db.audit=db.audit.slice(0,1000);save();}
@@ -92,7 +94,8 @@
     const navGroups=[
       {title:'MY ACCOUNT',ids:['overview','my-profile','id-card','my-job-description','worker-roles']},
       {title:'CHURCH UPDATES',ids:['announcements']},
-      {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']}
+      {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']},
+      {title:'STAFF REQUESTS',ids:['admin-request-submission']}
     ];
     const navMarkup=navGroups.map(group=>{const items=visibleNav.filter(item=>group.ids.includes(item[0]));if(!items.length)return '';return `<section class="wp-nav-group"><div class="wp-sidebar-caption">${group.title}</div><div class="wp-nav">${items.map(([id,icon,label,url])=>{const isAttendance=id==='update-church-attendance';const disabled=isAttendance&&(!isPastor||!workerIsActive);return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;}).join('')}</div></section>`;}).join('');
     root.innerHTML=`
@@ -118,7 +121,7 @@
       workerGlobalNavEventsBound=true;
     }
     renderWorkerFooter();
-    $('#wpLogout').onclick=()=>{audit('Signed out','Worker portal logout');localStorage.removeItem(SESSION);location.href='../index.html';};
+    $('#wpLogout').onclick=async()=>{audit('Signed out','Worker portal logout');await window.LDC_LIVE_AUTH?.signOut();localStorage.removeItem(SESSION);location.href='../index.html';};
   }
   function visibleAnnouncements(){
     return (db.announcements||[]).filter(a=>{

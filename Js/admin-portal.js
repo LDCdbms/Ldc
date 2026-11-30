@@ -43,6 +43,9 @@
     {group:'ATTENDANCE, MESSAGES & EVENTS',items:[
       ['pastor-submissions','📨','Pastor direct submissions','owner'],['owner-messages','✉','Messages from Pastors','owner'],['attendance-analytics','▥','Attendance analytics','view_attendance_analytics'],['events-program-calendar','🗓','Events & program calendar','view_events_calendar'],['announcements','▣','Announcements','view_announcements']
     ]},
+    {group:'STAFF REQUESTS & HR',items:[
+      ['admin-request-submission','✉','Submit HR request'],['hr-request-review','▣','HR request review','owner']
+    ]},
     {group:'FINANCE & REPORTING',items:[
       ['salary-management','₦','Salary management','view_salary'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
     ]},
@@ -58,11 +61,12 @@
     const previousUsername = String(owner.username || '').trim().toLowerCase();
     const previousEmail = String(owner.email || '').trim().toLowerCase();
     owner.loginAliases = [...new Set([...(owner.loginAliases || []), 'owner', 'owner@church.demo', previousUsername, previousEmail].filter(Boolean))];
-    owner.username = 'LDC G.O WORLDWIDE';
-    owner.email = 'ldcdbms@gmail.com';
-    owner.loginAliases = [...new Set([...(owner.loginAliases || []), 'ldc g.o worldwide', 'ldcdbms@gmail.com'])];
-    owner.fullName = 'LDC G.O WORLDWIDE';
-    owner.displayName = 'LDC G.O WORLDWIDE';
+    const usernameTaken = store.users.some(u => u.id !== owner.id && String(u.username || '').toLowerCase() === 'ldcgoadmin');
+    const emailTaken = store.users.some(u => u.id !== owner.id && String(u.email || '').toLowerCase() === 'ldcdbms@gmail.com');
+    if (!usernameTaken) owner.username = 'LDCGOADMIN';
+    if (!emailTaken) owner.email = 'ldcdbms@gmail.com';
+    owner.fullName = 'LDC G.O';
+    owner.displayName = 'LDC G.O';
     owner.officeTitle = 'General Overseer';
     owner.isAdmin = true;
     owner.isOwner = true;
@@ -84,7 +88,7 @@
     ['audit','attendance','salaryHistory','branches','announcements','deletedWorkers','profileChangeRequests','workerAssignments','assignmentHistory','workerAttendance','monthlyVerifications','branchReports','monitoringFlags','performanceReviews','employmentEvents','payrollBatches','payrollItems','churchMembers','membershipHistory','membershipTransfers','churchAttendanceSubmissions','monthlyMembershipReports','ownerNotifications','ownerMessages','eventsCalendar','eventCalendarNotifications'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[];});
     d.announcementReads ||= {};
     d.footerSettings = {churchName:'The Latter Day Church of Christ',footerSubtitle:'Workers & Ministry Database',contactEmail:'',contactPhone:'',mainChurchWebsite:'',facebookUrl:'',whatsappNumber:'',instagramUrl:'',developerName:'Kodemaster Coperation',developerUrl:'',...(d.footerSettings||{})};
-    if(!d.users.some(u=>u.isOwner))d.users.unshift({id:'owner-1',username:'LDC G.O WORLDWIDE',email:'ldcdbms@gmail.com',phone:'',fullName:'LDC G.O WORLDWIDE',displayName:'LDC G.O WORLDWIDE',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString()});
+    if(!d.users.some(u=>u.isOwner))d.users.unshift({id:'owner-1',username:'LDCGOADMIN',email:'ldcdbms@gmail.com',phone:'',fullName:'LDC G.O',displayName:'LDC G.O',officeTitle:'General Overseer',role:'Admin Owner',department:'Administration',isAdmin:true,isOwner:true,adminRole:'Admin Owner 1',permissions:['*'],status:'active',createdAt:new Date().toISOString()});
     d.users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,'password'))delete u.password;});
     d.users.forEach(u=>{if(Object.prototype.hasOwnProperty.call(u,'password'))delete u.password;});
     applyGoOwnerIdentity(d);
@@ -382,7 +386,7 @@
   }catch(err){toast(err.message,true);}}
   function exportCsv(name,rows){const csv=rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);addAudit('CSV report exported',name);}
 
-  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account username is LDC G.O WORLDWIDE.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html?email=ldcdbms@gmail.com">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>Username: LDC G.O WORLDWIDE · Sign-in email: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
+  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account is displayed as LDC G.O.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>LDC G.O account: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
     window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');
     $('#adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),email=String(f.get('loginId')||'').trim().toLowerCase(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]'),feedback=$('#loginFeedback');button.disabled=true;button.textContent='Signing in…';try{if(!window.LDC_LIVE_AUTH)throw new Error('Supabase sign-in is not loaded. Check project configuration.');const result=await window.LDC_LIVE_AUTH.signIn({email,password,portal:'admin',store:db});current=result.user;save();addAudit('Administrator signed in through Supabase Auth',current.email);location.href='overview.html';}catch(error){feedback.textContent=error.message||'Administrator sign-in failed.';feedback.className='form-feedback error';}finally{button.disabled=false;button.textContent='Sign in to administration';}});
   }
