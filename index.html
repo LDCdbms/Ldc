@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#162b48">
 <title>The Latter Day Church of Christ | Workers Database</title>
 <link rel="stylesheet" href="Css/styles.css">
+<link rel="stylesheet" href="Css/login-page.css">
 </head>
 <body>
 <div class="app-shell">
@@ -13,25 +14,54 @@
   <div class="top-actions"><span class="demo-pill">LOCAL DEMO</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
 </header>
 <main>
-<section id="authView" class="auth-wrap">
-  <div class="auth-card">
-    <div class="welcome-logo"><img src="assets/church-logo.jpg" alt="Church logo"></div>
-    <h1>Workers Database</h1><p class="muted">Secure access for registered church workers and authorized administrators.</p>
-    <div class="tabs auth-tabs"><button class="tab active" data-tab="login">Worker login</button><button class="tab" data-tab="admin">Admin Portal</button></div>
-    <form id="loginForm" class="form-panel">
-      <label>Username, email or phone number<input name="loginId" autocomplete="username" required placeholder="Username, email or phone number"></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label>
-      <button class="primary full" type="submit">Sign in</button>
-      <p class="small-note">Church administrators and the owner must use the separate Admin login section.</p>
-    </form>
-    <form id="adminLoginForm" class="form-panel hidden">
-      <div class="owner-login-note"><b>Restricted administration access</b><span>For Admin Owner 1 and administrators appointed by the owner. Worker accounts cannot sign in here.</span></div>
-      <label>Administrator username or email<input name="loginId" autocomplete="username" required placeholder="Admin username or email"></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Administrator password"></label>
-      <button class="primary full" type="submit">Sign in to Admin Portal</button>
-      <p class="small-note">Demo owner: <b>owner</b> / <b>ChurchDemo123!</b></p>
-    </form>
-    <div id="authMessage" class="message" role="status"></div><p class="small-note public-registration-note">New worker accounts are created by the church administration. Contact your church administrator for registration.</p>
+<section id="authView" class="auth-wrap login-auth-wrap">
+  <div class="auth-card login-card">
+    <aside class="login-brand-panel" aria-label="Church portal information">
+      <div class="login-brand-orbit">
+        <div class="login-brand-emblem"><img src="assets/church-logo.jpg" alt="The Latter Day Church of Christ circular logo"></div>
+      </div>
+      <p class="login-brand-kicker">THE LATTER DAY CHURCH OF CHRIST</p>
+      <h1>Workers &amp; Ministry Portal</h1>
+      <p class="login-brand-copy">One trusted place to serve, communicate and support the work of the church.</p>
+      <div class="login-benefit-list" aria-label="Portal features">
+        <div><span class="login-benefit-icon">✓</span><span>Worker records and ministry assignments</span></div>
+        <div><span class="login-benefit-icon">▦</span><span>Church announcements and programmes</span></div>
+        <div><span class="login-benefit-icon">♜</span><span>Secure administration and accountability</span></div>
+      </div>
+      <div class="login-brand-footer"><span></span> FAITH · SERVICE · ACCOUNTABILITY <span></span></div>
+    </aside>
+
+    <section class="login-form-area" aria-label="Account sign in">
+      <div class="login-form-intro">
+        <span class="login-form-kicker">WELCOME BACK</span>
+        <h2>Sign in to continue</h2>
+        <p>Choose the correct portal for your church account.</p>
+      </div>
+      <div class="tabs auth-tabs" role="tablist" aria-label="Choose sign-in portal">
+        <button class="tab active" type="button" data-tab="login" role="tab" aria-selected="true">◉ &nbsp; Worker login</button>
+        <button class="tab" type="button" data-tab="admin" role="tab" aria-selected="false">♜ &nbsp; Admin Portal</button>
+      </div>
+      <form id="loginForm" class="form-panel login-form" autocomplete="on">
+        <div class="login-form-caption"><span class="portal-dot worker-dot"></span><span>WORKER ACCESS</span></div>
+        <label>Username, email or phone number<input name="loginId" autocomplete="username" required placeholder="Enter username, email or phone"></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></label>
+        <p class="password-recovery-inline"><a href="password-recovery.html">Forgot password?</a><span>Reset securely by email</span></p>
+        <button class="primary full login-submit" type="submit">Sign in to Worker Portal <span aria-hidden="true">→</span></button>
+        <p class="small-note">Church administrators and Admin Owner 1 must use the Admin Portal.</p>
+      </form>
+      <form id="adminLoginForm" class="form-panel login-form hidden" autocomplete="on">
+        <div class="owner-login-note"><b>Restricted administration access</b><span>For Admin Owner 1 and administrators appointed by the owner. Worker accounts cannot sign in here.</span></div>
+        <div class="login-form-caption"><span class="portal-dot admin-dot"></span><span>ADMINISTRATOR ACCESS</span></div>
+        <label>Administrator username or email<input name="loginId" autocomplete="username" required placeholder="Enter administrator username or email"></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Enter your administrator password"></label>
+        <p class="password-recovery-inline"><a href="password-recovery.html">Forgot password?</a><span>Reset securely by email</span></p>
+        <button class="primary full login-submit" type="submit">Sign in to Admin Portal <span aria-hidden="true">→</span></button>
+        <p class="small-note">Only accounts appointed or authorized by Admin Owner 1 can enter this portal.</p>
+      </form>
+      <div id="authMessage" class="message login-message" role="status" aria-live="polite"></div>
+      <p class="small-note public-registration-note">New worker accounts are created by church administration. Contact your church administrator for registration.</p>
+      <div class="login-security-note"><span aria-hidden="true">●</span> Your account access is protected by church administration.</div>
+    </section>
   </div>
 </section>
 
@@ -235,4 +265,5 @@
 <script src="Admin/admin-roles.js"></script>
 <script src="Js/app.js"></script>
 <script src="Js/worker-accountability.js"></script>
+<script src="Js/login-page-enhancements.js"></script>
 </body></html>
