@@ -105,3 +105,73 @@ img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img,.wp-brand img{
   .wp-topbar-user>span{display:none}
   body.wp-nav-open{overflow:hidden}
 }
+
+/* Responsive layout repair: keep the worker workspace fluid and contain wide data tables. */
+html, body { width: 100%; max-width: 100%; }
+#workerPortalRoot, .wp-shell { width: 100%; max-width: 100%; min-width: 0; }
+.wp-shell { grid-template-columns: 270px minmax(0, 1fr); }
+.wp-main { width: 100%; max-width: 100%; min-width: 0; }
+.wp-topbar { width: 100%; min-width: 0; }
+.wp-content { display: block; width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; }
+.wp-page-head, .wp-panel, .wp-metric-grid, .wp-shortcuts, .wp-dashboard-bottom { min-width: 0; }
+.wp-panel, .wp-panel-title, .wp-form, .wp-form-grid, .wp-member-table-wrap { max-width: 100%; }
+.wp-member-table-wrap {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #e7ebf2;
+  border-radius: 10px;
+}
+.wp-member-table { width: 100%; min-width: 850px; border-collapse: collapse; font-size: 12px; }
+.wp-member-table th, .wp-member-table td { padding: 10px 9px; border-bottom: 1px solid #edf0f5; text-align: left; vertical-align: middle; white-space: nowrap; }
+.wp-member-table th { background: #f7f8fb; color: #768197; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.wp-member-table td { color: #34415a; }
+.wp-member-table td small { display: block; color: #8490a4; font-size: 10px; margin-top: 3px; }
+.wp-member-actions { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wp-member-actions select { max-width: 150px; min-width: 115px; border: 1px solid #dce2ed; border-radius: 8px; padding: 8px; background: #fff; }
+.wp-member-search { display: block; width: min(100%, 460px); max-width: 100%; min-width: 0; margin: 0 0 12px; border: 1px solid #dce2ed; border-radius: 10px; padding: 11px 12px; }
+.wp-form-grid > * { min-width: 0; }
+.wp-form input, .wp-form select, .wp-form textarea { width: 100%; max-width: 100%; min-width: 0; }
+.wp-form textarea { resize: vertical; }
+.wp-form-wide { grid-column: 1 / -1; }
+.wp-panel-title { flex-wrap: wrap; }
+.wp-panel-title > div { min-width: 0; flex: 1 1 240px; }
+
+@media (max-width: 1100px) {
+  .wp-shell { grid-template-columns: 245px minmax(0, 1fr); }
+  .wp-content { padding: 22px clamp(14px, 2.2vw, 24px); }
+}
+@media (max-width: 900px) {
+  #workerPortalRoot, .wp-shell { display: block; width: 100%; max-width: 100%; min-width: 0; }
+  .wp-main { display: block; width: 100%; max-width: 100%; margin: 0; }
+  .wp-topbar { width: 100%; min-height: 64px; padding: 10px 14px; }
+  .wp-content { width: 100%; max-width: 100%; padding: 20px clamp(14px, 3vw, 24px); margin: 0; }
+  .wp-sidebar { width: min(320px, 88vw); }
+  .wp-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .wp-content { padding: 16px 12px; }
+  .wp-page-head { display: block; margin-bottom: 16px; }
+  .wp-page-head h1 { font-size: clamp(22px, 6vw, 28px); }
+  .wp-panel { padding: 15px 13px; border-radius: 14px; }
+  .wp-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wp-metric-grid article { padding: 12px; }
+  .wp-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wp-form-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wp-form-wide { grid-column: auto; }
+  .wp-panel-title { align-items: flex-start; }
+  .wp-member-actions { flex-wrap: wrap; }
+  .wp-topbar-title { min-width: 0; }
+  .wp-topbar-title strong { overflow-wrap: anywhere; }
+  .wp-welcome-banner { flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+  .wp-topbar { gap: 8px; padding-inline: 10px; }
+  .wp-topbar-title strong { font-size: 12px; }
+  .wp-logout { padding: 8px 9px; font-size: 11px; }
+  .wp-metric-grid { grid-template-columns: minmax(0, 1fr); }
+}

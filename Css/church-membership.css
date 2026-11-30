@@ -25,3 +25,27 @@ body.mca-no-scroll{overflow:hidden}
 }
 .mca-denied-page{width:min(1100px,calc(100% - 32px));margin:8vh auto 24px}
 .mca-denied-page .mca-denied{margin:0 auto 24px}
+
+/* Responsive width safeguards for Membership Analytics and its tables. */
+html, body { width: 100%; max-width: 100%; }
+.mca-shell, .mca-main, .mca-content { min-width: 0; }
+.mca-shell { width: 100%; max-width: 100%; }
+.mca-main { max-width: 100%; }
+.mca-content { width: 100%; max-width: 1600px; }
+.mca-table-scroll { display: block; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.mca-panel, .mca-metrics, .mca-insight-grid, .mca-chart-grid { min-width: 0; }
+@media (max-width: 900px) {
+  .mca-shell { display: block; width: 100%; }
+  .mca-main { display: block; width: 100%; max-width: 100%; margin: 0; }
+  .mca-topbar { width: 100%; min-width: 0; }
+  .mca-content { width: 100%; max-width: 100%; padding: 20px 16px; }
+}
+@media (max-width: 560px) {
+  .mca-content { padding: 16px 12px; }
+  .mca-heading { display: block; }
+  .mca-panel { min-width: 0; padding: 14px 12px; }
+  .mca-report-toolbar, .mca-period-control, .mca-filters { min-width: 0; max-width: 100%; }
+  .mca-filters input, .mca-filters select { min-width: 0; width: 100%; }
+  .mca-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mca-chart-grid, .mca-insight-grid { grid-template-columns: minmax(0, 1fr); }
+}

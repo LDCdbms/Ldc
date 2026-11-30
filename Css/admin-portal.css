@@ -127,3 +127,34 @@ img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out 
 .admin-shortcut-group h3{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--admin-line);color:#6e7890;font-size:10px;font-weight:900;letter-spacing:1.25px;text-transform:uppercase}
 .admin-shortcut-group .shortcut-grid{margin:0}
 @media(max-width:620px){.admin-shortcut-groups{gap:15px}.admin-shortcut-group h3{font-size:9px}}
+
+/* Responsive width safeguards for the complete Admin workspace. */
+html, body, #adminRoot { width: 100%; max-width: 100%; }
+.admin-layout, .admin-main, .admin-content { min-width: 0; }
+.admin-layout { width: 100%; grid-template-columns: 286px minmax(0, 1fr); }
+.admin-main { width: 100%; max-width: 100%; }
+.admin-content { width: 100%; max-width: 1600px; }
+.panel, .form-card, .panel-header, .toolbar, .form-grid, .table-scroll { min-width: 0; max-width: 100%; }
+.table-scroll { display: block; width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+table { max-width: 100%; }
+@media (max-width: 1100px) {
+  .admin-layout { grid-template-columns: 250px minmax(0, 1fr); }
+  .admin-content { padding: 24px 20px; }
+  .shortcut-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  #adminRoot, .admin-layout { display: block; width: 100%; max-width: 100%; }
+  .admin-main { display: flex; width: 100%; min-width: 0; }
+  .admin-topbar { width: 100%; min-width: 0; }
+  .admin-content { width: 100%; max-width: 100%; padding: 20px 16px; }
+}
+@media (max-width: 560px) {
+  .admin-content { padding: 16px 12px; }
+  .page-heading { display: block; }
+  .page-heading h1 { font-size: clamp(22px, 6vw, 27px); }
+  .panel, .form-card { padding: 14px 12px; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .field.wide { grid-column: auto; }
+}
