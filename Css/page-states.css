@@ -6,7 +6,7 @@ html.ldc-page-preload::before{content:"";position:fixed;z-index:2147483000;top:0
 #ldcStateOverlay[hidden],#ldcStateToast[hidden],#ldcRequestIndicator[hidden]{display:none!important}
 #ldcStateOverlay{position:fixed;inset:0;z-index:2147482998;display:grid;place-items:center;padding:20px;background:rgba(14,27,49,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .ldc-state-card{width:min(100%,460px);padding:clamp(22px,4vw,34px);border:1px solid rgba(220,228,239,.9);border-radius:23px;background:#fff;box-shadow:0 28px 90px rgba(8,20,40,.25);text-align:center;color:#1c2a40}
-.ldc-state-image{display:block;width:170px;height:120px;object-fit:contain;margin:0 auto 10px}
+.ldc-state-image{display:block;width:170px;height:120px;margin:0 auto 10px;overflow:visible}.ldc-state-svg{display:block;width:100%;height:100%;overflow:visible}.ldc-svg-spinner{transform-origin:180px 108px;animation:ldc-svg-spin 1.15s linear infinite}@keyframes ldc-svg-spin{to{transform:rotate(360deg)}}
 .ldc-state-eyebrow{margin:0 0 7px;color:#6852a3;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
 .ldc-state-title{margin:0;color:#172847;font-size:clamp(21px,4vw,27px);font-weight:850;line-height:1.2;letter-spacing:-.025em}
 .ldc-state-message{margin:10px auto 0;max-width:350px;color:#647187;font-size:14px;line-height:1.6}
@@ -16,15 +16,15 @@ html.ldc-page-preload::before{content:"";position:fixed;z-index:2147483000;top:0
 .ldc-state-btn:hover{transform:translateY(-1px)}
 .ldc-state-btn:focus-visible{outline:3px solid rgba(44,158,145,.38);outline-offset:2px}
 #ldcStateToast{position:fixed;z-index:2147482999;right:18px;bottom:18px;width:min(430px,calc(100vw - 26px));display:flex;align-items:center;gap:13px;padding:13px 15px;border:1px solid #e0e6ef;border-radius:16px;background:#fff;box-shadow:0 14px 42px rgba(15,31,55,.18);color:#23324a;animation:ldc-toast-in .22s ease-out}
-#ldcStateToast .ldc-toast-image{width:60px;height:52px;flex:0 0 60px;object-fit:contain}
+#ldcStateToast .ldc-toast-image{width:60px;height:52px;flex:0 0 60px;overflow:hidden}#ldcStateToast .ldc-toast-image .ldc-state-svg{width:100%;height:100%}
 #ldcStateToast .ldc-toast-copy{min-width:0;flex:1}
 #ldcStateToast .ldc-toast-title{margin:0;color:#1b2b45;font-size:13px;font-weight:850;line-height:1.3}
 #ldcStateToast .ldc-toast-message{margin:3px 0 0;color:#66748a;font-size:11px;line-height:1.45}
 #ldcStateToast .ldc-toast-close{align-self:flex-start;padding:2px 5px;border:0;background:transparent;color:#758197;font-size:20px;line-height:1;cursor:pointer}
 @keyframes ldc-toast-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 #ldcRequestIndicator{position:fixed;z-index:2147482997;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid #e1e7ef;border-radius:999px;background:rgba(255,255,255,.97);box-shadow:0 6px 24px rgba(15,31,55,.14);color:#43516a;font-size:11px;font-weight:750;white-space:nowrap}
-#ldcRequestIndicator img{width:28px;height:22px;object-fit:contain}
-.ldc-empty-state-image{display:block;width:min(132px,42vw);height:92px;object-fit:contain;margin:8px auto 2px}
+#ldcRequestIndicator .ldc-indicator-illustration{width:28px;height:22px;flex:0 0 28px;overflow:hidden}#ldcRequestIndicator .ldc-indicator-illustration .ldc-state-svg{width:100%;height:100%}
+.ldc-empty-state-image{display:block;width:min(132px,42vw);height:92px;overflow:hidden;margin:8px auto 2px}.ldc-empty-state-image .ldc-state-svg{width:100%;height:100%}
 .ldc-empty-state-enhanced{text-align:center!important;color:#68758a}
 .ldc-login-logo-motion{animation:ldc-logo-sway 1.5s ease-in-out infinite alternate;transform-origin:center center;will-change:transform}
 @keyframes ldc-logo-sway{0%{transform:translateX(-9px)}100%{transform:translateX(9px)}}
