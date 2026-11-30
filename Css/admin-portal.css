@@ -62,3 +62,34 @@ img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out 
 @media print{.ldc-event-dashboard-wide{color:#111;background:#fff;box-shadow:none;border:1px solid #ddd}.ldc-event-head h2,.ldc-event-head p,.ldc-event-reminder small,.ldc-event-upcoming small{color:#222}.ldc-event-reminder,.ldc-event-upcoming>article{background:#fff;border:1px solid #ddd;color:#111}.ldc-event-reminder span,.ldc-event-upcoming time{color:#333}.ldc-event-link,.ldc-event-downloads{display:none}}
 
 .admin-welcome-greeting{border-left:5px solid #7c6ce7;background:linear-gradient(100deg,#f4f1ff,#eef7ff);padding:18px 22px;border-radius:14px;margin:14px 0 18px}.admin-welcome-greeting b{display:block;font-size:1.08rem;color:#263b63;margin-bottom:4px}.admin-welcome-greeting span{color:#5c6880}
+
+
+/* Administrator roles page: accessible grouped permissions, mobile-first layout. */
+.admin-role-shortcuts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-8px 0 18px}
+.admin-role-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.admin-role-summary article{min-width:0;padding:15px 17px;border:1px solid var(--admin-line);border-radius:14px;background:linear-gradient(145deg,#fff,#f8f7ff);display:grid;gap:5px}
+.admin-role-summary span{font-size:11px;color:var(--admin-muted);font-weight:700}
+.admin-role-summary strong{font-size:25px;line-height:1.1;color:var(--admin-primary)}
+.admin-section-intro{font-size:12px;color:var(--admin-muted);line-height:1.55;margin:0 0 14px}
+.admin-role-catalog-card{background:#fff;box-shadow:0 4px 15px rgba(27,39,72,.035)}
+.admin-role-details{border-top:1px solid var(--admin-line);margin-top:12px;padding-top:10px}
+.admin-role-details summary{cursor:pointer;color:var(--admin-primary);font-size:12px;font-weight:800;min-height:34px;display:flex;align-items:center}
+.admin-role-create-form{display:grid;gap:16px}
+.admin-permission-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.admin-permission-heading>div:first-child{display:grid;gap:4px}
+.admin-permission-heading b{font-size:14px;color:#263653}
+.admin-permission-heading small{font-size:11px;color:var(--admin-muted);font-weight:500}
+.admin-permission-tools{display:flex;gap:7px;flex-wrap:wrap}
+.admin-permission-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.admin-permission-group{margin:0;padding:12px;border:1px solid #e1e5ef;border-radius:13px;min-width:0;box-sizing:border-box;background:linear-gradient(180deg,#fff,#fbfcff)}
+.admin-permission-group legend{padding:0 7px;font-size:11px;font-weight:850;line-height:1.4;color:#51458f;max-width:100%;white-space:normal}
+.admin-permission-options{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+.admin-permission-option{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:flex-start!important;gap:10px!important;width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #edf0f5;border-radius:9px;background:#fff;cursor:pointer;color:#4b5670!important;font-size:12px!important;line-height:1.4!important;font-weight:650!important}
+.admin-permission-option:hover{background:#f7f5ff;border-color:#ded8f7}
+.admin-permission-option input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;position:static!important;flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px!important;margin:1px 0 0!important;padding:0!important;accent-color:#51418f;transform:none!important}
+.admin-permission-option span{display:block;flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal!important;text-align:left!important;font-size:12px!important;line-height:1.45!important;color:inherit}
+.admin-role-create-form .form-actions{margin-top:0;padding-top:4px}
+.admin-role-create-form .form-feedback{min-height:20px}
+#footerSettingsPreview{min-width:0;width:100%;overflow:hidden}
+@media(max-width:760px){.admin-permission-groups{grid-template-columns:minmax(0,1fr)}.admin-role-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.admin-role-summary article{padding:11px}.admin-role-summary span{font-size:10px}.admin-role-summary strong{font-size:20px}.admin-role-shortcuts{display:grid;grid-template-columns:1fr}.admin-role-shortcuts .btn{width:100%;min-height:42px}.admin-permission-group{padding:11px}.admin-permission-option{padding:10px}.admin-permission-heading{align-items:flex-start}.admin-permission-tools{width:100%}.admin-permission-tools .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){.admin-role-catalog-card,.admin-permission-option{transition:none!important}}
