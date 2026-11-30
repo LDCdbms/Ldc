@@ -22,7 +22,7 @@
   if(!window.LDC_LIVE_AUTH||!(await window.LDC_LIVE_AUTH.verifySession(session))){try{localStorage.removeItem(SESSION);}catch(_){}location.replace('../index.html');return;}
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
   if(!worker||blocked.includes(String(worker.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('../index.html');return;}
-  db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];
+  db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];db.eventsCalendar=Array.isArray(db.eventsCalendar)?db.eventsCalendar:[];
   db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];db.churchAttendanceSubmissions=db.churchAttendanceSubmissions||[];db.ownerNotifications=db.ownerNotifications||[];db.footerSettings=db.footerSettings||{};
   // Normalize legacy and current account fields. Older worker accounts may store
   // their branch on the worker record before an explicit assignment-history row exists.
@@ -60,6 +60,7 @@
     ['my-profile','◉','My profile','my-profile.html'],
     ['worker-roles','▤','Worker roles & duties','worker-roles.html'],
     ['announcements','▣','Announcements','announcements.html'],
+    ['events-program-calendar','🗓','Events & programs','events-program-calendar.html'],
     ['my-job-description','♧','My job description','my-job-description.html'],
     ['update-church-attendance','✓','Update Church attendance','update-church-attendance.html'],
     ['id-card','▣','My worker ID card','id-card.html'],
@@ -68,6 +69,14 @@
     ['admin-request-submission','✉','Workers / Admin Request Submission','admin-request-submission.html']
   ];
   function save(){try{localStorage.setItem(STORE,JSON.stringify(db));return true;}catch(e){alert('This browser could not save your changes. Please contact church administration.');return false;}}
+  const LDC_EVENT_BUCKET='ldc-event-images';
+  function workerCloudEvent(row){const path=row.image_path||null,url=path&&window.LDC_SUPABASE_CLIENT?window.LDC_SUPABASE_CLIENT.storage.from(LDC_EVENT_BUCKET).getPublicUrl(path).data?.publicUrl||'':'';return {id:row.id,title:row.title,eventType:row.event_type||'Other',description:row.description||'',startDate:String(row.start_date||'').slice(0,10),endDate:String(row.end_date||row.start_date||'').slice(0,10),startTime:row.start_time?String(row.start_time).slice(0,5):'',endTime:row.end_time?String(row.end_time).slice(0,5):'',venue:row.venue||'',calendarYear:Number(row.calendar_year||String(row.start_date||'').slice(0,4)),status:row.status||'published',imagePath:path,imageUrl:url};}
+  async function loadWorkerCalendar(){const client=window.LDC_SUPABASE_CLIENT;if(!client)return;try{const {data,error}=await client.from('church_events_calendar').select('*').eq('status','published').order('start_date',{ascending:true}).limit(1000);if(error)throw error;db.eventsCalendar=(data||[]).map(workerCloudEvent);save();}catch(error){console.warn('LDC published events could not be refreshed from Supabase:',error);}}
+  function workerEventImage(ev){const src=ev.imageUrl||ev.imageData||'';return src?`<img src="${esc(src)}" alt="${esc(ev.title||'Church event')}" loading="lazy">`:`<div class="ldc-worker-event-no-image">🗓</div>`;}
+  function workerEventTime(ev){const date=fmtDate(ev.startDate),end=ev.endDate&&ev.endDate!==ev.startDate?` – ${fmtDate(ev.endDate)}`:'';const time=ev.startTime?` · ${esc(ev.startTime)}`:'';const endTime=ev.endTime?` – ${esc(ev.endTime)}`:'';return `${date}${end}${time}${endTime}`;}
+  function workerEventCards(events,emptyText='No published church programs are scheduled at the moment.'){return events.length?`<div class="ldc-worker-events-grid">${events.map(ev=>`<article class="ldc-worker-event-card">${workerEventImage(ev)}<div class="ldc-worker-event-body"><span class="ldc-worker-event-type">${esc(ev.eventType||'Church program')}</span><h2>${esc(ev.title)}</h2><p class="ldc-worker-event-date">${workerEventTime(ev)}</p><p class="ldc-worker-event-venue">📍 ${esc(ev.venue||'Venue to be announced')}</p><p>${esc(ev.description||'')}</p></div></article>`).join('')}</div>`:`<div class="wp-panel"><p class="wp-muted">${esc(emptyText)}</p></div>`;}
+  function renderEventsCalendar(){const all=(db.eventsCalendar||[]).filter(e=>e.status==='published').slice().sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))||String(a.startTime||'').localeCompare(String(b.startTime||'')));const years=[...new Set(all.map(e=>Number(e.calendarYear||String(e.startDate||'').slice(0,4))).filter(Number.isFinite))].sort((a,b)=>b-a);const defaultYear=new Date().getFullYear();const selected=years.includes(defaultYear)?defaultYear:(years[0]||defaultYear);const list=all.filter(e=>Number(e.calendarYear||String(e.startDate||'').slice(0,4))===selected);shell(`${pageHead('CHURCH-WIDE PROGRAMMES','The Latter Day Church of Christ Events and Program Calendar','View published church programmes, dates, times, venues and event pictures.')}<section class="wp-panel ldc-worker-calendar-filter"><label>Calendar year<select id="ldcWorkerEventYear">${years.map(y=>`<option value="${y}" ${y===selected?'selected':''}>${y}</option>`).join('')||`<option value="${selected}">${selected}</option>`}</select></label><span>${list.length} published event(s)</span></section><div id="ldcWorkerEventCards">${workerEventCards(list)}</div>`);$('#ldcWorkerEventYear')?.addEventListener('change',e=>{const y=Number(e.target.value),rows=all.filter(ev=>Number(ev.calendarYear||String(ev.startDate||'').slice(0,4))===y);$('#ldcWorkerEventCards').innerHTML=workerEventCards(rows);const count=$('.ldc-worker-calendar-filter span');if(count)count.textContent=`${rows.length} published event(s)`;});}
+
   function audit(action,details){db.audit.unshift({at:new Date().toISOString(),actor:worker.username,action,details});db.audit=db.audit.slice(0,1000);save();}
   function notifyOwner(type,title,message,relatedType,relatedId,branchId){const owner=db.users.find(u=>u.isOwner&&u.status!=='suspended');if(!owner)return null;const existing=db.ownerNotifications.find(n=>n.recipientId===owner.id&&n.relatedType===relatedType&&n.relatedId===relatedId);const row={...(existing||{id:`owner-notice-${globalThis.crypto?.randomUUID?.()||Date.now()}`}),recipientId:owner.id,type,title,message,relatedType,relatedId,branchId,createdBy:worker.id,createdByName:worker.fullName||worker.username,createdAt:new Date().toISOString(),isRead:false,readAt:null};if(existing)Object.assign(existing,row);else db.ownerNotifications.unshift(row);return row;}
   function role(){return (db.roles||[]).find(r=>r.name===workerRoleName)||null;}
@@ -93,7 +102,7 @@
     const visibleNav=nav.filter(([id])=>!['membership-registration','branch-membership-overview'].includes(id)||isPastor);
     const navGroups=[
       {title:'MY ACCOUNT',ids:['overview','my-profile','id-card','my-job-description','worker-roles']},
-      {title:'CHURCH UPDATES',ids:['announcements']},
+      {title:'CHURCH UPDATES',ids:['announcements','events-program-calendar']},
       {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']},
       {title:'STAFF REQUESTS',ids:['admin-request-submission']}
     ];
@@ -175,6 +184,7 @@
         <a href="my-profile.html"><span>◉</span><b>My profile</b><small>View your information and request updates</small></a>
         <a href="worker-roles.html"><span>▤</span><b>Worker roles & duties</b><small>Explore the role catalogue</small></a>
         <a href="announcements.html"><span>▣</span><b>Announcements</b><small>Read official church notices</small></a>
+        <a href="events-program-calendar.html"><span>🗓</span><b>Events & programs</b><small>View the published church calendar</small></a>
         <a href="my-job-description.html"><span>♧</span><b>My job description</b><small>Read your assigned duties</small></a>
         <a href="update-church-attendance.html" class="${!isPastor||!workerIsActive?'disabled':''}"><span>✓</span><b>Update Church attendance</b><small>${isPastor&&workerIsActive?'Submit service attendance for your branch':'Available to active Pastors and Assistant Pastors'}</small></a>
         <a href="id-card.html"><span>▣</span><b>My worker ID card</b><small>View and print your generated card</small></a>
@@ -336,6 +346,7 @@
     case 'my-profile':renderProfile();break;
     case 'worker-roles':renderRoles();break;
     case 'announcements':renderAnnouncements();break;
+    case 'events-program-calendar':await loadWorkerCalendar();renderEventsCalendar();break;
     case 'my-job-description':renderMyJob();break;
     case 'id-card':renderIdCard();break;
     case 'update-church-attendance':renderAttendanceShell();break;
