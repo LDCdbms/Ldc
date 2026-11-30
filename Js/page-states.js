@@ -2,8 +2,22 @@
 (function(){
   'use strict';
   if(window.LDC_PAGE_STATES) return;
-  const VERSION='20261130-states-1';
-  const IMG={loading:'loading.svg',offline:'offline.svg',empty:'empty.svg','no-results':'no-results.svg',error:'error.svg',success:'success.svg',forbidden:'forbidden.svg',maintenance:'maintenance.svg',upload:'upload.svg','not-found':'not-found.svg',session:'forbidden.svg',slow:'loading.svg'};
+  const VERSION='20261130-states-2';
+  // All illustrations are inline SVG. They do not make image requests and remain visible offline.
+  const SCENES={
+    offline:'<path d="M83 132h160a28 28 0 0 0 0-56 52 52 0 0 0-99-10 37 37 0 0 0-61 28 19 19 0 0 0 0 38Z" fill="#fff" stroke="#53658a" stroke-width="7"/><path d="M111 70l126 93" stroke="#e16d79" stroke-width="12" stroke-linecap="round"/><path d="M134 155l-13 18m80-4-9 15" stroke="#e16d79" stroke-width="7" stroke-linecap="round"/><circle cx="266" cy="58" r="8" fill="#e6b85c"/><circle cx="91" cy="48" r="6" fill="#39a99b"/>',
+    loading:'<circle cx="180" cy="108" r="57" fill="none" stroke="#dce3f1" stroke-width="15"/><circle class="ldc-svg-spinner" cx="180" cy="108" r="57" fill="none" stroke="#57428a" stroke-width="15" stroke-linecap="round" stroke-dasharray="92 270"/><circle cx="180" cy="108" r="23" fill="#dff3ef"/>',
+    empty:'<path d="M83 85h75l18 18h101v69a14 14 0 0 1-14 14H97a14 14 0 0 1-14-14Z" fill="#fff" stroke="#7b83aa" stroke-width="7" stroke-linejoin="round"/><path d="M94 112h174l-18 61H94Z" fill="#e2e7f5"/><path d="M143 144h73" stroke="#9aa6c0" stroke-width="8" stroke-linecap="round"/>',
+    'no-results':'<circle cx="158" cy="98" r="48" fill="#fff" stroke="#64739a" stroke-width="9"/><path d="M194 134l42 42" stroke="#64739a" stroke-width="14" stroke-linecap="round"/><path d="M139 95h38m-19-19v38" stroke="#e1a94e" stroke-width="8" stroke-linecap="round"/>',
+    error:'<path d="M180 43 276 190H84Z" fill="#fff" stroke="#dc7880" stroke-width="9" stroke-linejoin="round"/><path d="M180 91v48" stroke="#bd5662" stroke-width="13" stroke-linecap="round"/><circle cx="180" cy="164" r="7" fill="#bd5662"/>',
+    success:'<circle cx="180" cy="108" r="70" fill="#e2f4ee" stroke="#4ca58e" stroke-width="8"/><path d="M139 109l27 28 57-62" fill="none" stroke="#287f6d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>',
+    forbidden:'<rect x="103" y="95" width="154" height="100" rx="18" fill="#fff" stroke="#7180a2" stroke-width="8"/><path d="M136 97V78a43 43 0 0 1 86 0v19" fill="none" stroke="#7180a2" stroke-width="10"/><circle cx="180" cy="141" r="10" fill="#57428a"/><path d="M180 151v19" stroke="#57428a" stroke-width="8" stroke-linecap="round"/>',
+    maintenance:'<path d="M180 48 198 68l27-2 8 27 24 14-10 25 10 25-24 14-8 27-27-2-18 20-18-20-27 2-8-27-24-14 10-25-10-25 24-14 8-27 27 2Z" fill="#fff" stroke="#7180a2" stroke-width="7"/><circle cx="180" cy="132" r="33" fill="#e5e8f5"/><path d="M180 111v24m0 15v2" stroke="#57428a" stroke-width="9" stroke-linecap="round"/>',
+    upload:'<path d="M97 158a34 34 0 0 1 3-68 54 54 0 0 1 103-13 38 38 0 0 1 57 34 25 25 0 0 1-3 50Z" fill="#fff" stroke="#7180a2" stroke-width="7"/><path d="M180 169V104m-27 27 27-27 27 27" fill="none" stroke="#399987" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>',
+    'not-found':'<path d="M119 50h83l40 40v106a13 13 0 0 1-13 13H119a13 13 0 0 1-13-13V63a13 13 0 0 1 13-13Z" fill="#fff" stroke="#7180a2" stroke-width="8"/><path d="M202 51v39h39" fill="none" stroke="#7180a2" stroke-width="8"/><circle cx="176" cy="143" r="27" fill="#e6e9f5"/><path d="M176 128v20m0 11v2" stroke="#57428a" stroke-width="7" stroke-linecap="round"/>'
+  };
+  function illustrationMarkup(type){const key=type==='slow'||type==='session'? (type==='slow'?'loading':'forbidden'):type;return '<svg class="ldc-state-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" focusable="false" aria-hidden="true"><circle cx="180" cy="110" r="91" fill="#f0eff8"/><circle cx="180" cy="110" r="74" fill="#e8f3f1" opacity=".7"/>'+(SCENES[key]||SCENES.error)+'</svg>'; }
+  function renderIllustration(node,type,label){if(!node)return;node.innerHTML=illustrationMarkup(type);node.setAttribute('role','img');node.setAttribute('aria-label',label||'Website status illustration');}
   const COPY={
     offline:['You are offline','Your internet connection is unavailable. Reconnect to continue using the live church portal.','Connection status'],
     loading:['Loading content','Please wait while the requested information is being loaded.','Please wait'],
@@ -19,18 +33,15 @@
     upload:['Uploading your file','Keep this page open while your file is being sent.','Upload']
   };
   let overlay=null,toast=null,indicator=null,activeRequests=0,slowTimer=null,toastTimer=null,toastKind='',submitTimer=null,submissionActive=false,lastNotices={},loginObserver=null;
-  const stateScript=document.currentScript;
-  const assetBase=new URL('../assets/states/', stateScript&&stateScript.src?stateScript.src:new URL('Js/page-states.js',location.href)).href;
-  function asset(type){return assetBase+(IMG[type]||IMG.error)+'?v='+VERSION;}
   function ensureUI(){
     if(!document.body)return false;
     if(!overlay){
       overlay=document.createElement('div');overlay.id='ldcStateOverlay';overlay.hidden=true;overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-live','assertive');
-      overlay.innerHTML='<section class="ldc-state-card"><img class="ldc-state-image" alt=""><p class="ldc-state-eyebrow"></p><h2 class="ldc-state-title"></h2><p class="ldc-state-message"></p><div class="ldc-state-actions"><button class="ldc-state-btn primary" type="button" data-ldc-state-action="retry">Try again</button><button class="ldc-state-btn" type="button" data-ldc-state-action="close">Dismiss</button></div></section>';
+      overlay.innerHTML='<section class="ldc-state-card"><div class="ldc-state-image"></div><p class="ldc-state-eyebrow"></p><h2 class="ldc-state-title"></h2><p class="ldc-state-message"></p><div class="ldc-state-actions"><button class="ldc-state-btn primary" type="button" data-ldc-state-action="retry">Try again</button><button class="ldc-state-btn" type="button" data-ldc-state-action="close">Dismiss</button></div></section>';
       document.body.appendChild(overlay);
     }
-    if(!toast){toast=document.createElement('div');toast.id='ldcStateToast';toast.hidden=true;toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.innerHTML='<img class="ldc-toast-image" alt=""><div class="ldc-toast-copy"><p class="ldc-toast-title"></p><p class="ldc-toast-message"></p></div><button class="ldc-toast-close" type="button" aria-label="Dismiss notification">×</button>';document.body.appendChild(toast);toast.querySelector('.ldc-toast-close').addEventListener('click',hideToast);}
-    if(!indicator){indicator=document.createElement('div');indicator.id='ldcRequestIndicator';indicator.hidden=true;indicator.innerHTML='<img alt="" src="'+asset('loading')+'"><span>Loading live information…</span>';document.body.appendChild(indicator);}
+    if(!toast){toast=document.createElement('div');toast.id='ldcStateToast';toast.hidden=true;toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.innerHTML='<div class="ldc-toast-image"></div><div class="ldc-toast-copy"><p class="ldc-toast-title"></p><p class="ldc-toast-message"></p></div><button class="ldc-toast-close" type="button" aria-label="Dismiss notification">×</button>';document.body.appendChild(toast);toast.querySelector('.ldc-toast-close').addEventListener('click',hideToast);}
+    if(!indicator){indicator=document.createElement('div');indicator.id='ldcRequestIndicator';indicator.hidden=true;indicator.innerHTML='<div class="ldc-indicator-illustration"></div><span>Loading live information…</span>';renderIllustration(indicator.querySelector('.ldc-indicator-illustration'),'loading','Loading');document.body.appendChild(indicator);}
     return true;
   }
   function ensureReady(fn){if(ensureUI())fn();else document.addEventListener('DOMContentLoaded',()=>{if(ensureUI())fn();},{once:true});}
@@ -39,7 +50,7 @@
   function notify(type,title,message,options={}){
     const cfg=COPY[type]||COPY.error;
     ensureReady(()=>{
-      toast.querySelector('img').src=asset(type);toast.querySelector('img').alt=cfg[2];
+      renderIllustration(toast.querySelector('.ldc-toast-image'),type,cfg[2]);
       toast.querySelector('.ldc-toast-title').textContent=title||cfg[0];toast.querySelector('.ldc-toast-message').textContent=message||cfg[1];toast.hidden=false;toastKind=type;
       clearToastTimer();if(options.duration!==0)toastTimer=setTimeout(hideToast,options.duration||6200);
     });
@@ -48,7 +59,7 @@
     const cfg=COPY[type]||COPY.error;
     if(options.blocking===false){notify(type,title,message,options);return;}
     ensureReady(()=>{
-      overlay.querySelector('.ldc-state-image').src=asset(type);overlay.querySelector('.ldc-state-image').alt=cfg[2];
+      renderIllustration(overlay.querySelector('.ldc-state-image'),type,cfg[2]);
       overlay.querySelector('.ldc-state-eyebrow').textContent=options.eyebrow||cfg[2];overlay.querySelector('.ldc-state-title').textContent=title||cfg[0];overlay.querySelector('.ldc-state-message').textContent=message||cfg[1];
       const retry=overlay.querySelector('[data-ldc-state-action="retry"]');retry.hidden=options.retry===false;retry.textContent=options.retryLabel||'Try again';
       const close=overlay.querySelector('[data-ldc-state-action="close"]');close.hidden=options.dismiss===false;
@@ -111,7 +122,7 @@
       if(text.length>0&&text.length<180&&re.test(text))addEmptyImage(el,/result|match/i.test(text)?'no-results':'empty');
     });
   }
-  function addEmptyImage(el,type){if(!el||el.querySelector(':scope > .ldc-empty-state-image'))return;const img=document.createElement('img');img.className='ldc-empty-state-image';img.src=asset(type);img.alt=type==='no-results'?'No search results':'No content available';el.classList.add('ldc-empty-state-enhanced');el.insertBefore(img,el.firstChild);}
+  function addEmptyImage(el,type){if(!el||el.querySelector(':scope > .ldc-empty-state-image'))return;const illustration=document.createElement('div');illustration.className='ldc-empty-state-image';renderIllustration(illustration,type,type==='no-results'?'No search results':'No content available');el.classList.add('ldc-empty-state-enhanced');el.insertBefore(illustration,el.firstChild);}
   function observeContent(){enhanceEmptyStates();const target=document.body;if(!target||!window.MutationObserver)return;let pending=false;const mo=new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;enhanceEmptyStates();updateLoginLogoMotion();});});mo.observe(target,{subtree:true,childList:true,characterData:true});}
 
   // Move the worker/admin login logo gently from side to side only while a login view is visible.
