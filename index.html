@@ -11,7 +11,7 @@
 <div class="app-shell">
 <header class="topbar">
   <div class="brand"><img src="assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><strong>The Latter Day Church of Christ</strong><small>Workers & Ministry Database</small></div></div>
-  <div class="top-actions"><span class="demo-pill">LOCAL DEMO</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
+  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span class="demo-pill">LOCAL DEMO</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
 </header>
 <main>
 <section id="authView" class="auth-wrap login-auth-wrap">
@@ -74,25 +74,35 @@
     <div class="stat"><span>Pending approval</span><strong id="pendingCount">0</strong></div>
   </div>
   <div class="portal-layout">
-    <nav class="side-nav" aria-label="Dashboard navigation">
-      <button class="nav-item active" data-page="overview">▦ <span>Overview</span></button>
-      <button class="nav-item hidden" data-page="registerWorker" data-permission="create_workers" data-admin-only="true">＋ <span>Register worker</span></button>
-      <button class="nav-item" data-page="myProfile">◉ <span>My profile</span></button>
-      <button class="nav-item" data-page="workers" data-permission="view_workers" data-admin-only="true">♙ <span>Workers</span></button>
-      <button class="nav-item" data-page="profileRequests" data-permission="approve_profile_changes" data-admin-only="true">✎ <span>Profile approvals</span></button>
-      <button class="nav-item" data-page="administrators" data-owner="true" data-admin-only="true">♜ <span>Administrator team</span></button>
-      <button class="nav-item" data-page="adminRoles" data-owner="true" data-admin-only="true">⚙ <span>Administrator roles</span></button>
-      <button class="nav-item" data-page="workerRoles">▤ <span>Worker roles & duties</span></button>
-      <button class="nav-item" data-page="departments" data-permission="view_departments" data-admin-only="true">▥ <span>Departments</span></button>
-      <button class="nav-item" data-page="branches" data-permission="view_branches" data-admin-only="true">⌖ <span>Church branches</span></button>
-      <button class="nav-item" data-page="announcements">▣ <span>Announcements</span></button>
-      <button class="nav-item" data-page="deletedWorkers" data-owner="true" data-admin-only="true">▤ <span>Deleted workers</span></button>
-      <button class="nav-item" data-page="salaries" data-permission="view_salary" data-admin-only="true">₦ <span>Salary management</span></button>
-      <button class="nav-item" data-page="attendance" data-permission="manage_attendance" data-admin-only="true">✓ <span>Attendance</span></button>
-      <button class="nav-item" data-page="reports" data-permission="view_reports" data-admin-only="true">▧ <span>Reports</span></button>
-      <button class="nav-item" data-page="audit" data-permission="view_audit" data-admin-only="true">◷ <span>Audit log</span></button>
-      <button class="nav-item" data-page="myRole">♧ <span>My job description</span></button>
-      <button class="nav-item hidden" id="pastorChurchAttendanceNav" type="button">▣ <span>Submit church attendance</span></button>
+    <nav class="side-nav" id="dashboardSideNav" aria-label="Dashboard navigation">
+      <div class="side-nav-head"><span>MENU</span><button id="dashboardNavClose" class="side-nav-close" type="button" aria-label="Close navigation">×</button></div>
+      <div class="nav-group" data-nav-group>
+        <div class="nav-group-title">MY WORKSPACE</div>
+        <button class="nav-item active" data-page="overview">▦ <span>Overview</span></button>
+        <button class="nav-item" data-page="myProfile">◉ <span>My profile</span></button>
+        <button class="nav-item" data-page="myRole">♧ <span>My job description</span></button>
+        <button class="nav-item" data-page="workerRoles">▤ <span>Worker roles & duties</span></button>
+      </div>
+      <div class="nav-group" data-nav-group>
+        <div class="nav-group-title">WORKERS & ADMINISTRATION</div>
+        <button class="nav-item hidden" data-page="registerWorker" data-permission="create_workers" data-admin-only="true">＋ <span>Register worker</span></button>
+        <button class="nav-item" data-page="workers" data-permission="view_workers" data-admin-only="true">♙ <span>Workers</span></button>
+        <button class="nav-item" data-page="profileRequests" data-permission="approve_profile_changes" data-admin-only="true">✎ <span>Profile approvals</span></button>
+        <button class="nav-item" data-page="administrators" data-owner="true" data-admin-only="true">♜ <span>Administrator team</span></button>
+        <button class="nav-item" data-page="adminRoles" data-owner="true" data-admin-only="true">⚙ <span>Administrator roles</span></button>
+        <button class="nav-item" data-page="departments" data-permission="view_departments" data-admin-only="true">▥ <span>Departments</span></button>
+        <button class="nav-item" data-page="deletedWorkers" data-owner="true" data-admin-only="true">▤ <span>Deleted workers</span></button>
+      </div>
+      <div class="nav-group" data-nav-group>
+        <div class="nav-group-title">CHURCH OPERATIONS</div>
+        <button class="nav-item" data-page="branches" data-permission="view_branches" data-admin-only="true">⌖ <span>Church branches</span></button>
+        <button class="nav-item" data-page="announcements">▣ <span>Announcements</span></button>
+        <button class="nav-item" data-page="salaries" data-permission="view_salary" data-admin-only="true">₦ <span>Salary management</span></button>
+        <button class="nav-item" data-page="attendance" data-permission="manage_attendance" data-admin-only="true">✓ <span>Attendance</span></button>
+        <button class="nav-item" data-page="reports" data-permission="view_reports" data-admin-only="true">▧ <span>Reports</span></button>
+        <button class="nav-item" data-page="audit" data-permission="view_audit" data-admin-only="true">◷ <span>Audit log</span></button>
+        <button class="nav-item hidden" id="pastorChurchAttendanceNav" type="button">▣ <span>Submit church attendance</span></button>
+      </div>
     </nav>
     <div class="page-area">
       <section class="page active" id="page-overview">
@@ -253,6 +263,7 @@
       </section>
     </div>
   </div>
+  <button id="dashboardNavBackdrop" class="dashboard-nav-backdrop" type="button" aria-label="Close navigation"></button>
   <div class="notice"><b>Prototype security:</b> This ZIP is a browser-local demo. Do not enter real salary or private worker information until Supabase authentication, database policies, and secure server-side permission checks are configured.</div>
 </section>
 </main>
