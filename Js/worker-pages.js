@@ -22,8 +22,9 @@
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
   if(!worker||blocked.includes(String(worker.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('../index.html');return;}
   db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];
-  db.eventsCalendar=db.eventsCalendar||[];db.eventCalendarNotifications=db.eventCalendarNotifications||[];db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];db.churchAttendanceSubmissions=db.churchAttendanceSubmissions||[];db.ownerNotifications=db.ownerNotifications||[];
-  const isPastor=/pastor/i.test(String(worker.role||''));
+  db.eventsCalendar=db.eventsCalendar||[];db.eventCalendarNotifications=db.eventCalendarNotifications||[];db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];db.churchAttendanceSubmissions=db.churchAttendanceSubmissions||[];db.ownerNotifications=db.ownerNotifications||[];db.ownerMessages=db.ownerMessages||[];
+  const normalizedWorkerRole=String(worker.role||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const isPastor=['pastor','assistant pastor','assistance pastor'].includes(normalizedWorkerRole);
   const activeWorkerAssignment=(db.workerAssignments||[]).filter(a=>a.workerId===worker.id&&(a.status==='active'||a.assignmentStatus==='active'||a.assignment_status==='active')).sort((a,b)=>String(b.startDate||b.start_date||'').localeCompare(String(a.startDate||a.start_date||'')))[0]||null;
   const workerBranchId=activeWorkerAssignment?.branchId||activeWorkerAssignment?.branch_id||worker.branchId||null;
   const branch=(db.branches||[]).find(b=>b.id===workerBranchId)||null;
@@ -39,6 +40,7 @@
     ['id-card','▣','My worker ID card','id-card.html'],
     ['membership-registration','♙','Membership Registration','membership-registration.html'],
     ['branch-membership-overview','▦','Branch Membership Overview','branch-membership-overview.html'],
+    ['message-admin-owner','✉','Message Admin Owner','message-admin-owner.html'],
     ['events-program-calendar','🗓','Events & Program Calendar','events-program-calendar.html']
   ];
   function eventRows(){return (db.eventsCalendar||[]).filter(e=>e.status==='published').sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate)));}
@@ -67,7 +69,7 @@
         <a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a>
         <div class="wp-sidebar-caption">MY WORKSPACE</div>
         <nav class="wp-nav" aria-label="Worker dashboard navigation">
-          ${nav.filter(([id])=>!['membership-registration','branch-membership-overview'].includes(id)||isPastor).map(([id,icon,label,url])=>{
+          ${nav.filter(([id])=>!['membership-registration','branch-membership-overview','message-admin-owner'].includes(id)||isPastor).map(([id,icon,label,url])=>{
             const isAttendance=id==='update-church-attendance';
             const disabled=isAttendance&&(!isPastor||worker.status!=='active');
             return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;
@@ -140,7 +142,7 @@
         <a href="my-job-description.html"><span>♧</span><b>My job description</b><small>Read your assigned duties</small></a>
         <a href="update-church-attendance.html" class="${!isPastor||worker.status!=='active'?'disabled':''}"><span>✓</span><b>Update Church attendance</b><small>${isPastor&&worker.status==='active'?'Submit service attendance for your branch':'Available to active pastors'}</small></a>
         <a href="id-card.html"><span>▣</span><b>My worker ID card</b><small>View and print your generated card</small></a>
-        ${isPastor?'<a href="membership-registration.html"><span>♙</span><b>Membership Registration</b><small>Register and update members in your assigned branch</small></a><a href="branch-membership-overview.html"><span>▦</span><b>Branch Membership Overview</b><small>View active, fluctuating and former members</small></a>':''}
+        ${isPastor?'<a href="membership-registration.html"><span>♙</span><b>Membership Registration</b><small>Register and update members in your assigned branch</small></a><a href="branch-membership-overview.html"><span>▦</span><b>Branch Membership Overview</b><small>View active, fluctuating and former members</small></a><a href="message-admin-owner.html"><span>✉</span><b>Message Admin Owner 1</b><small>Send a private message to church leadership</small></a>':''}
       </div>
       <div class="wp-dashboard-bottom"><section class="wp-panel"><div class="wp-panel-title"><h2>Latest announcements</h2><a href="announcements.html">View all</a></div>${announcements.length?announcements.map(a=>`<article class="wp-announcement-preview"><small>${esc(fmtDate(a.createdAt||a.publishedAt))}</small><b>${esc(a.title)}</b><p>${esc(a.body)}</p></article>`).join(''):'<p class="wp-muted">There are no new announcements for your account.</p>'}</section><section class="wp-panel"><div class="wp-panel-title"><h2>Your assigned role</h2><a href="my-job-description.html">Read duties</a></div><h3>${esc(r?.name||worker.role||'Not assigned')}</h3><p>${esc(r?.purpose||'Your role information will appear here.')}</p><a class="wp-primary" href="id-card.html">View generated worker ID card</a></section></div>`);
   }
@@ -258,6 +260,32 @@
     shell(`${pageHead('BRANCH MEMBERSHIP','Branch Membership Overview','A branch-scoped summary of registered church members.')}<div class="wp-metric-grid"><article><span>Total registered</span><strong>${rows.length}</strong></article><article><span>Active members</span><strong>${active}</strong></article><article><span>Fluctuating members</span><strong>${fluctuating}</strong></article><article><span>Members who left</span><strong>${left}</strong></article><article><span>In school</span><strong>${inSchool}</strong></article><article><span>Travelled / relocated</span><strong>${relocated}</strong></article><article><span>Passway</span><strong>${passway}</strong></article></div><section class="wp-panel"><h2>${esc(branch.name||branch.branch_name)} · Member register</h2><input id="workerBranchMemberSearch" class="wp-member-search" type="search" placeholder="Search by name, phone or Membership ID"><div id="workerBranchMemberRows">${membershipRows(rows)}</div><p class="wp-muted">Membership transfers to another branch require review and approval. Member records are retained rather than duplicated or deleted.</p><a class="wp-primary" href="membership-registration.html">Register a member</a></section>`);
     $('#workerBranchMemberSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();const filtered=db.churchMembers.filter(m=>m.branchId===workerBranchId&&[m.fullName,m.phone,m.membershipNumber].join(' ').toLowerCase().includes(q));$('#workerBranchMemberRows').innerHTML=membershipRows(filtered);});
   }
+  function renderOwnerMessage(){
+    if(!isPastor||String(worker.status||'').toLowerCase()!=='active'){
+      shell(`${pageHead('CHURCH COMMUNICATION','Message Admin Owner 1','Send a private message to the primary church administrator.')}<section class="wp-panel"><h2>Access restricted</h2><p class="wp-muted">This messaging page is available to active Pastors and Assistant Pastors.</p></section>`);return;
+    }
+    if(!activeWorkerAssignment||!branch||(branch.status||branch.branch_status||'active')!=='active'){
+      shell(`${pageHead('CHURCH COMMUNICATION','Message Admin Owner 1','Send a private message to the primary church administrator.')}<section class="wp-panel"><h2>Active branch assignment required</h2><p class="wp-muted">Your account must have an active assignment to an active church branch before messaging Admin Owner 1.</p></section>`);return;
+    }
+    const owner=db.users.find(u=>u.isOwner&&String(u.status||'active').toLowerCase()!=='suspended');
+    const ownMessages=()=>db.ownerMessages.filter(m=>m.senderId===worker.id).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+    const hydrateLiveMessages=async()=>{const client=window.LDC_SUPABASE_CLIENT;if(!client)return;try{const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('church_admin_owner_messages').select('*').eq('sender_user_id',user.id).order('created_at',{ascending:false});if(error)throw error;for(const r of data||[]){const i=db.ownerMessages.findIndex(m=>m.id===r.id);const mapped={id:r.id,ownerId:r.recipient_user_id,senderId:r.sender_user_id,senderName:r.sender_name||worker.fullName||worker.username,senderRole:r.sender_role||worker.role,branchId:r.branch_id,branchName:r.branch_name||branch.name||'Assigned branch',subject:r.subject,body:r.message_body,category:r.category,priority:r.priority,status:r.status,isRead:false,replies:r.owner_reply?[{id:`reply-${r.id}`,authorName:'Admin Owner 1',body:r.owner_reply,createdAt:r.owner_replied_at}]:[],createdAt:r.created_at};if(i>=0)db.ownerMessages[i]=mapped;else db.ownerMessages.push(mapped);}save();const target=$('#ownerDirectMessageHistory');if(target)target.innerHTML=history();}catch(err){console.warn('LDC owner message sync:',err.message);}};
+    const history=()=>{const rows=ownMessages();return rows.length?rows.map(m=>`<article class="wp-owner-message-card"><header><div><b>${esc(m.subject)}</b><small>${esc(m.category||'General')} · ${esc(fmtDate(m.createdAt))}</small></div><span class="wp-member-status ${esc(m.status||'sent')}">${esc(m.status||'sent')}</span></header><p>${esc(m.body)}</p><small>Sent to Admin Owner 1 · ${esc(m.branchName||branch.name||'')}</small>${(m.replies||[]).map(r=>`<div class="wp-owner-reply"><b>Admin Owner 1 · ${esc(fmtDate(r.createdAt))}</b><p>${esc(r.body)}</p></div>`).join('')}</article>`).join(''):'<p class="wp-muted">You have not sent a message to Admin Owner 1 yet.</p>';};
+    shell(`${pageHead('CHURCH COMMUNICATION','Message Admin Owner 1','Send a confidential message about your branch, ministry work, membership, attendance or another church matter.')}<section class="wp-welcome-banner"><div><span class="wp-eyebrow">PRIVATE OWNER COMMUNICATION</span><h2>${esc(branch.name||branch.branch_name||'Assigned branch')}</h2><p>From ${esc(worker.fullName||worker.username)} · ${esc(worker.role)}</p></div><div class="wp-welcome-avatar">✉</div></section><section class="wp-panel"><h2>Compose a message</h2>${owner?`<form id="ownerDirectMessageForm" class="wp-form"><div class="wp-form-grid"><label>Recipient<input value="Admin Owner 1" disabled></label><label>Church branch<input value="${esc(branch.name||branch.branch_name||'Assigned branch')}" disabled></label><label>Message category<select name="category"><option>General enquiry</option><option>Membership registration</option><option>Church attendance</option><option>Branch report</option><option>Worker welfare</option><option>Urgent concern</option><option>Other</option></select></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label><label class="wp-form-wide">Subject<input name="subject" required maxlength="160" placeholder="Enter a clear subject"></label><label class="wp-form-wide">Message<textarea name="body" required rows="6" maxlength="5000" placeholder="Write your message to Admin Owner 1..."></textarea></label></div><button class="wp-primary" type="submit">Send private message</button><p id="ownerDirectMessageFeedback" class="wp-feedback" role="status"></p></form>`:'<p class="wp-muted">Admin Owner 1 is not configured in this browser data. Please contact church administration.</p>'}</section><section class="wp-panel"><h2>Message history</h2><p class="wp-muted">Replies from Admin Owner 1 appear below your original message.</p><div id="ownerDirectMessageHistory">${history()}</div></section>`);
+    $('#ownerDirectMessageForm')?.addEventListener('submit',async e=>{
+      e.preventDefault();const form=e.currentTarget,fd=new FormData(form),subject=String(fd.get('subject')||'').trim(),body=String(fd.get('body')||'').trim(),category=String(fd.get('category')||'General enquiry'),priority=String(fd.get('priority')||'normal');
+      if(!subject||body.length<5){$('#ownerDirectMessageFeedback').textContent='Enter a subject and a message of at least five characters.';return;}
+      if(body.length>5000){$('#ownerDirectMessageFeedback').textContent='Your message is too long. Limit it to 5,000 characters.';return;}
+      const row={id:`owner-message-${globalThis.crypto?.randomUUID?.()||Date.now()}`,ownerId:owner.id,senderId:worker.id,senderName:worker.fullName||worker.username,senderRole:worker.role,branchId:workerBranchId,branchName:branch.name||branch.branch_name||'Assigned branch',subject,body,category,priority,status:'unread',isRead:false,replies:[],createdAt:new Date().toISOString()};
+      const client=window.LDC_SUPABASE_CLIENT;let liveAuth=false;
+      if(client){const {data:{user}}=await client.auth.getUser();if(user){liveAuth=true;const {data,error}=await client.rpc('send_message_to_admin_owner',{p_branch_id:workerBranchId,p_subject:subject,p_message_body:body,p_category:category,p_priority:priority});if(error)throw error;row.id=data?.id||row.id;row.createdAt=data?.created_at||row.createdAt;row.status=data?.status||'unread';row.replies=[];}}
+      if(!db.ownerMessages.some(m=>m.id===row.id))db.ownerMessages.unshift(row);
+      if(!liveAuth){notifyOwner('direct_message','New direct message from '+row.senderName,`${row.subject} · ${row.branchName} · Priority: ${row.priority}`,'owner_message',row.id,workerBranchId);}
+      if(!save())return;audit('Private message sent to Admin Owner 1',`${subject} · ${category}`);form.reset();$('#ownerDirectMessageFeedback').textContent='Your message has been sent to Admin Owner 1.';$('#ownerDirectMessageHistory').innerHTML=history();await hydrateLiveMessages();
+    });
+    hydrateLiveMessages();
+  }
+
   function renderAttendanceShell(){
     if(!isPastor||String(worker.status||'').toLowerCase()!=='active'){
       shell(`${pageHead('PASTOR REPORTING','Update Church attendance','Submit service attendance directly to Admin Owner 1.')}<section class="wp-panel"><h2>Access restricted</h2><p class="wp-muted">Attendance submission is available only to active Pastors and Assistant Pastors.</p></section>`);return;
@@ -308,6 +336,7 @@
     case 'membership-registration':renderMembershipRegistration();break;
     case 'branch-membership-overview':renderBranchMembershipOverview();break;
     case 'events-program-calendar':renderEventsCalendar();break;
+    case 'message-admin-owner':renderOwnerMessage();break;
     default:renderOverview();
   }
 })();
