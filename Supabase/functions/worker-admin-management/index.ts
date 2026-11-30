@@ -1,5 +1,5 @@
-// Admin Owner 1-only worker lifecycle endpoint.
-// Actions: set_status, reassign, archive, restore, permanently_delete.
+// LDC worker lifecycle and live account provisioning endpoint.
+// Actions: provision_worker, set_status, reassign, archive, restore, permanently_delete.
 // Deploy: supabase functions deploy worker-admin-management
 // Never expose SUPABASE_SERVICE_ROLE_KEY to the browser.
 
@@ -11,6 +11,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const allowedStatuses = new Set(["active", "suspended", "inactive", "transferred", "retired", "sacked", "resigned", "terminated", "on_leave", "under_review"]);
+const dbWorkerStatuses = new Set(["pending", "active", "suspended", "inactive", "transferred", "retired", "sacked", "resigned", "terminated", "on_leave", "under_review"]);
 
 function response(status: number, payload: Record<string, unknown>) {
   return new Response(JSON.stringify(payload), {
@@ -20,6 +21,15 @@ function response(status: number, payload: Record<string, unknown>) {
 }
 function isUuid(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+function str(value: unknown, max = 500): string {
+  return String(value ?? "").trim().slice(0, max);
+}
+function statusForDatabase(value: unknown): string {
+  const status = str(value, 40).toLowerCase();
+  if (dbWorkerStatuses.has(status)) return status;
+  if (status === "terminated" || status === "sacked" || status === "resigned") return "inactive";
+  return "pending";
 }
 
 Deno.serve(async (req: Request) => {
@@ -31,7 +41,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const authorization = req.headers.get("Authorization");
   if (!url || !anonKey || !serviceKey) return response(500, { error: "Supabase function secrets are not configured." });
-  if (!authorization?.startsWith("Bearer ")) return response(401, { error: "A signed-in owner session is required." });
+  if (!authorization?.startsWith("Bearer ")) return response(401, { error: "A signed-in administrator session is required." });
 
   const caller = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization } },
@@ -42,14 +52,155 @@ Deno.serve(async (req: Request) => {
   if (authError || !authData.user) return response(401, { error: "Session is invalid or expired." });
   const actorId = authData.user.id;
 
-  const { data: owner, error: ownerError } = await admin.from("admin_members")
-    .select("user_id,is_owner,is_active").eq("user_id", actorId).eq("is_owner", true).eq("is_active", true).maybeSingle();
-  if (ownerError || !owner) return response(403, { error: "Only Admin Owner 1 can manage worker lifecycle actions." });
-
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return response(400, { error: "Request body must be valid JSON." }); }
   const action = body.action;
   const targetId = body.worker_id;
+
+  // Resolve administrator access without embedding admin_roles. This avoids PostgREST
+  // ambiguity where admin_members has multiple foreign keys to admin_roles.
+  const { data: actorMembership, error: actorMembershipError } = await admin.from("admin_members")
+    .select("user_id,is_owner,is_active,admin_role_id").eq("user_id", actorId).maybeSingle();
+  if (actorMembershipError) return response(500, { error: "Could not verify administrator membership." });
+  if (!actorMembership?.is_active) return response(403, { error: "An active administrator account is required." });
+  const isOwner = actorMembership.is_owner === true;
+  let canCreateWorkers = isOwner;
+  if (!isOwner && actorMembership.admin_role_id) {
+    const { data: role, error: roleError } = await admin.from("admin_roles")
+      .select("permissions").eq("id", actorMembership.admin_role_id).maybeSingle();
+    if (roleError) return response(500, { error: "Could not load the administrator permissions." });
+    canCreateWorkers = Array.isArray(role?.permissions) && role.permissions.includes("create_workers");
+  }
+
+  if (action === "provision_worker") {
+    if (!canCreateWorkers) return response(403, { error: "Only the G.O. or an administrator with Create Worker Accounts permission can provision worker logins." });
+    const worker = (body.worker && typeof body.worker === "object" ? body.worker : {}) as Record<string, unknown>;
+    const email = str(worker.email, 254).toLowerCase();
+    const username = str(worker.username, 80);
+    const fullName = str(worker.full_name ?? worker.fullName, 160);
+    const phone = str(worker.phone, 32);
+    const password = String(body.password ?? "");
+    const roleName = str(worker.role ?? worker.role_name, 160);
+    const departmentName = str(worker.department ?? worker.department_name, 160);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return response(400, { error: "Enter a valid worker email address." });
+    if (username.length < 3 || !fullName || phone.length < 7 || !roleName || !departmentName) {
+      return response(400, { error: "Worker username, full name, phone, role and department are required." });
+    }
+    if (password.length < 8) return response(400, { error: "Temporary password must contain at least 8 characters." });
+
+    const { data: roleRow, error: workerRoleError } = await admin.from("worker_roles")
+      .select("id").eq("role_name", roleName).maybeSingle();
+    if (workerRoleError) return response(500, { error: "Could not verify the selected worker role." });
+    if (!roleRow) return response(400, { error: `The worker role '${roleName}' is not available in Supabase. Ask the G.O. to synchronize the worker role catalogue first.` });
+
+    let { data: departmentRow, error: departmentError } = await admin.from("departments")
+      .select("id").eq("department_name", departmentName).maybeSingle();
+    if (departmentError) return response(500, { error: "Could not verify the selected department." });
+    if (!departmentRow) {
+      const createdDepartment = await admin.from("departments").insert({ department_name: departmentName, is_active: true }).select("id").single();
+      if (createdDepartment.error || !createdDepartment.data) return response(400, { error: "The selected department is not available in Supabase. Add it to the Departments catalogue and try again." });
+      departmentRow = createdDepartment.data;
+    }
+
+    let branchId: string | null = null;
+    const requestedBranchId = worker.branch_id ?? worker.branchId;
+    if (isUuid(requestedBranchId)) {
+      const { data: branch, error: branchError } = await admin.from("church_branches")
+        .select("id").eq("id", requestedBranchId).eq("branch_status", "active").maybeSingle();
+      if (branchError) return response(500, { error: "Could not verify the selected church branch." });
+      if (branch) branchId = branch.id;
+    }
+
+    // An email already belonging to an administrator must never be converted to a worker.
+    const { data: authList, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listError) return response(500, { error: "Could not check existing authentication accounts." });
+    const existingAuth = (authList?.users || []).find((u: any) => String(u.email || "").toLowerCase() === email);
+    let authUser: any = null;
+    let createdAuthUser = false;
+    if (existingAuth) {
+      const { data: existingAdmin, error: existingAdminError } = await admin.from("admin_members")
+        .select("user_id,is_active").eq("user_id", existingAuth.id).maybeSingle();
+      if (existingAdminError) return response(500, { error: "Could not verify the existing account type." });
+      if (existingAdmin) return response(409, { error: "This email is already assigned to an administrator account and cannot be provisioned as a worker." });
+      // Re-setting an existing account's password is deliberately G.O.-only.
+      if (!isOwner) return response(403, { error: "Only LDC G.O. can repair or reset an existing worker login." });
+      const updated = await admin.auth.admin.updateUserById(existingAuth.id, {
+        password,
+        email_confirm: true,
+        user_metadata: { ...(existingAuth.user_metadata || {}), username, full_name: fullName },
+      });
+      if (updated.error || !updated.data?.user) return response(400, { error: updated.error?.message || "Could not update the existing worker login." });
+      authUser = updated.data.user;
+    } else {
+      const created = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { username, full_name: fullName, account_type: "worker" },
+      });
+      if (created.error || !created.data?.user) return response(400, { error: created.error?.message || "Could not create the worker authentication account." });
+      authUser = created.data.user;
+      createdAuthUser = true;
+    }
+
+    const { data: duplicateEmailWorker, error: duplicateWorkerError } = await admin.from("workers")
+      .select("id").eq("email", email).maybeSingle();
+    if (duplicateWorkerError) return response(500, { error: "Could not check for an existing worker profile." });
+    if (duplicateEmailWorker && duplicateEmailWorker.id !== authUser.id) {
+      if (createdAuthUser) await admin.auth.admin.deleteUser(authUser.id);
+      return response(409, { error: "This email is already linked to another worker profile. Ask the G.O. to resolve the duplicate before continuing." });
+    }
+
+    const dbStatus = statusForDatabase(worker.approval_status ?? worker.status);
+    const latitude = worker.latitude === null || worker.latitude === undefined || worker.latitude === "" ? null : Number(worker.latitude);
+    const longitude = worker.longitude === null || worker.longitude === undefined || worker.longitude === "" ? null : Number(worker.longitude);
+    const hasCoordinatePair = Number.isFinite(latitude) && Number.isFinite(longitude) && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+    const profile: Record<string, unknown> = {
+      id: authUser.id,
+      username,
+      full_name: fullName,
+      email,
+      phone,
+      worker_role_id: roleRow.id,
+      department_id: departmentRow.id,
+      branch_id: branchId,
+      approval_status: dbStatus,
+      updated_at: new Date().toISOString(),
+    };
+    // Only overwrite optional profile fields when a value is supplied. This keeps
+    // an existing cloud profile intact when repairing an older browser-only record.
+    const optionalFields: Record<string, string> = {
+      date_of_birth: str(worker.date_of_birth ?? worker.dateOfBirth, 20),
+      marital_status: str(worker.marital_status ?? worker.maritalStatus, 40),
+      address: str(worker.address, 500),
+      emergency_contact: str(worker.emergency_contact ?? worker.emergencyContact, 120),
+      country: str(worker.country, 100),
+      state_or_region: str(worker.state ?? worker.state_or_region, 120),
+      local_government: str(worker.local_government ?? worker.localGovernment ?? worker.lga, 120),
+      town_or_village: str(worker.town ?? worker.town_or_village, 120),
+      street_address: str(worker.street ?? worker.street_address, 250),
+      postal_code: str(worker.postal_code ?? worker.postalCode, 30),
+    };
+    for (const [key, value] of Object.entries(optionalFields)) if (value) profile[key] = value;
+    if (branchId) profile.branch_id = branchId;
+    if (hasCoordinatePair) { profile.latitude = latitude; profile.longitude = longitude; }
+    const { data: workerRow, error: profileError } = await admin.from("workers")
+      .upsert(profile, { onConflict: "id" }).select("id,worker_code,username,full_name,email,phone,approval_status,worker_role_id,department_id,branch_id").single();
+    if (profileError || !workerRow) {
+      if (createdAuthUser) await admin.auth.admin.deleteUser(authUser.id);
+      return response(400, { error: `Authentication account was prepared, but the worker profile could not be saved: ${profileError?.message || "Unknown database error"}` });
+    }
+
+    await admin.from("admin_audit_log").insert({
+      actor_id: actorId,
+      action: existingAuth ? "worker_login_repaired" : "worker_account_provisioned",
+      details: { worker_id: workerRow.id, worker_code: workerRow.worker_code, email, created_auth_user: createdAuthUser },
+    });
+    return response(200, { success: true, data: { worker: workerRow, created_auth_user: createdAuthUser, repaired_existing_auth_user: !!existingAuth } });
+  }
+
+  // Existing worker lifecycle actions remain G.O.-only.
+  if (!isOwner) return response(403, { error: "Only LDC G.O. can manage worker lifecycle actions." });
   if (action !== "restore" && !isUuid(targetId)) return response(400, { error: "A valid worker_id is required." });
 
   let result: unknown = null;
@@ -133,7 +284,7 @@ Deno.serve(async (req: Request) => {
     if (archiveError || !archive) return response(404, { error: "Archive entry was not found." });
     if (!archive.restored_at) {
       const { error: authDeleteError } = await admin.auth.admin.deleteUser(archive.original_worker_id);
-      if (authDeleteError) return response(500, { error: "The account could not be permanently deleted from Supabase Auth." });
+      if (authDeleteError) return response(500, { error: "The user could not be permanently deleted from Supabase Auth." });
     }
     const { error } = await admin.from("deleted_workers_archive").delete().eq("id", archive.id);
     if (error) return response(500, { error: "The user was deleted but the archive entry could not be removed." });
