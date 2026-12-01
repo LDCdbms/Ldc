@@ -49,3 +49,13 @@ html, body { width: 100%; max-width: 100%; }
   .mca-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mca-chart-grid, .mca-insight-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Membership classification: Core / Committed / Congregation / Community / Crowd */
+.mca-category{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:850;white-space:nowrap}
+.mca-category.core{background:#eee9ff;color:#5c45bc}.mca-category.committed{background:#dcf8ec;color:#087b55}.mca-category.congregation{background:#e1f0ff;color:#1766b3}.mca-category.community{background:#fff3d8;color:#9c6500}.mca-category.crowd{background:#fce8e2;color:#a54d30}
+.mca-actions-stack{display:grid;gap:6px;min-width:205px}.mca-actions-stack>div{display:flex;gap:5px;align-items:center}.mca-actions-stack select{min-width:105px;max-width:150px;padding:6px 7px;border:1px solid var(--mca-line);border-radius:7px;background:#fff;font-size:10px}
+.mca-classification-filter{display:grid;gap:5px;min-width:190px;color:var(--mca-muted);font-size:10px;font-weight:800}.mca-classification-filter select{padding:9px 11px;border:1px solid var(--mca-line);border-radius:9px;background:#fff;color:var(--mca-ink);min-width:180px}
+.mca-classification-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.mca-classification-summary>article{background:#f8f9fc;border:1px solid #e8ecf3;border-radius:12px;padding:13px;display:grid;gap:5px;min-width:0}.mca-classification-summary>article:first-child{background:#202e4a;color:#fff}.mca-classification-summary>article span{font-size:10px;color:var(--mca-muted);font-weight:750}.mca-classification-summary>article:first-child span,.mca-classification-summary>article:first-child small{color:#d8e0ee}.mca-classification-summary>article strong{font-size:24px;font-weight:900}.mca-classification-summary>article small{font-size:10px;color:var(--mca-muted)}
+.mca-classification-charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}.mca-classification-charts>section{border:1px solid #e9edf4;border-radius:12px;padding:12px;min-width:0}.mca-classification-charts h3,.mca-subheading{margin:0 0 10px;font-size:12px;color:#273550}.mca-category-bars{min-height:170px}.mca-cloud-warning{padding:10px 12px;background:#fff1d5;border:1px solid #f0d99d;border-radius:9px;color:#825900;font-size:11px;line-height:1.5}
+@media(max-width:760px){.mca-classification-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.mca-classification-charts{grid-template-columns:1fr}.mca-classification-filter{width:100%}.mca-classification-filter select{width:100%}.mca-actions-stack{min-width:180px}}
