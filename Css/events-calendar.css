@@ -42,3 +42,19 @@
 .ldc-worker-calendar-filter{margin-bottom:14px}.ldc-worker-calendar-filter select{min-width:155px}
 @media(max-width:640px){.ldc-calendar-brand{align-items:flex-start;gap:12px;padding:17px 14px}.ldc-calendar-brand>img{width:58px;height:58px;flex-basis:58px}.ldc-calendar-brand h1{font-size:1rem}.ldc-calendar-brand p{font-size:.8rem}.ldc-calendar-table-meta{padding:12px 14px 4px}.ldc-calendar-export-actions{padding:10px 14px}.ldc-calendar-export-actions button{flex:1 1 145px}.ldc-calendar-legend{padding:0 14px 12px}}
 @media print{body{background:#fff!important}.ldc-calendar-presentation{border:0;box-shadow:none;margin:0;border-radius:0}.ldc-calendar-brand{background:#fff!important;color:#172847!important;border-bottom:2px solid #172847;print-color-adjust:exact;-webkit-print-color-adjust:exact}.ldc-calendar-brand h1,.ldc-calendar-brand p{color:#172847!important}.ldc-calendar-brand>img{border:1px solid #d2d9e4}.ldc-calendar-export-actions,.ldc-calendar-table-meta span,.ldc-calendar-actions-cell{display:none!important}.ldc-calendar-table-scroll{overflow:visible}.ldc-calendar-table{min-width:0;width:100%;font-size:7pt}.ldc-calendar-table th,.ldc-calendar-table td{padding:4px 3px;white-space:normal;overflow-wrap:anywhere}.ldc-calendar-table th{background:#edf2f8!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.ldc-calendar-event-photo,.ldc-calendar-no-photo{width:42px;height:32px}.ldc-calendar-state,.ldc-calendar-delivery{padding:3px 4px;font-size:6pt}.ldc-calendar-presentation tr{break-inside:avoid}.ldc-calendar-footnote{padding:7px}.ldc-calendar-table-scroll{break-inside:auto}}
+
+
+/* LDC all-years calendar, G.O. deletion and three-day reminder controls */
+.ldc-event-go-delete{border:1px solid #b42318;background:#fff5f4;color:#a51d16;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
+.ldc-event-go-delete:hover{background:#ffe7e5}
+.ldc-event-reminder h3{margin:0 0 10px;color:#24466d;font-size:14px}
+.ldc-event-reminder{display:flex;align-items:center;gap:12px}
+.ldc-event-reminder>div{flex:1;min-width:0}
+.ldc-worker-event-reminders{border:1px solid #d8e5f3;background:linear-gradient(135deg,#f4f8ff,#fff)}
+.ldc-worker-event-reminder{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #e1e8f0}
+.ldc-worker-event-reminder img,.ldc-worker-event-reminder .ldc-worker-event-no-image{width:64px;height:54px;object-fit:cover;border-radius:9px;flex:0 0 64px}
+.ldc-worker-event-reminder>div{display:grid;gap:4px}
+.ldc-worker-event-reminder span{color:#245a98;font-weight:700;font-size:13px}
+.ldc-worker-event-reminder small{color:#64748b}
+.ldc-reminder-pill{background:#fff1cf;color:#8a4b00;border-radius:20px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.08em}
+@media(max-width:640px){.ldc-event-reminder{align-items:flex-start;flex-wrap:wrap}.ldc-event-go-delete{margin-left:auto}.ldc-worker-event-reminder{align-items:flex-start}}
