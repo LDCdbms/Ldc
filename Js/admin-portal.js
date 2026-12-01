@@ -448,7 +448,7 @@
     // Build the application shell first. Render page content into its own mount
     // afterwards so a page-specific exception cannot prevent the whole workspace
     // from appearing (the old inline template left an empty page on such errors).
-    ROOT.innerHTML=`<div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-head"><a class="admin-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="Church logo"><span><b>The Latter Day Church of Christ</b><small>Workers Administration</small></span></a><button class="admin-sidebar-close" id="adminSidebarClose" type="button" aria-label="Close navigation">×</button></div><div class="sidebar-scroll">${groups}</div><div class="sidebar-foot"><span>Secure administration workspace</span><a href="../index.html">Worker portal ↗</a></div></aside><button class="admin-sidebar-backdrop" id="adminSidebarBackdrop" type="button" aria-label="Close navigation"></button><div class="admin-main"><header class="admin-topbar"><button class="mobile-menu" id="mobileMenu" type="button" aria-controls="adminSidebar" aria-expanded="true" aria-label="Hide navigation" title="Show or hide navigation">☰</button><div><span class="topbar-label">ADMIN PORTAL</span><b>${esc(label)}</b></div><div class="topbar-user"><span class="admin-avatar">${esc((current.fullName||current.username||'A').slice(0,1).toUpperCase())}</span><span><b>${esc(current.fullName||current.username)}</b><small>${esc(current.isOwner?'General Overseer':current.adminRole||'Administrator')}</small></span><button class="btn audio-greeting-btn" id="adminAudioGreeting" type="button" title="Play welcome greeting">🔊 Greeting</button><button class="btn logout" id="adminLogout">Sign out</button></div></header><main class="admin-content"><div id="adminToast" class="admin-toast" role="status"></div><div id="adminPageContent" aria-live="polite"></div><div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></div></div>`;
+    ROOT.innerHTML=`<div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-head"><a class="admin-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="Church logo"><span><b>The Latter Day Church of Christ</b><small>Workers Administration</small></span></a><button class="admin-sidebar-close" id="adminSidebarClose" type="button" aria-label="Close navigation">×</button></div><div class="sidebar-scroll"><div class="nav-tools"><span>Navigation sections</span><button type="button" id="toggleAllAdminNav" aria-expanded="false">Expand all</button></div>${groups}</div><div class="sidebar-foot"><span>Secure administration workspace</span><a href="../index.html">Worker portal ↗</a></div></aside><button class="admin-sidebar-backdrop" id="adminSidebarBackdrop" type="button" aria-label="Close navigation"></button><div class="admin-main"><header class="admin-topbar"><button class="mobile-menu" id="mobileMenu" type="button" aria-controls="adminSidebar" aria-expanded="true" aria-label="Hide navigation" title="Show or hide navigation">☰</button><div><span class="topbar-label">ADMIN PORTAL</span><b>${esc(label)}</b></div><div class="topbar-user"><span class="admin-avatar">${esc((current.fullName||current.username||'A').slice(0,1).toUpperCase())}</span><span><b>${esc(current.fullName||current.username)}</b><small>${esc(current.isOwner?'General Overseer':current.adminRole||'Administrator')}</small></span><button class="btn audio-greeting-btn" id="adminAudioGreeting" type="button" title="Play welcome greeting">🔊 Greeting</button><button class="btn logout" id="adminLogout">Sign out</button></div></header><main class="admin-content"><div id="adminToast" class="admin-toast" role="status"></div><div id="adminPageContent" aria-live="polite"></div><div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></div></div>`;
     const contentMount=$('#adminPageContent');
     try {
       const pageRenderer=pageContent[PAGE];
@@ -502,6 +502,22 @@
     $('#adminSidebarClose')?.addEventListener('click',()=>setSidebarOpen(false));
     backdrop?.addEventListener('click',()=>setSidebarOpen(false));
     $$('.nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>{if(smallViewport())setSidebarOpen(false);}));
+    const toggleAllAdminNav=$('#toggleAllAdminNav');
+    toggleAllAdminNav?.addEventListener('click',()=>{
+      const groupToggles=$$('.nav-group-toggle',sidebar);
+      const expand=toggleAllAdminNav.getAttribute('aria-expanded')!=='true';
+      groupToggles.forEach(toggle=>{
+        const group=toggle.closest('.nav-group');
+        const links=group?.querySelector('.nav-group-links');
+        if(!group||!links)return;
+        toggle.setAttribute('aria-expanded',String(expand));
+        group.classList.toggle('collapsed',!expand);
+        links.hidden=!expand;
+        try{localStorage.setItem(`ldc-admin-nav-${group.dataset.navGroup}`,expand?'1':'0');}catch(_){}
+      });
+      toggleAllAdminNav.setAttribute('aria-expanded',String(expand));
+      toggleAllAdminNav.textContent=expand?'Collapse all':'Expand all';
+    });
     $$('.nav-group-toggle',sidebar).forEach(toggle=>toggle.addEventListener('click',()=>{
       const group=toggle.closest('.nav-group');
       const links=group?.querySelector('.nav-group-links');
@@ -511,7 +527,13 @@
       group.classList.toggle('collapsed',!expanded);
       links.hidden=!expanded;
       try{localStorage.setItem(`ldc-admin-nav-${group.dataset.navGroup}`,expanded?'1':'0');}catch(_){}
+      const allExpanded=$$('.nav-group-toggle',sidebar).length>0&&$$('.nav-group-toggle',sidebar).every(item=>item.getAttribute('aria-expanded')==='true');
+      toggleAllAdminNav?.setAttribute('aria-expanded',String(allExpanded));
+      if(toggleAllAdminNav)toggleAllAdminNav.textContent=allExpanded?'Collapse all':'Expand all';
     }));
+    const adminNavGroups=$$('.nav-group-toggle',sidebar);
+    const adminAllExpanded=adminNavGroups.length>0&&adminNavGroups.every(toggle=>toggle.getAttribute('aria-expanded')==='true');
+    if(toggleAllAdminNav){toggleAllAdminNav.setAttribute('aria-expanded',String(adminAllExpanded));toggleAllAdminNav.textContent=adminAllExpanded?'Collapse all':'Expand all';}
     window.__LDCAdminSyncSidebar=syncSidebarViewport;
     window.__LDCAdminCloseSidebar=()=>{
       const activeLayout=$('.admin-layout'),activeSidebar=$('#adminSidebar'),activeBackdrop=$('#adminSidebarBackdrop'),activeMenu=$('#mobileMenu');

@@ -120,7 +120,7 @@
     root.innerHTML=`
       <aside class="wp-sidebar" id="wpSidebar">
         <div class="wp-sidebar-head"><a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a><button class="wp-sidebar-close" id="wpSidebarClose" type="button" aria-label="Close navigation">×</button></div>
-        <nav class="wp-nav-groups" aria-label="Worker dashboard navigation">${navMarkup}</nav>
+        <div class="wp-nav-tools"><span>Navigation sections</span><button type="button" id="wpToggleAllNav" aria-expanded="false">Expand all</button></div><nav class="wp-nav-groups" aria-label="Worker dashboard navigation">${navMarkup}</nav>
         <div class="wp-sidebar-foot"><span class="wp-mini-avatar">${esc(initials)}</span><span><b>${esc(worker.fullName||worker.username)}</b><small>${esc(worker.workerId||'Worker account')}</small></span></div>
       </aside>
       <button class="wp-sidebar-backdrop" id="wpSidebarBackdrop" type="button" aria-label="Close navigation"></button>
@@ -151,13 +151,34 @@
     $('#wpSidebarClose').onclick=()=>setSidebarOpen(false);
     backdrop.onclick=()=>setSidebarOpen(false);
     $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>{if(smallViewport())setSidebarOpen(false);}));
+    const toggleAllWorkerNav=$('#wpToggleAllNav');
+    toggleAllWorkerNav?.addEventListener('click',()=>{
+      const groupToggles=$$('.wp-nav-group-toggle',sidebar);
+      const expand=toggleAllWorkerNav.getAttribute('aria-expanded')!=='true';
+      groupToggles.forEach(toggle=>{
+        const group=toggle.closest('.wp-nav-group'),links=group?.querySelector('.wp-nav');
+        if(!group||!links)return;
+        toggle.setAttribute('aria-expanded',String(expand));
+        group.classList.toggle('collapsed',!expand);
+        links.hidden=!expand;
+        try{localStorage.setItem(`ldc-worker-nav-${group.dataset.navGroup}`,expand?'1':'0');}catch(_){}
+      });
+      toggleAllWorkerNav.setAttribute('aria-expanded',String(expand));
+      toggleAllWorkerNav.textContent=expand?'Collapse all':'Expand all';
+    });
     $$('.wp-nav-group-toggle',sidebar).forEach(toggle=>toggle.addEventListener('click',()=>{
       const group=toggle.closest('.wp-nav-group'),links=group?.querySelector('.wp-nav');
       if(!group||!links)return;
       const expanded=toggle.getAttribute('aria-expanded')!=='true';
       toggle.setAttribute('aria-expanded',String(expanded));group.classList.toggle('collapsed',!expanded);links.hidden=!expanded;
       try{localStorage.setItem(`ldc-worker-nav-${group.dataset.navGroup}`,expanded?'1':'0');}catch(_){}
+      const allExpanded=$$('.wp-nav-group-toggle',sidebar).length>0&&$$('.wp-nav-group-toggle',sidebar).every(item=>item.getAttribute('aria-expanded')==='true');
+      toggleAllWorkerNav?.setAttribute('aria-expanded',String(allExpanded));
+      if(toggleAllWorkerNav)toggleAllWorkerNav.textContent=allExpanded?'Collapse all':'Expand all';
     }));
+    const workerNavGroups=$$('.wp-nav-group-toggle',sidebar);
+    const workerAllExpanded=workerNavGroups.length>0&&workerNavGroups.every(toggle=>toggle.getAttribute('aria-expanded')==='true');
+    if(toggleAllWorkerNav){toggleAllWorkerNav.setAttribute('aria-expanded',String(workerAllExpanded));toggleAllWorkerNav.textContent=workerAllExpanded?'Collapse all':'Expand all';}
     syncSidebarViewport();
     if(!workerGlobalNavEventsBound){
       document.addEventListener('keydown',event=>{if(event.key==='Escape'){const activeSidebar=$('#wpSidebar');if(activeSidebar)setSidebarOpen(false);}});
