@@ -1,0 +1,23 @@
+{
+  "name": "The Latter Day Church of Christ \u2014 Workers & Ministry Portal",
+  "short_name": "LDC Portal",
+  "description": "Official church workers and ministry administration portal.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#162b48",
+  "icons": [
+    {
+      "src": "assets/church-app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/church-app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
