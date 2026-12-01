@@ -1,0 +1,2 @@
+/* Hide the internal Supabase status badge from public/login entry screens. */
+#connectionModePill { display: none !important; }
