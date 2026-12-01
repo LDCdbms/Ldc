@@ -15,7 +15,7 @@
   const slug=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const fmtDate=v=>v?new Date(v).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
   const greeting=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';};
-  let db=null,session=null,worker=null,workerEventReminderFeed=[];
+  let db=null,session=null,worker=null,workerEventReminderFeed=[],workerBranchAccessError='';
   let workerAnnouncementCloudError='';
   let workerAnnouncementReadIds=new Set();
   try{db=JSON.parse(localStorage.getItem(STORE)||'null');session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
@@ -34,7 +34,7 @@
   db.branches = Array.isArray(db.branches) ? db.branches : [];
   async function hydrateLiveWorkerBranchAccess(){
     const client=window.LDC_SUPABASE_CLIENT;
-    if(!client)return;
+    if(!client)throw new Error('The shared Supabase client is not available on this Worker page. Check Js/supabase-config.js and the page script references.');
     const authResult=await client.auth.getUser();
     const authUser=authResult?.data?.user;
     if(authResult?.error||!authUser||authUser.id!==session.supabaseUserId)throw new Error('The secure worker session could not be verified while loading branch access.');
@@ -92,7 +92,7 @@
     });
     try{localStorage.setItem(STORE,JSON.stringify(db));}catch(_){}
   }
-  try{await hydrateLiveWorkerBranchAccess();}catch(error){console.warn('LDC live worker branch/assignment lookup failed; using cached profile only:',error);}
+  try{await hydrateLiveWorkerBranchAccess();}catch(error){workerBranchAccessError=error?.message||String(error);console.error('LDC live worker branch/assignment lookup failed:',error);}
   const workerIsActive = norm(worker.status || 'active') === 'active';
   const roleCandidates = [worker.role, worker.assignedRole, worker.position, ...(Array.isArray(worker.roles)?worker.roles:[])].filter(Boolean).map(norm);
   const workerKey = String(worker.id);
@@ -410,7 +410,12 @@
     if(!isPastor||!workerIsActive){
       shell(`${pageHead('CHURCH MEMBERSHIP','Membership registration','Member registration is available only to active pastors and assistant pastors.')}<section class="wp-panel"><h2>Access restricted</h2><p class="wp-muted">Your account must have an active Pastor or Assistant Pastor role and an assigned branch to register church members.</p></section>`);return;
     }
-    if(!assignmentIsActive||!workerBranchId||!branch||!branchIsActive){shell(`${pageHead('CHURCH MEMBERSHIP','Membership registration','Register members under your assigned church branch.')}<section class="wp-panel"><h2>Active branch assignment required</h2><p class="wp-muted">Your worker account does not have a recognised active branch. Ask Admin Owner 1 to set your worker profile's Church branch or create an active Worker Assignment in Admin → Worker assignments. Once saved, refresh this page.</p></section>`);return;}
+    if(!assignmentIsActive||!workerBranchId||!branch||!branchIsActive){
+      const branchLookupMessage=workerBranchAccessError
+        ? `The live branch lookup failed: ${esc(workerBranchAccessError)}. Please ask Admin Owner 1 to check the shared Supabase worker profile and assignment permissions.`
+        : "Your worker account does not have a recognised active branch. Ask Admin Owner 1 to set your worker profile's Church branch or create an active Worker Assignment in Admin → Worker assignments. Once saved, refresh this page.";
+      shell(`${pageHead('CHURCH MEMBERSHIP','Membership registration','Register members under your assigned church branch.')}<section class="wp-panel"><h2>Active branch assignment required</h2><p class="wp-muted">${branchLookupMessage}</p></section>`);return;
+    }
     const rows=db.churchMembers.filter(m=>m.branchId===workerBranchId).sort((a,b)=>new Date(b.registeredAt||0)-new Date(a.registeredAt||0));
     const active=rows.filter(m=>m.status==='active').length,fluctuating=rows.filter(m=>m.status==='fluctuating').length,left=rows.filter(m=>m.status==='left').length;
     shell(`${pageHead('CHURCH MEMBERSHIP','Latter Church of Christ Membership Registration','Register members and maintain accurate records for your assigned branch.')}<section class="wp-welcome-banner"><div><span class="wp-eyebrow">PASTOR MEMBERSHIP DESK</span><h2>${esc(branch.name||branch.branch_name||'Your branch')}</h2><p>All records created here are tied to your assigned branch and your worker account.</p></div><div class="wp-welcome-avatar">♙</div></section>
@@ -498,18 +503,43 @@
     });
     updateTotal();
   }
+  // First paint uses the saved local snapshot. Shared Supabase reads run in the
+  // background so a slow announcement/calendar/member query cannot hold the page
+  // on its loading screen. Repaint only after reads finish and only when no form
+  // is actively being edited.
+  const safeRefreshView=(renderer)=>{
+    const editing=root.querySelector('form:focus-within, form[data-dirty="true"]');
+    if(!editing)renderer();
+  };
   switch(page){
-    case 'overview':await loadWorkerCloudAnnouncements();await loadWorkerCalendar();await loadWorkerEventReminderFeed();startWorkerAnnouncementLiveRefresh();startWorkerCalendarLiveRefresh();renderOverview();break;
+    case 'overview':
+      renderOverview();
+      startWorkerAnnouncementLiveRefresh();startWorkerCalendarLiveRefresh();
+      Promise.allSettled([loadWorkerCloudAnnouncements(),loadWorkerCalendar(),loadWorkerEventReminderFeed()])
+        .then(()=>safeRefreshView(renderOverview));
+      break;
     case 'my-profile':renderProfile();break;
     case 'worker-roles':renderRoles();break;
-    case 'announcements':await loadWorkerCloudAnnouncements();startWorkerAnnouncementLiveRefresh();renderAnnouncements();break;
-    case 'events-program-calendar':await loadWorkerCalendar();await loadWorkerEventReminderFeed();startWorkerCalendarLiveRefresh();renderEventsCalendar();break;
+    case 'announcements':
+      renderAnnouncements();startWorkerAnnouncementLiveRefresh();
+      loadWorkerCloudAnnouncements().then(()=>safeRefreshView(renderAnnouncements)).catch(error=>console.warn('Cloud announcement load:',error));
+      break;
+    case 'events-program-calendar':
+      renderEventsCalendar();startWorkerCalendarLiveRefresh();
+      Promise.allSettled([loadWorkerCalendar(),loadWorkerEventReminderFeed()]).then(()=>safeRefreshView(renderEventsCalendar));
+      break;
     case 'my-job-description':renderMyJob();break;
     case 'id-card':renderIdCard();break;
     case 'update-church-attendance':renderAttendanceShell();break;
     case 'attendance':renderAttendanceShell();break;
-    case 'membership-registration':await loadWorkerCloudMembers().catch(error=>console.warn('Cloud member load:',error));startWorkerMembershipLiveRefresh();renderMembershipRegistration();break;
-    case 'branch-membership-overview':await loadWorkerCloudMembers().catch(error=>console.warn('Cloud member load:',error));startWorkerMembershipLiveRefresh();renderBranchMembershipOverview();break;
+    case 'membership-registration':
+      renderMembershipRegistration();startWorkerMembershipLiveRefresh();
+      loadWorkerCloudMembers().then(()=>safeRefreshView(renderMembershipRegistration)).catch(error=>console.warn('Cloud member load:',error));
+      break;
+    case 'branch-membership-overview':
+      renderBranchMembershipOverview();startWorkerMembershipLiveRefresh();
+      loadWorkerCloudMembers().then(()=>safeRefreshView(renderBranchMembershipOverview)).catch(error=>console.warn('Cloud member load:',error));
+      break;
     default:renderOverview();
   }
 })();

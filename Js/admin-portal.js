@@ -680,7 +680,7 @@
   }catch(err){toast(err.message,true);}}
   function exportCsv(name,rows){const csv=rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);addAudit('CSV report exported',name);}
 
-  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account is displayed as LDC G.O.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>LDC G.O account: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
+  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><button class="ldc-theme-toggle" type="button" data-ldc-theme-toggle aria-pressed="false"><span data-ldc-theme-icon aria-hidden="true">☾</span><span data-ldc-theme-label>Dark theme</span></button><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account is displayed as LDC G.O.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>LDC G.O account: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
     window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');
     $('#adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),email=String(f.get('loginId')||'').trim().toLowerCase(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]'),feedback=$('#loginFeedback');button.disabled=true;button.textContent='Signing in…';try{if(!window.LDC_LIVE_AUTH)throw new Error('Supabase sign-in is not loaded. Check project configuration.');const result=await window.LDC_LIVE_AUTH.signIn({email,password,portal:'admin',store:db});current=result.user;save();addAudit('Administrator signed in through Supabase Auth',current.email);location.href='overview.html';}catch(error){feedback.textContent=error.message||'Administrator sign-in failed.';feedback.className='form-feedback error';}finally{button.disabled=false;button.textContent='Sign in to administration';}});
   }
@@ -689,16 +689,36 @@
   if(!allowed(PAGE)){ROOT.innerHTML=`<div class="admin-login-wrap"><div class="admin-login-card"><h1>Access restricted</h1><p>Your administrator role does not include access to this section.</p><a class="btn primary" href="overview.html">Return to overview</a></div></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;if(window.LDCFooter)window.LDCFooter.render($('#ldcGlobalFooter'),db.footerSettings,'../');else{const js=document.createElement('script');js.src='../Js/site-footer.js';js.onload=()=>window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');document.body.appendChild(js);}return;}
   const dueEvents=db.employmentEvents.filter(e=>e.status==='approved'&&!e.appliedAt&&e.effectiveDate<=today());
   if(dueEvents.length){dueEvents.forEach(applyEmployment);save();addAudit('Due approved employment events applied',`${dueEvents.length} event(s)`);}
-  await syncAdminCloudCalendar();
-  await loadAdminEventReminderFeed();
-  await syncCloudAnnouncements();
-  if(PAGE==='worker-assignments'){
-    try{await syncCloudAssignmentCatalog();}
-    catch(error){console.warn('LDC shared assignment catalogue could not be loaded:',error);toast(`Shared assignment data could not be loaded: ${error.message||error}`,true);}
-  }
+
+  // Render the authenticated workspace immediately from the local snapshot.
+  // Remote Supabase reads now refresh behind the UI rather than blocking the
+  // first paint (which could leave desktop browsers stuck on an empty/loading page).
   recordCurrentEventReminders();
+  render();
   startAdminCalendarLiveRefresh();
   startAdminAnnouncementLiveRefresh();
-  render();
-  if(PAGE==='overview'&&isOwner()){await loadGoMembershipClassification();startGoMembershipClassificationLive();}
+
+  (async()=>{
+    try{
+      await syncAdminCloudCalendar();
+      await loadAdminEventReminderFeed();
+      await syncCloudAnnouncements();
+      if(PAGE==='worker-assignments'){
+        try{await syncCloudAssignmentCatalog();}
+        catch(error){console.warn('LDC shared assignment catalogue could not be loaded:',error);toast(`Shared assignment data could not be loaded: ${error.message||error}`,true);}
+      }
+      recordCurrentEventReminders();
+      // Refresh the view only when a person has not started editing a form.
+      const activeForm=$('#adminPageContent form');
+      const editing=!!(activeForm&&(activeForm.matches(':focus-within')||activeForm.dataset.dirty==='true'));
+      if(!editing)render();
+      if(PAGE==='overview'&&isOwner()){
+        await loadGoMembershipClassification();
+        startGoMembershipClassificationLive();
+      }
+    }catch(error){
+      console.warn('LDC dashboard background refresh failed:',error);
+      toast('The dashboard is open, but some live data could not be refreshed. Check your connection and reload.',true);
+    }
+  })();
 })();
