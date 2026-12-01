@@ -123,14 +123,32 @@
         <main class="wp-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main>
       </div>`;
     const sidebar=$('#wpSidebar'),menuButton=$('#wpMenuToggle'),backdrop=$('#wpSidebarBackdrop');
-    const setSidebarOpen=open=>{sidebar.classList.toggle('open',!!open);backdrop.classList.toggle('visible',!!open);menuButton.setAttribute('aria-expanded',String(!!open));document.body.classList.toggle('wp-nav-open',!!open);};
-    menuButton.onclick=()=>setSidebarOpen(!sidebar.classList.contains('open'));
+    const smallViewport=()=>window.matchMedia('(max-width: 900px)').matches;
+    const setSidebarOpen=open=>{
+      const visible=!!open;
+      if(smallViewport()){
+        root.classList.remove('sidebar-collapsed');sidebar.classList.toggle('open',visible);backdrop.classList.toggle('visible',visible);document.body.classList.toggle('wp-nav-open',visible);
+      }else{
+        sidebar.classList.remove('open');backdrop.classList.remove('visible');document.body.classList.remove('wp-nav-open');root.classList.toggle('sidebar-collapsed',!visible);
+        try{localStorage.setItem('ldc-worker-sidebar-collapsed',visible?'0':'1');}catch(_){}
+      }
+      menuButton.setAttribute('aria-expanded',String(visible));menuButton.setAttribute('aria-label',visible?'Hide navigation':'Show navigation');menuButton.title=visible?'Hide navigation':'Show navigation';
+    };
+    const syncSidebarViewport=()=>{
+      if(smallViewport()){
+        root.classList.remove('sidebar-collapsed');sidebar.classList.remove('open');backdrop.classList.remove('visible');document.body.classList.remove('wp-nav-open');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open navigation');menuButton.title='Open navigation';
+      }else{
+        sidebar.classList.remove('open');backdrop.classList.remove('visible');document.body.classList.remove('wp-nav-open');let collapsed=false;try{collapsed=localStorage.getItem('ldc-worker-sidebar-collapsed')==='1';}catch(_){}root.classList.toggle('sidebar-collapsed',collapsed);menuButton.setAttribute('aria-expanded',String(!collapsed));menuButton.setAttribute('aria-label',collapsed?'Show navigation':'Hide navigation');menuButton.title=collapsed?'Show navigation':'Hide navigation';
+      }
+    };
+    menuButton.onclick=()=>{const visible=smallViewport()?sidebar.classList.contains('open'):!root.classList.contains('sidebar-collapsed');setSidebarOpen(!visible);};
     $('#wpSidebarClose').onclick=()=>setSidebarOpen(false);
     backdrop.onclick=()=>setSidebarOpen(false);
-    $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>setSidebarOpen(false)));
+    $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>{if(smallViewport())setSidebarOpen(false);}));
+    syncSidebarViewport();
     if(!workerGlobalNavEventsBound){
-      document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const activeSidebar=$('#wpSidebar');if(!activeSidebar)return;activeSidebar.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');});
-      window.addEventListener('resize',()=>{if(window.innerWidth>900){$('#wpSidebar')?.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');}});
+      document.addEventListener('keydown',event=>{if(event.key==='Escape'){const activeSidebar=$('#wpSidebar');if(activeSidebar)setSidebarOpen(false);}});
+      window.addEventListener('resize',syncSidebarViewport);
       workerGlobalNavEventsBound=true;
     }
     renderWorkerFooter();

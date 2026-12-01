@@ -126,22 +126,39 @@ function setAuthMessage(m){$('#authMessage').textContent=m;}
 
 // Dashboard navigation and permissions
 function setDashboardNav(open){
-  const nav=$('#dashboardSideNav'),backdrop=$('#dashboardNavBackdrop'),button=$('#dashboardMenuBtn');
-  if(!nav)return;
-  const isOpen=!!open;
-  nav.classList.toggle('open',isOpen);
-  backdrop?.classList.toggle('visible',isOpen);
+  const nav=$('#dashboardSideNav'),backdrop=$('#dashboardNavBackdrop'),button=$('#dashboardMenuBtn'),layout=$('.portal-layout');
+  if(!nav||!layout)return;
+  const isOpen=!!open,small=window.matchMedia('(max-width: 900px)').matches;
+  if(small){
+    layout.classList.remove('sidebar-collapsed');
+    nav.classList.toggle('open',isOpen);
+    backdrop?.classList.toggle('visible',isOpen);
+    document.body.classList.toggle('dashboard-nav-open',isOpen);
+  }else{
+    nav.classList.remove('open');backdrop?.classList.remove('visible');document.body.classList.remove('dashboard-nav-open');
+    layout.classList.toggle('sidebar-collapsed',!isOpen);
+    try{localStorage.setItem('ldc-legacy-sidebar-collapsed',isOpen?'0':'1');}catch(_){}
+  }
   button?.setAttribute('aria-expanded',String(isOpen));
-  document.body.classList.toggle('dashboard-nav-open',isOpen);
+  button?.setAttribute('aria-label',isOpen?(small?'Close menu':'Hide menu'):(small?'Open menu':'Show menu'));
+  const label=button?.querySelector('span');if(label)label.textContent=small?'Menu':(isOpen?'Hide menu':'Show menu');
 }
-$('#dashboardMenuBtn')?.addEventListener('click',()=>setDashboardNav(!$('#dashboardSideNav')?.classList.contains('open')));
+function syncDashboardNavViewport(){
+  const nav=$('#dashboardSideNav'),backdrop=$('#dashboardNavBackdrop'),button=$('#dashboardMenuBtn'),layout=$('.portal-layout');
+  if(!nav||!layout)return;
+  const small=window.matchMedia('(max-width: 900px)').matches;
+  if(small){layout.classList.remove('sidebar-collapsed');nav.classList.remove('open');backdrop?.classList.remove('visible');document.body.classList.remove('dashboard-nav-open');button?.setAttribute('aria-expanded','false');button?.setAttribute('aria-label','Open menu');const label=button?.querySelector('span');if(label)label.textContent='Menu';}
+  else{nav.classList.remove('open');backdrop?.classList.remove('visible');document.body.classList.remove('dashboard-nav-open');let collapsed=false;try{collapsed=localStorage.getItem('ldc-legacy-sidebar-collapsed')==='1';}catch(_){}layout.classList.toggle('sidebar-collapsed',collapsed);button?.setAttribute('aria-expanded',String(!collapsed));button?.setAttribute('aria-label',collapsed?'Show menu':'Hide menu');const label=button?.querySelector('span');if(label)label.textContent=collapsed?'Show menu':'Hide menu';}
+}
+$('#dashboardMenuBtn')?.addEventListener('click',()=>{const nav=$('#dashboardSideNav'),layout=$('.portal-layout'),small=window.matchMedia('(max-width: 900px)').matches;const currentlyVisible=small?!!nav?.classList.contains('open'):!layout?.classList.contains('sidebar-collapsed');setDashboardNav(!currentlyVisible);});
 $('#dashboardNavClose')?.addEventListener('click',()=>setDashboardNav(false));
 $('#dashboardNavBackdrop')?.addEventListener('click',()=>setDashboardNav(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setDashboardNav(false);});
-window.addEventListener('resize',()=>{if(window.innerWidth>900)setDashboardNav(false);});
+window.addEventListener('resize',syncDashboardNavViewport);
+syncDashboardNavViewport();
 $$('.nav-item').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.page)));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.go)));
-function goPage(name){if(!canOpenPage(name)){alert('Your administrator role does not include permission to access this section.');return;}setDashboardNav(false);activePage=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));renderPage(name);window.scrollTo({top:0,behavior:'smooth'});}
+function goPage(name){if(!canOpenPage(name)){alert('Your administrator role does not include permission to access this section.');return;}if(window.matchMedia('(max-width: 900px)').matches)setDashboardNav(false);activePage=name;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));renderPage(name);window.scrollTo({top:0,behavior:'smooth'});}
 function canOpenPage(name){const map={workers:'view_workers',administrators:'owner',adminRoles:'owner',workerRoles:null,departments:'view_departments',salaries:'view_salary',attendance:'manage_attendance',reports:'view_reports',audit:'view_audit',myRole:null,overview:null};if(map[name]==='owner')return isOwner();if(!map[name])return true;return hasPermission(map[name]);}
 function showDashboard(){ $('#authView').classList.add('hidden');$('#dashboardView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');$('#sessionName').classList.remove('hidden');$('#sessionName').textContent=current.username;$('#helloTitle').textContent=`Welcome, ${current.username}`;$('#welcomeText').textContent=current.isOwner?'Primary owner access — full control of the workers database.':current.isAdmin?`Administrator · ${current.adminRole||'No role title'}`:`Your assigned role is ${current.role}.`;$('#accountStatus').textContent=current.isOwner?'ADMIN OWNER 1':current.isAdmin?'ADMINISTRATOR':current.status==='pending'?'PENDING APPROVAL':'WORKER';$('#accountStatus').className='status-pill '+(current.status==='pending'?'pending':'');$('#ownerBanner').classList.toggle('hidden',!isOwner());$('#newWorkerBtn').classList.toggle('hidden',!hasPermission('manage_workers'));$$('[data-owner="true"]').forEach(el=>el.classList.toggle('hidden',!isOwner()));$$('[data-permission]').forEach(el=>el.classList.toggle('hidden',!hasPermission(el.dataset.permission)));$$('[data-go]').forEach(el=>el.classList.toggle('hidden',el.dataset.owner==='true'&&!isOwner()||(el.dataset.permission&&!hasPermission(el.dataset.permission))));renderStats();goPage('overview');}
 function renderStats(){const workers=db.users.filter(u=>!u.isOwner);$('#workersCount').textContent=workers.length;$('#departmentsCount').textContent=db.departments.length;$('#adminsCount').textContent=db.users.filter(u=>u.isAdmin&&!u.isOwner).length;$('#pendingCount').textContent=workers.filter(u=>u.status==='pending').length;$('#overviewGreeting').textContent=current.isOwner?'Welcome, LDC G.O':`Welcome, ${current.fullName||current.username}`;$('#overviewDescription').textContent=current.isAdmin?'Use your assigned administration permissions to carry out church database responsibilities.':'Review your assigned role, job description, and account status.';}
