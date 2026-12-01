@@ -110,7 +110,13 @@
       {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']},
       {title:'STAFF REQUESTS',ids:['admin-request-submission']}
     ];
-    const navMarkup=navGroups.map(group=>{const items=visibleNav.filter(item=>group.ids.includes(item[0]));if(!items.length)return '';return `<section class="wp-nav-group"><div class="wp-sidebar-caption">${group.title}</div><div class="wp-nav">${items.map(([id,icon,label,url])=>{const isAttendance=id==='update-church-attendance';const disabled=isAttendance&&(!isPastor||!workerIsActive);return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;}).join('')}</div></section>`;}).join('');
+    const navMarkup=navGroups.map((group,index)=>{
+      const items=visibleNav.filter(item=>group.ids.includes(item[0]));if(!items.length)return '';
+      const key=`group-${index}`;let saved=null;try{saved=localStorage.getItem(`ldc-worker-nav-${key}`);}catch(_){}
+      const containsActive=items.some(item=>page===item[0]);const expanded=containsActive||saved==='1'||(saved===null&&index===0);
+      const groupId=`workerNavGroup${index}`;
+      return `<section class="wp-nav-group${expanded?'':' collapsed'}" data-nav-group="${key}"><button class="wp-sidebar-caption wp-nav-group-toggle" type="button" aria-expanded="${expanded}" aria-controls="${groupId}"><span>${group.title}</span><span class="wp-nav-chevron" aria-hidden="true">⌄</span></button><div class="wp-nav" id="${groupId}" ${expanded?'':'hidden'}>${items.map(([id,icon,label,url])=>{const isAttendance=id==='update-church-attendance';const disabled=isAttendance&&(!isPastor||!workerIsActive);return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;}).join('')}</div></section>`;
+    }).join('');
     root.innerHTML=`
       <aside class="wp-sidebar" id="wpSidebar">
         <div class="wp-sidebar-head"><a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a><button class="wp-sidebar-close" id="wpSidebarClose" type="button" aria-label="Close navigation">×</button></div>
@@ -145,6 +151,13 @@
     $('#wpSidebarClose').onclick=()=>setSidebarOpen(false);
     backdrop.onclick=()=>setSidebarOpen(false);
     $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>{if(smallViewport())setSidebarOpen(false);}));
+    $$('.wp-nav-group-toggle',sidebar).forEach(toggle=>toggle.addEventListener('click',()=>{
+      const group=toggle.closest('.wp-nav-group'),links=group?.querySelector('.wp-nav');
+      if(!group||!links)return;
+      const expanded=toggle.getAttribute('aria-expanded')!=='true';
+      toggle.setAttribute('aria-expanded',String(expanded));group.classList.toggle('collapsed',!expanded);links.hidden=!expanded;
+      try{localStorage.setItem(`ldc-worker-nav-${group.dataset.navGroup}`,expanded?'1':'0');}catch(_){}
+    }));
     syncSidebarViewport();
     if(!workerGlobalNavEventsBound){
       document.addEventListener('keydown',event=>{if(event.key==='Escape'){const activeSidebar=$('#wpSidebar');if(activeSidebar)setSidebarOpen(false);}});
