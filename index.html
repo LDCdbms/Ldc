@@ -5,16 +5,15 @@
 <meta name="theme-color" content="#162b48">
 <title>The Latter Day Church of Christ | Workers Database</title>
 <link rel="stylesheet" href="Css/styles.css">
-<link rel="stylesheet" href="Css/login-page.css?v=20261201-hide-auth-status">
+<link rel="stylesheet" href="Css/login-page.css">
 <link rel="stylesheet" href="Css/page-states.css?v=20261130-states-2">
 <script src="Js/page-states.js?v=20261130-states-2"></script>
-  <link rel="stylesheet" href="Css/auth-status-visibility.css?v=20261201-hide-auth-status">
 </head>
 <body>
 <div class="app-shell">
 <header class="topbar">
   <div class="brand"><img src="assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><strong>The Latter Day Church of Christ</strong><small>Workers & Ministry Database</small></div></div>
-  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
+  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span class="demo-pill" id="connectionModePill">SUPABASE SETUP REQUIRED</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
 </header>
 <main>
 <section id="authView" class="auth-wrap login-auth-wrap">
@@ -277,7 +276,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Js/supabase-config.js"></script>
 <script src="Js/supabase-client.js"></script>
-<script src="Js/live-auth.js?v=20261201-hide-auth-status"></script>
+<script src="Js/live-auth.js?v=20261201-branchid-pastor-1"></script>
 <script src="Js/worldwide-location.js"></script>
 <script src="Js/roles.js"></script>
 <script src="Admin/admin-roles.js"></script>
