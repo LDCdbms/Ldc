@@ -58,3 +58,45 @@
 .ldc-worker-event-reminder small{color:#64748b}
 .ldc-reminder-pill{background:#fff1cf;color:#8a4b00;border-radius:20px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.08em}
 @media(max-width:640px){.ldc-event-reminder{align-items:flex-start;flex-wrap:wrap}.ldc-event-go-delete{margin-left:auto}.ldc-worker-event-reminder{align-items:flex-start}}
+
+
+/* LDC event draft workspace: clearer form sections and touch-friendly image selection */
+.ldc-event-editor-intro{margin:-3px 0 18px;padding:13px 15px;border:1px solid #e3e8f2;border-radius:12px;background:linear-gradient(100deg,#f6f8fd,#f7f5ff)}
+.ldc-event-editor-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:#eeeafd;color:#504193;font-size:10px;font-weight:900;letter-spacing:.1em}
+.ldc-event-editor-intro p{margin:8px 0 0;color:#59677f;font-size:12px;line-height:1.6}
+.ldc-event-editor{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ldc-event-form-section{min-width:0;padding:17px;border:1px solid #e4e8f0;border-radius:14px;background:#fff}
+.ldc-event-form-section-heading{display:flex;align-items:flex-start;gap:11px;margin:0 0 15px}
+.ldc-event-form-section-heading>span{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:10px;background:#eeeafd;color:#5142a5;font-size:11px;font-weight:900}
+.ldc-event-form-section-heading h3{margin:1px 0 3px;color:#1d2b49;font-size:14px;line-height:1.3}
+.ldc-event-form-section-heading p{margin:0;color:#718097;font-size:11px;line-height:1.5;font-weight:400}
+.ldc-event-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px;min-width:0}
+.ldc-event-form-grid .field{font-size:12px;gap:7px}
+.ldc-event-form-grid .field>span,.ldc-event-file-field>span{font-size:12px;color:#46536b}
+.ldc-event-form-grid .field input,.ldc-event-form-grid .field select,.ldc-event-form-grid .field textarea,.ldc-event-file-field input[type=file]{min-height:44px;border:1px solid #d9e0eb;border-radius:10px;padding:11px 12px;font-size:14px;color:#1d2b49;background:#fff}
+.ldc-event-form-grid .field textarea{min-height:112px;line-height:1.5}
+.ldc-event-form-grid .field small,.ldc-event-file-field small{font-size:11px;line-height:1.5;color:#78849a}
+.ldc-event-form-grid .field.wide{grid-column:1/-1}
+.ldc-event-file-field{display:flex;max-width:100%;gap:8px;font-size:12px}
+.ldc-event-file-field input[type=file]{width:100%;min-width:0;padding:8px;background:#f9faff}
+.ldc-event-file-field input[type=file]::file-selector-button{margin-right:11px;border:0;border-radius:8px;padding:8px 11px;background:#5142a5;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.ldc-event-editor-preview{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:62px;margin-top:11px;padding:10px 12px;border:1px dashed #cbd4e2;border-radius:12px;background:#fafbfe;color:#718097;font-size:11px}
+.ldc-event-editor-preview img{width:min(100%,260px);max-height:165px;object-fit:cover;border-radius:10px;border:1px solid #dfe5ed}
+.ldc-event-preview-empty{display:inline-flex;align-items:center;gap:8px;color:#78849a}
+.ldc-event-preview-selected{color:#176b45;font-weight:800}
+.ldc-event-remove-image{display:inline-flex;align-items:center;gap:9px;margin-top:12px;color:#a12d2d;font-size:12px;font-weight:700}
+.ldc-event-remove-image input{width:17px;height:17px;accent-color:#a12d2d}
+.ldc-event-editor-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:4px}
+.ldc-event-editor-actions .btn{min-height:44px;padding:11px 18px;font-size:13px}
+.ldc-event-editor-save-note{color:#748097;font-size:11px;line-height:1.5}
+.ldc-event-editor-feedback{margin:0;min-height:18px}
+@media(max-width:620px){
+  .ldc-event-form-section{padding:14px 12px}
+  .ldc-event-form-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ldc-event-form-grid .field.wide{grid-column:auto}
+  .ldc-event-editor-actions{align-items:stretch;flex-direction:column}
+  .ldc-event-editor-actions .btn{width:100%;min-height:46px}
+  .ldc-event-editor-save-note{text-align:center}
+  .ldc-event-editor-preview img{width:100%;max-width:100%;max-height:190px}
+  .ldc-event-file-field input[type=file]{font-size:12px}
+}
