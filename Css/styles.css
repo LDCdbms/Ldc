@@ -41,3 +41,23 @@ img[src*="church-logo"],.brand img,.admin-brand img,.ca-brand img{animation:ldcL
   .dashboard-nav-backdrop.visible{opacity:1;visibility:visible}
   body.dashboard-nav-open{overflow:hidden}
 }
+
+
+/* Desktop and mobile navigation controls for the legacy combined dashboard. */
+.dashboard-menu-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:1px solid #ddd7ef;background:#f4f1fb;color:#3e2d75;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:850;cursor:pointer;white-space:nowrap}
+.portal-layout{transition:grid-template-columns .22s ease;min-width:0}
+.portal-layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+.portal-layout.sidebar-collapsed>.side-nav{display:none}
+.portal-layout>.page-area{min-width:0}
+@media(max-width:900px){
+ .dashboard-menu-btn{display:inline-flex}
+ .portal-layout{display:block}
+ .portal-layout.sidebar-collapsed{display:block}
+ .portal-layout.sidebar-collapsed>.side-nav{display:flex}
+ .side-nav{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(315px,88vw);height:100dvh;max-height:100dvh;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;padding:17px 12px 22px;border:0;border-radius:0 19px 19px 0;box-shadow:18px 0 45px rgba(20,20,45,.25);transform:translateX(-105%);transition:transform .24s ease;background:linear-gradient(165deg,#172847 0%,#20274c 58%,#38275f 100%)}
+ .side-nav.open{transform:translateX(0)}
+ .side-nav-close{display:inline-flex}
+ .dashboard-nav-backdrop{position:fixed;inset:0;z-index:75;display:block;border:0;padding:0;background:rgba(12,19,36,.48);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+ .dashboard-nav-backdrop.visible{opacity:1;visibility:visible}
+ body.dashboard-nav-open{overflow:hidden}
+}

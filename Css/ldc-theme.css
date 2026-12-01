@@ -1,0 +1,45 @@
+/* LDC theme system: light remains the default; dark preference is stored across pages. */
+.ldc-theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 13px;border:1px solid #d7ddea;border-radius:11px;background:#fff;color:#263653;font-size:12px;font-weight:850;cursor:pointer;box-shadow:0 4px 14px rgba(20,35,65,.07);transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.ldc-theme-toggle:hover{transform:translateY(-1px);border-color:#a9a1d0}
+.login-form-area{position:relative}
+.login-form-area>.ldc-theme-toggle{align-self:flex-end;margin:-8px 0 15px}
+.admin-login-wrap>.ldc-theme-toggle{position:fixed;top:17px;right:18px;z-index:1000}
+@media(max-width:620px){.login-form-area>.ldc-theme-toggle{margin:-7px 0 11px}.admin-login-wrap>.ldc-theme-toggle{top:10px;right:10px;min-height:36px;padding:7px 10px}.admin-login-wrap{padding:58px 14px 20px!important}.admin-login-card{padding:25px 19px!important}}
+
+:root[data-ldc-theme="dark"]{color-scheme:dark;--admin-ink:#edf2fb;--admin-muted:#aab6c9;--admin-line:#344156;--admin-bg:#0e1522;--admin-panel:#182337;--admin-primary:#a99bef;--admin-primary-deep:#7a68c4;--admin-shadow:0 14px 36px rgba(0,0,0,.22);--bg:#0e1522;--white:#182337;--text:#edf2fb;--muted:#aab6c9;--line:#344156;--navy:#e8eef9;--purple:#a99bef}
+:root[data-ldc-theme="dark"] body{background:#0e1522!important;color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .admin-main,:root[data-ldc-theme="dark"] .admin-content,:root[data-ldc-theme="dark"] .wp-shell,:root[data-ldc-theme="dark"] .wp-main,:root[data-ldc-theme="dark"] .wp-content,:root[data-ldc-theme="dark"] .app-shell{background:#0e1522!important;color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .admin-topbar,:root[data-ldc-theme="dark"] .wp-topbar,:root[data-ldc-theme="dark"] .topbar{background:rgba(20,30,47,.97)!important;border-color:#344156!important;color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .admin-topbar b,:root[data-ldc-theme="dark"] .wp-topbar-title strong,:root[data-ldc-theme="dark"] .brand strong,:root[data-ldc-theme="dark"] .dashboard-head h1,:root[data-ldc-theme="dark"] .page-heading h2{color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .admin-panel,:root[data-ldc-theme="dark"] .panel,:root[data-ldc-theme="dark"] .form-card,:root[data-ldc-theme="dark"] .wp-panel,:root[data-ldc-theme="dark"] .wp-metric-grid article,:root[data-ldc-theme="dark"] .wp-role-card,:root[data-ldc-theme="dark"] .metric-card,:root[data-ldc-theme="dark"] .stat,:root[data-ldc-theme="dark"] .report-card,:root[data-ldc-theme="dark"] .branch-card,:root[data-ldc-theme="dark"] .announcement-card,:root[data-ldc-theme="dark"] .admin-role-card,:root[data-ldc-theme="dark"] .worker-role-card,:root[data-ldc-theme="dark"] .modal,:root[data-ldc-theme="dark"] .side-nav{background:#182337!important;border-color:#344156!important;color:#e5ecf8!important;box-shadow:0 8px 22px rgba(0,0,0,.16)!important}
+:root[data-ldc-theme="dark"] .panel h2,:root[data-ldc-theme="dark"] .panel h3,:root[data-ldc-theme="dark"] .form-card h2,:root[data-ldc-theme="dark"] .wp-panel h2,:root[data-ldc-theme="dark"] .wp-panel h3,:root[data-ldc-theme="dark"] .wp-role-card h2,:root[data-ldc-theme="dark"] .metric-card strong,:root[data-ldc-theme="dark"] .stat strong,:root[data-ldc-theme="dark"] .admin-role-card h3,:root[data-ldc-theme="dark"] .worker-role-card h3{color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .muted,:root[data-ldc-theme="dark"] .wp-muted,:root[data-ldc-theme="dark"] .page-heading p,:root[data-ldc-theme="dark"] .wp-page-head p,:root[data-ldc-theme="dark"] .feed-item p,:root[data-ldc-theme="dark"] .role-card p,:root[data-ldc-theme="dark"] .role-card li,:root[data-ldc-theme="dark"] .wp-role-card p,:root[data-ldc-theme="dark"] .wp-role-card li{color:#aab6c9!important}
+:root[data-ldc-theme="dark"] input,:root[data-ldc-theme="dark"] select,:root[data-ldc-theme="dark"] textarea,:root[data-ldc-theme="dark"] .field input,:root[data-ldc-theme="dark"] .field select,:root[data-ldc-theme="dark"] .field textarea,:root[data-ldc-theme="dark"] .toolbar input,:root[data-ldc-theme="dark"] .toolbar select,:root[data-ldc-theme="dark"] .wp-form input,:root[data-ldc-theme="dark"] .wp-toolbar input,:root[data-ldc-theme="dark"] .modal input,:root[data-ldc-theme="dark"] .modal select,:root[data-ldc-theme="dark"] .modal textarea{background:#101b2c!important;border-color:#3a4a63!important;color:#edf2fb!important}
+:root[data-ldc-theme="dark"] input::placeholder,:root[data-ldc-theme="dark"] textarea::placeholder{color:#7f8ba1!important}
+:root[data-ldc-theme="dark"] th{background:#202e44!important;color:#c6d0e0!important;border-color:#344156!important}
+:root[data-ldc-theme="dark"] td{color:#e0e8f4!important;border-color:#344156!important}
+:root[data-ldc-theme="dark"] tbody tr:hover td{background:#202e44!important}
+:root[data-ldc-theme="dark"] .table-scroll,:root[data-ldc-theme="dark"] .table-scroll table,:root[data-ldc-theme="dark"] .table-wrap{border-color:#344156!important}
+:root[data-ldc-theme="dark"] .btn,:root[data-ldc-theme="dark"] .wp-secondary,:root[data-ldc-theme="dark"] .wp-logout,:root[data-ldc-theme="dark"] .icon-button,:root[data-ldc-theme="dark"] .ghost,:root[data-ldc-theme="dark"] .ldc-theme-toggle{background:#24334b!important;border-color:#43536e!important;color:#f0f4fb!important}
+:root[data-ldc-theme="dark"] .btn.primary,:root[data-ldc-theme="dark"] .primary,:root[data-ldc-theme="dark"] .wp-primary{background:#6b58bd!important;border-color:#6b58bd!important;color:#fff!important}
+:root[data-ldc-theme="dark"] .tabs,:root[data-ldc-theme="dark"] .auth-tabs{background:#182337!important;border-color:#344156!important}
+:root[data-ldc-theme="dark"] .tab{color:#b9c4d6!important}
+:root[data-ldc-theme="dark"] .tab.active{background:#293852!important;color:#eeeaff!important;border-color:#485674!important}
+:root[data-ldc-theme="dark"] .admin-login-wrap{background:radial-gradient(circle at 10% 10%,rgba(105,83,170,.18),transparent 23rem),linear-gradient(135deg,#0e1522,#151d2d 60%,#1e1930)!important}
+:root[data-ldc-theme="dark"] .admin-login-card,:root[data-ldc-theme="dark"] .login-card.auth-card{background:#182337!important;border-color:#344156!important;color:#edf2fb!important;box-shadow:0 24px 65px rgba(0,0,0,.35)!important}
+:root[data-ldc-theme="dark"] .login-form-area,:root[data-ldc-theme="dark"] .login-form-intro h2,:root[data-ldc-theme="dark"] .admin-login-card h1{color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .login-form-intro p,:root[data-ldc-theme="dark"] .admin-login-card>p:not(.password-recovery-inline):not(.form-feedback),:root[data-ldc-theme="dark"] .admin-login-card small,:root[data-ldc-theme="dark"] .small-note{color:#aab6c9!important}
+:root[data-ldc-theme="dark"] .login-form label,:root[data-ldc-theme="dark"] .admin-login-card .field{color:#dce5f3!important}
+:root[data-ldc-theme="dark"] .login-form input,:root[data-ldc-theme="dark"] .admin-login-card .field input{background:#101b2c!important;border-color:#3a4a63!important;color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .login-form input:focus,:root[data-ldc-theme="dark"] .admin-login-card .field input:focus{background:#111f34!important}
+:root[data-ldc-theme="dark"] .public-registration-note{border-color:#344156!important}
+:root[data-ldc-theme="dark"] .owner-login-note,:root[data-ldc-theme="dark"] .notice-card,:root[data-ldc-theme="dark"] .job-read-panel,:root[data-ldc-theme="dark"] .job-scroll,:root[data-ldc-theme="dark"] .wp-job-scroll{background:#202e44!important;border-color:#3a4a63!important;color:#dbe4f2!important}
+:root[data-ldc-theme="dark"] .welcome-panel,:root[data-ldc-theme="dark"] .wp-detail-grid>div,:root[data-ldc-theme="dark"] .department-chip,:root[data-ldc-theme="dark"] .admin-permission-group,:root[data-ldc-theme="dark"] .admin-permission-option{background:#202e44!important;border-color:#3a4a63!important;color:#dbe4f2!important}
+:root[data-ldc-theme="dark"] .wp-shortcuts a{background:#182337!important;border-color:#344156!important;color:#edf2fb!important}
+:root[data-ldc-theme="dark"] .wp-announcement-preview,:root[data-ldc-theme="dark"] .wp-announcement-actions{border-color:#344156!important}
+:root[data-ldc-theme="dark"] .ldc-global-footer,:root[data-ldc-theme="dark"] .wp-footer{color:#9aa8be!important;border-color:#344156!important}
+:root[data-ldc-theme="dark"] .admin-topbar .mobile-menu,:root[data-ldc-theme="dark"] .wp-menu-toggle,:root[data-ldc-theme="dark"] .dashboard-menu-btn{background:#263650!important;border-color:#43536e!important;color:#f0eaff!important}
+:root[data-ldc-theme="dark"] .side-nav .nav-item{color:#d6deed!important}
+:root[data-ldc-theme="dark"] .side-nav .nav-item:hover{background:#263650!important;color:#fff!important}
+:root[data-ldc-theme="dark"] .side-nav .nav-item.active{background:#6d5bb8!important;color:#fff!important}
+@media(prefers-reduced-motion:reduce){.ldc-theme-toggle,.admin-layout,.wp-shell,.portal-layout{transition:none!important}}
