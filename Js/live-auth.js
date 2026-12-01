@@ -181,10 +181,16 @@
   function updateModeLabel() {
     const label = document.getElementById('connectionModePill');
     if (!label) return;
+
+    // This indicator only reports whether the Supabase client loaded. It does
+    // not inspect a migration registry and must never claim that migrations
+    // are pending (or complete) based only on client configuration.
     const configured = !!window.LDC_SUPABASE_CLIENT;
-    label.textContent = configured ? 'SUPABASE AUTH · DATA MIGRATION PENDING' : 'SUPABASE SETUP REQUIRED';
+    label.textContent = configured ? 'SUPABASE AUTH CONFIGURED' : 'SUPABASE SETUP REQUIRED';
+    label.dataset.connectionState = configured ? 'configured' : 'missing-config';
+    label.setAttribute('aria-label', configured ? 'Supabase authentication configuration loaded' : 'Supabase setup required');
     label.title = configured
-      ? 'Sign-in and password recovery use Supabase Auth. Remaining dashboard records are still being migrated from browser storage.'
+      ? 'The Supabase project URL and public key loaded successfully. This does not verify that every SQL migration has been applied or that all dashboard data modules are cloud-backed.'
       : 'Add your Supabase project URL and anon/publishable key to Js/supabase-config.js.';
   }
 
