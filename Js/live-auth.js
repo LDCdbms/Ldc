@@ -184,13 +184,10 @@
   }
 
   function updateModeLabel() {
+    // Public login/home pages must not display internal migration/configuration labels.
+    // Keep this function for backwards compatibility with existing callers.
     const label = document.getElementById('connectionModePill');
-    if (!label) return;
-    const configured = !!window.LDC_SUPABASE_CLIENT;
-    label.textContent = configured ? 'SUPABASE AUTH · DATA MIGRATION PENDING' : 'SUPABASE SETUP REQUIRED';
-    label.title = configured
-      ? 'Sign-in and password recovery use Supabase Auth. Remaining dashboard records are still being migrated from browser storage.'
-      : 'Add your Supabase project URL and anon/publishable key to Js/supabase-config.js.';
+    if (label) label.remove();
   }
 
   window.LDC_LIVE_AUTH = { signIn, verifySession, signOut, updateModeLabel, isConfigured: () => !!window.LDC_SUPABASE_CLIENT };
