@@ -1,49 +1,110 @@
+/* LDC password recovery flow — Supabase Auth v2.
+ * A reset form is unlocked only by a verified recovery callback, never by an
+ * unrelated pre-existing sign-in session. No password is stored in browser storage.
+ */
 (() => {
   'use strict';
+
   const $ = (selector) => document.querySelector(selector);
-  const config = window.LDC_SUPABASE_CONFIG || {};
-  const isConfigured = !!window.LDC_SUPABASE_CLIENT;
-  const feedback = (el, message, isError = false) => {
-    if (!el) return;
-    el.textContent = message;
-    el.className = `ldc-auth-feedback ${isError ? 'error' : 'success'}`;
-  };
-  if (!isConfigured || !window.supabase?.createClient) {
-    const requestFeedback = $('#recoveryFeedback');
-    const resetState = $('#resetLinkState');
-    const message = 'Password recovery is not connected yet. Add your Supabase project URL and anon/publishable key in Js/supabase-config.js, then configure the Supabase Auth email template and redirect URL.';
-    if (requestFeedback) feedback(requestFeedback, message, true);
-    if (resetState) feedback(resetState, message, true);
-    return;
+  const supabase = window.LDC_SUPABASE_CLIENT;
+  const page = document.body?.dataset?.authPage;
+  const SESSION_KEY = 'latterday_workers_auth_session_v1';
+
+  function feedback(element, message, isError = false) {
+    if (!element) return;
+    element.textContent = message;
+    element.className = `ldc-auth-feedback ${isError ? 'error' : 'success'}`;
+    element.setAttribute('role', 'status');
+    element.setAttribute('aria-live', 'polite');
   }
 
-  const supabase = window.LDC_SUPABASE_CLIENT;
-  const page = document.body.dataset.authPage;
+  function messageForError(error) {
+    const raw = String(error?.message || error || '');
+    const lower = raw.toLowerCase();
+    if (/redirect.*(not allowed|allow.?list|whitelist)|not in.*redirect/i.test(raw)) {
+      return 'The password-reset return address is not approved in Supabase. In Authentication → URL Configuration, add https://ldc.ldcdbms.workers.dev/password-reset.html?recovery=1 to Redirect URLs, then try again.';
+    }
+    if (/email address not authorized|email_address_not_authorized/i.test(raw)) {
+      return 'Supabase is blocking this email recipient. Configure a custom SMTP provider in Supabase Authentication → SMTP Settings; the built-in test email service only sends to project team addresses.';
+    }
+    if (/over_email_send_rate_limit|email rate limit exceeded|rate limit/i.test(raw)) {
+      return 'Supabase has reached its email sending limit. Wait before trying again, or configure a custom SMTP provider and adjust the Auth email rate limit.';
+    }
+    if (/smtp|mail.*(send|deliver)|email.*(send|deliver)/i.test(raw)) {
+      return `Supabase could not send the recovery email: ${raw}`;
+    }
+    if (/invalid.*(otp|token)|expired|already.*used|flow state.*not found/i.test(raw)) {
+      return 'This password-reset link is invalid, expired, or has already been used. Return to Forgot Password and request a fresh link.';
+    }
+    return raw || 'The password-recovery request could not be completed. Please try again.';
+  }
+
+  function urlParams() {
+    const query = new URLSearchParams(window.location.search || '');
+    const hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    return { query, hash };
+  }
+
+  function callbackError() {
+    const { query, hash } = urlParams();
+    const code = query.get('error_code') || hash.get('error_code') || query.get('error') || hash.get('error');
+    const description = query.get('error_description') || hash.get('error_description');
+    if (!code && !description) return '';
+    return messageForError(description || code);
+  }
+
+  if (!supabase?.auth) {
+    const text = 'Password recovery is not connected. Confirm that Supabase project URL and publishable/anon key are configured in Js/supabase-config.js, and that the Supabase client scripts load before this page script.';
+    if (page === 'request') feedback($('#recoveryFeedback'), text, true);
+    if (page === 'reset') feedback($('#resetLinkState'), text, true);
+    return;
+  }
 
   if (page === 'request') {
     const form = $('#recoveryRequestForm');
     const output = $('#recoveryFeedback');
     const emailInput = form?.querySelector('input[name="email"]');
+    if (!form || !emailInput) return;
+
     const presetEmail = new URLSearchParams(window.location.search).get('email');
-    if (emailInput && presetEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(presetEmail)) emailInput.value = presetEmail.toLowerCase();
-    form?.addEventListener('submit', async (event) => {
+    if (presetEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(presetEmail)) {
+      emailInput.value = presetEmail.trim().toLowerCase();
+    }
+
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const email = String(new FormData(form).get('email') || '').trim().toLowerCase();
-      if (!email) return feedback(output, 'Enter the email address on your account.', true);
+      const email = String(emailInput.value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        feedback(output, 'Enter the valid email address registered to your LDC account.', true);
+        emailInput.focus();
+        return;
+      }
+
       const button = form.querySelector('button[type="submit"]');
-      button.disabled = true;
-      button.textContent = 'Sending…';
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Sending…';
+      }
+      feedback(output, 'Submitting your secure recovery request…');
+
       try {
-        const redirectTo = new URL('password-reset.html', window.location.href).toString();
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+        const redirect = new URL('./password-reset.html', window.location.href);
+        redirect.searchParams.set('recovery', '1');
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: redirect.toString()
+        });
         if (error) throw error;
-        form.reset();
-        feedback(output, 'If an account is registered with that email, a secure password-reset link has been sent. Check your inbox and spam folder.');
+
+        // Supabase intentionally returns success for unknown addresses to prevent
+        // account enumeration. Keep the email visible so the user can retry safely.
+        feedback(output, 'Request submitted. If this email belongs to an LDC account, Supabase will send a password-reset link. Check Inbox, Spam and Promotions. If nothing arrives, the Supabase SMTP and redirect settings must be checked.');
       } catch (error) {
-        feedback(output, error?.message || 'We could not send the reset email. Please try again or contact church administration.', true);
+        feedback(output, messageForError(error), true);
       } finally {
-        button.disabled = false;
-        button.textContent = 'Send password-reset link';
+        if (button) {
+          button.disabled = false;
+          button.textContent = 'Send password-reset link';
+        }
       }
     });
     return;
@@ -53,48 +114,124 @@
     const form = $('#passwordResetForm');
     const state = $('#resetLinkState');
     const output = $('#passwordResetFeedback');
-    let recoveryReady = false;
-    const showForm = () => {
-      recoveryReady = true;
-      if (state) state.hidden = true;
-      if (form) form.hidden = false;
-    };
-    const authListener = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === 'PASSWORD_RECOVERY' || session) && session) showForm();
-    });
-    Promise.resolve(supabase.auth.getSession()).then(({ data, error }) => {
-      if (!error && data?.session) showForm();
-      else setTimeout(() => {
-        if (!recoveryReady) feedback(state, 'This password-reset link is invalid or has expired. Request a new link from the Forgot Password page.', true);
-      }, 1200);
-    }).catch(() => feedback(state, 'This password-reset link could not be verified. Request a new link.', true));
+    if (!form || !state || !output) return;
 
-    form?.addEventListener('submit', async (event) => {
+    let recoveryReady = false;
+    let disposed = false;
+    let pollTimer = null;
+    const { query, hash } = urlParams();
+    // The recovery=1 marker is included in our redirectTo URL and survives the
+    // SDK's URL cleanup. It also avoids a race if supabase-js processes the link
+    // before this page script subscribes to PASSWORD_RECOVERY.
+    const recoveryCallbackExpected = query.get('recovery') === '1';
+
+    const err = callbackError();
+    if (err) {
+      feedback(state, err, true);
+      return;
+    }
+
+    function showForm() {
+      if (recoveryReady || disposed) return;
+      recoveryReady = true;
+      if (pollTimer) clearTimeout(pollTimer);
+      state.hidden = true;
+      form.hidden = false;
+      form.querySelector('input[name="password"]')?.focus({ preventScroll: true });
+    }
+
+    function showExpired() {
+      if (recoveryReady || disposed) return;
+      feedback(state, 'We could not verify a password-reset link for this page. Open the most recent LDC recovery email on this device. If the link has expired or was already used, return to Forgot Password and request another one.', true);
+    }
+
+    // Supabase emits PASSWORD_RECOVERY after successfully processing the email link.
+    // Do not accept a generic SIGNED_IN event or any old browser session as proof.
+    const authSubscription = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session) showForm();
+    })?.data?.subscription;
+
+    async function verifyCallback(attempt = 0) {
+      if (recoveryReady || disposed) return;
+      if (!recoveryCallbackExpected) {
+        showExpired();
+        return;
+      }
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (data?.session) {
+          showForm();
+          return;
+        }
+      } catch (error) {
+        if (attempt >= 20) {
+          feedback(state, messageForError(error), true);
+          return;
+        }
+      }
+      if (attempt >= 20) {
+        showExpired();
+        return;
+      }
+      pollTimer = window.setTimeout(() => verifyCallback(attempt + 1), 350);
+    }
+
+    // Wait for supabase-js URL processing on slower mobile browsers. A callback
+    // can require an asynchronous PKCE exchange before getSession() returns.
+    verifyCallback();
+
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!recoveryReady) return feedback(output, 'Verify your recovery link before choosing a new password.', true);
+      if (!recoveryReady) {
+        feedback(output, 'Verify the recovery link from your LDC email before choosing a new password.', true);
+        return;
+      }
       const values = new FormData(form);
       const password = String(values.get('password') || '');
       const confirm = String(values.get('confirm') || '');
-      if (password.length < 8) return feedback(output, 'Use at least 8 characters for your new password.', true);
-      if (password !== confirm) return feedback(output, 'The two passwords do not match.', true);
+      if (password.length < 8) {
+        feedback(output, 'Use at least 8 characters for your new password.', true);
+        return;
+      }
+      if (password !== confirm) {
+        feedback(output, 'The new passwords do not match. Please enter them again.', true);
+        return;
+      }
+
       const button = form.querySelector('button[type="submit"]');
-      button.disabled = true;
-      button.textContent = 'Saving…';
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Saving…';
+      }
+      feedback(output, 'Updating your password…');
       try {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
-        await supabase.auth.signOut();
-        try { localStorage.removeItem('latterday_workers_auth_session_v1'); } catch (_) {}
+
+        // Password update has succeeded. Clear this browser session on a best-effort
+        // basis; a sign-out failure must not falsely report that the password failed.
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch (_) { /* update already succeeded */ }
+        try { localStorage.removeItem(SESSION_KEY); } catch (_) { /* optional legacy cache */ }
         form.reset();
         form.hidden = true;
         state.hidden = false;
-        feedback(state, 'Your password has been changed successfully. Return to the sign-in page and use your new password.');
+        feedback(state, 'Your LDC password has been changed successfully. Return to the sign-in page and use your new password.');
+        recoveryReady = false;
       } catch (error) {
-        feedback(output, error?.message || 'The password could not be changed. Request a fresh recovery link and try again.', true);
+        feedback(output, messageForError(error), true);
       } finally {
-        button.disabled = false;
-        button.textContent = 'Save new password';
+        if (button) {
+          button.disabled = false;
+          button.textContent = 'Save new password';
+        }
       }
     });
+
+    window.addEventListener('pagehide', () => {
+      disposed = true;
+      if (pollTimer) clearTimeout(pollTimer);
+      try { authSubscription?.unsubscribe(); } catch (_) { /* no-op */ }
+    }, { once: true });
   }
 })();
