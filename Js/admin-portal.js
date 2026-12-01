@@ -200,6 +200,7 @@
       <div class="notice-card admin-welcome-greeting"><b>${esc(greeting())}, ${esc(current.fullName||current.username)}.</b><span>Welcome to The Latter Day Church of Christ Admin Portal. Your administration workspace is ready.</span></div>
       ${isOwner()?`<div class="notice-card hr-dashboard-callout"><div><b>Staff Requests & HR</b><span>Review retirement, transfer, leave and resignation applications submitted by workers and administrators.</span></div><span class="badge pending" id="hrPendingRequestsCount">Checking pending requests…</span><a class="btn primary" href="hr-request-review.html">Open HR request inbox →</a></div>`:''}
       ${eventCalendarMarkup()}
+      ${isOwner()?`<section class="panel ldc-go-classification-panel"><div class="panel-header"><h2>Membership Classification Analytics</h2><a class="btn" href="church-membership-analytics.html">Open detailed analytics →</a></div><div id="ldcGoMembershipClassification" class="ldc-go-classification-content"><p class="muted">Loading live membership classification totals…</p></div></section>`:''}
       <div class="metric-grid">${metric('Total workers',ws.length,'All worker records')}${metric('Active workers',active,'Currently serving')}${metric('Pending registrations',pending,'Awaiting account approval')}${metric('Pending profile requests',pendingProfiles,'Awaiting review')}${metric('Pastor attendance submissions',pastorAttendancePending,'Sent directly to Admin Owner 1')}${metric('Open monitoring flags',openFlags,'Require follow-up')}${metric('Church branches',db.branches.length,'Registered locations')}</div>
       ${panel('Quick shortcuts',`<div class="admin-shortcut-groups">${shortcutGroups}</div>`)}
       <div class="overview-bottom">${panel('Recent church announcements',db.announcements.slice(0,4).map(a=>`<article class="feed-item"><strong>${esc(a.title)}</strong><p>${esc(a.body)}</p><small>${esc(a.audience||'all')} · ${niceDate(a.publishedAt||a.createdAt)}</small></article>`).join('')||'<p class="muted">No announcements have been published yet.</p>')}${panel('Administration reminders',`<ul class="reminder-list"><li>Check monthly verification before preparing payroll.</li><li>Review profile and worker registration requests promptly.</li><li>Attendance concerns require investigation; they do not automatically prove misconduct.</li><li>Keep worker information and salary records confidential.</li></ul>`)}</div>`;
@@ -312,6 +313,30 @@
     tryAutoAdminGreeting();
   }
   async function logout(){addAudit('Administrator signed out','Admin Portal logout');await window.LDC_LIVE_AUTH?.signOut();try{localStorage.removeItem(SESSION);}catch(e){}location.href='login.html';}
+  const LDC_MEMBER_CLASSIFICATIONS=[['core','Core','#6C5CE7'],['committed','Committed','#00B894'],['congregation','Congregation','#0984E3'],['community','Community','#FDCB6E'],['crowd','Crowd','#E17055']];
+  let ldcGoClassificationMembers=[],ldcGoClassificationBranches=[];
+  function renderGoMembershipClassification(){
+    const root=$('#ldcGoMembershipClassification');if(!root)return;
+    const selected=root.querySelector('#ldcGoMembershipBranch')?.value||'all';
+    const branchRows=ldcGoClassificationBranches.map(b=>{const ms=ldcGoClassificationMembers.filter(m=>String(m.branch_id)===String(b.id));const counts=LDC_MEMBER_CLASSIFICATIONS.map(([key,label,color])=>({key,label,color,count:ms.filter(m=>(m.membership_category||'crowd')===key).length}));return {id:b.id,name:b.branch_name,total:ms.length,counts};});
+    const members=selected==='all'?ldcGoClassificationMembers:ldcGoClassificationMembers.filter(m=>String(m.branch_id)===String(selected));
+    const counts=LDC_MEMBER_CLASSIFICATIONS.map(([key,label,color])=>({key,label,color,count:members.filter(m=>(m.membership_category||'crowd')===key).length}));const total=members.length;
+    const pct=count=>total?(count/total*100):0;
+    const conic=counts.reduce((state,x)=>{const begin=state.end;state.parts.push(`${x.color} ${begin}% ${begin+pct(x.count)}%`);state.end+=pct(x.count);return state;},{parts:[],end:0});
+    const cards=counts.map(x=>`<article class="ldc-go-class-card"><span><i style="background:${x.color}"></i>${x.label}</span><strong>${x.count.toLocaleString()}</strong><small>${pct(x.count).toFixed(1)}% of ${total.toLocaleString()} members</small></article>`).join('');
+    const branchBars=branchRows.map(b=>`<div class="ldc-go-branch-row"><div><b>${esc(b.name)}</b><small>${b.total.toLocaleString()} members${!['active',''].includes(String(ldcGoClassificationBranches.find(x=>String(x.id)===String(b.id))?.branch_status||'active').toLowerCase())?' · '+esc(ldcGoClassificationBranches.find(x=>String(x.id)===String(b.id))?.branch_status):''}</small></div><div class="ldc-go-stackbar" role="img" aria-label="${esc(b.name)} category distribution">${b.counts.map(x=>`<span style="width:${b.total?x.count/b.total*100:0}%;background:${x.color}" title="${x.label}: ${x.count}"></span>`).join('')}</div><div class="ldc-go-branch-counts">${b.counts.map(x=>`<span>${x.label}: <b>${x.count.toLocaleString()}</b> (${b.total?(x.count/b.total*100).toFixed(1):'0.0'}%)</span>`).join('')}</div></div>`).join('');
+    root.innerHTML=`<div class="ldc-go-class-toolbar"><label>Branch<select id="ldcGoMembershipBranch"><option value="all" ${selected==='all'?'selected':''}>All branches</option>${ldcGoClassificationBranches.map(b=>`<option value="${esc(b.id)}" ${selected===String(b.id)?'selected':''}>${esc(b.branch_name)}${!['active',''].includes(String(b.branch_status||'active').toLowerCase())?' · '+esc(b.branch_status):''}</option>`).join('')}</select></label><span>Total registered members: <b>${total.toLocaleString()}</b></span></div><div class="ldc-go-class-overview"><div class="ldc-go-donut" style="background:${total?`conic-gradient(${conic.parts.join(',')})`:'#edf0f6'}"><div><strong>${total.toLocaleString()}</strong><small>TOTAL MEMBERS</small></div></div><div class="ldc-go-class-cards">${cards}</div></div><div class="ldc-go-branch-comparison"><h3>Branch category comparison</h3>${branchBars||'<p class="muted">No branch records are available.</p>'}</div><p class="muted">Category percentages are calculated against the total registered members in the selected branch. Membership category is separate from operational member record status.</p>`;
+    root.querySelector('#ldcGoMembershipBranch')?.addEventListener('change',renderGoMembershipClassification);
+  }
+  async function loadGoMembershipClassification(){
+    if(!isOwner()||PAGE!=='overview')return;const root=$('#ldcGoMembershipClassification');if(!root)return;const client=window.LDC_SUPABASE_CLIENT;if(!client){root.innerHTML='<p class="muted">The live membership database is not available. Check Supabase configuration.</p>';return;}
+    try{
+      const [m,b]=await Promise.all([client.from('church_members').select('id,branch_id,membership_category'),client.from('church_branches').select('id,branch_name,branch_status').order('branch_name')]);
+      if(m.error)throw m.error;if(b.error)throw b.error;
+      ldcGoClassificationMembers=m.data||[];ldcGoClassificationBranches=(b.data||[]);renderGoMembershipClassification();
+    }catch(error){console.warn('LDC G.O membership classification analytics:',error);root.innerHTML=`<p class="error-text">Live membership analytics could not be loaded: ${esc(error.message||error)}. Run the membership classification SQL migration and reload.</p>`;}
+  }
+  function startGoMembershipClassificationLive(){if(!isOwner()||PAGE!=='overview'||window.__LDC_GO_MEMBER_CLASS_LIVE)return;window.__LDC_GO_MEMBER_CLASS_LIVE=true;let busy=false;const refresh=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true;try{await loadGoMembershipClassification();}finally{busy=false;}};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});window.setInterval(refresh,60000);try{window.LDC_SUPABASE_CLIENT?.channel('ldc-go-membership-classification-live').on('postgres_changes',{event:'*',schema:'public',table:'church_members'},refresh).subscribe();}catch(_){} }
   async function syncPendingHrRequestCount(){
     if(PAGE!=='overview'||!isOwner())return;
     const target=$('#hrPendingRequestsCount'),client=window.LDC_SUPABASE_CLIENT;
@@ -596,4 +621,5 @@
   startAdminCalendarLiveRefresh();
   startAdminAnnouncementLiveRefresh();
   render();
+  if(PAGE==='overview'&&isOwner()){await loadGoMembershipClassification();startGoMembershipClassificationLive();}
 })();
