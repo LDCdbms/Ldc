@@ -1,28 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="Js/ldc-theme.js?v=20261201-live-mobile-1"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#162b48">
 <title>The Latter Day Church of Christ | Workers Database</title>
-<link rel="stylesheet" href="Css/styles.css?v=20261201-live-mobile-1">
+<link rel="stylesheet" href="Css/styles.css">
 <link rel="stylesheet" href="Css/login-page.css">
 <link rel="stylesheet" href="Css/page-states.css?v=20261130-states-2">
 <script src="Js/page-states.js?v=20261130-states-2"></script>
-
-<link rel="icon" href="assets/church-favicon.ico?v=20261201" sizes="any">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/church-favicon-16.png?v=20261201">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/church-favicon-32.png?v=20261201">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/church-apple-touch-icon.png?v=20261201">
-<link rel="manifest" href="site.webmanifest?v=20261201">
-
-<link rel="stylesheet" href="Css/ldc-theme.css?v=20261201-live-mobile-1">
 </head>
 <body>
 <div class="app-shell">
 <header class="topbar">
   <div class="brand"><img src="assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><div><strong>The Latter Day Church of Christ</strong><small>Workers & Ministry Database</small></div></div>
-  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
+  <div class="top-actions"><button id="dashboardMenuBtn" class="dashboard-menu-btn hidden" type="button" aria-controls="dashboardSideNav" aria-expanded="false">☰ <span>Menu</span></button><span class="demo-pill" id="connectionModePill">SUPABASE SETUP REQUIRED</span><span id="sessionName" class="session-name hidden"></span><button id="logoutBtn" class="ghost hidden">Log out</button></div>
 </header>
 <main>
 <section id="authView" class="auth-wrap login-auth-wrap">
@@ -43,7 +34,6 @@
     </aside>
 
     <section class="login-form-area" aria-label="Account sign in">
-      <button class="ldc-theme-toggle" type="button" data-ldc-theme-toggle aria-pressed="false"><span data-ldc-theme-icon aria-hidden="true">☾</span><span data-ldc-theme-label>Dark theme</span></button>
       <div class="login-form-intro">
         <span class="login-form-kicker">WELCOME BACK</span>
         <h2>Sign in to continue</h2>
@@ -265,7 +255,7 @@
       </section>
 
       <section class="page" id="page-audit">
-        <div class="page-heading"><div><p class="eyebrow">ACCOUNTABILITY</p><h2>Audit log</h2><p class="muted">Review key account and administration actions recorded by the LDC administration system.</p></div></div>
+        <div class="page-heading"><div><p class="eyebrow">ACCOUNTABILITY</p><h2>Audit log</h2><p class="muted">Review key account and administration actions recorded by this demo.</p></div></div>
         <div class="panel"><div class="table-wrap"><table><thead><tr><th>Date & time</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditTable"></tbody></table></div></div>
       </section>
 
@@ -290,8 +280,8 @@
 <script src="Js/worldwide-location.js"></script>
 <script src="Js/roles.js"></script>
 <script src="Admin/admin-roles.js"></script>
-<script src="Js/app.js?v=20261201-live-mobile-1"></script>
-<script src="Js/site-footer.js"></script>
+<script src="Js/app.js?v=20261130-worker-login-fix"></script>
+<script src="Js/site-footer.js?v=20261201-workers-footer-live-3"></script>
 <script src="Js/worker-accountability.js"></script>
 <script src="Js/login-page-enhancements.js"></script>
 </body></html>
