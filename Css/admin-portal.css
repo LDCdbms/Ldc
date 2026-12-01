@@ -162,3 +162,32 @@ img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out 
 .nav-group-toggle[aria-expanded="true"] .nav-group-chevron{transform:rotate(180deg);}
 .nav-group.collapsed{margin-bottom:8px;}
 .nav-group{margin-bottom:12px;}
+
+
+/* LDC phone/tablet navigation discoverability and overflow protection (20261201-live-mobile-1). */
+.nav-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 11px;margin-bottom:7px;border-bottom:1px solid rgba(255,255,255,.12);color:#c6d0e4;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;}
+.nav-tools button{border:1px solid rgba(255,255,255,.26);border-radius:8px;background:rgba(255,255,255,.1);color:#fff;padding:7px 9px;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer;}
+.nav-tools button:hover{background:rgba(255,255,255,.18);}
+html,body,.admin-layout,.admin-main,.admin-content{min-width:0;max-width:100%;}
+.admin-content{overflow-x:hidden;}
+.table-scroll,.table-wrap,.table-responsive{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+@media(max-width:900px){
+ .admin-layout{width:100%;}
+ .admin-main{width:100%;min-width:0;}
+ .admin-topbar{width:100%;min-width:0;}
+ .admin-sidebar{padding-bottom:max(8px,env(safe-area-inset-bottom));}
+ .sidebar-scroll{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+}
+@media(max-width:620px){
+ .admin-topbar>div:first-of-type{flex:1;min-width:0;}
+ .admin-topbar>div:first-of-type b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+ .topbar-user{flex:0 0 auto;}
+ .topbar-user .audio-greeting-btn{display:none;}
+ .admin-content .page-heading{align-items:stretch;flex-direction:column;gap:10px;}
+ .admin-content .page-heading>.btn,.admin-content .page-heading>.primary{width:100%;}
+ .admin-content .form-actions>.btn{flex:1 1 140px;}
+ .admin-content input,.admin-content select,.admin-content textarea{max-width:100%;min-width:0;}
+ .admin-content .panel-header,.admin-content .toolbar{align-items:stretch;flex-direction:column;}
+ .admin-content .toolbar .btn{width:100%;}
+ .nav-tools{position:sticky;top:0;z-index:2;background:#20274c;}
+}

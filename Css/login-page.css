@@ -20,7 +20,7 @@ body:has(#authView:not(.hidden)){
 .topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid #e7ebf2}
 .brand img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid #dce2ed;box-shadow:0 3px 12px rgba(25,41,64,.08)}
 .brand strong{font-size:15px;letter-spacing:-.01em}
-.demo-pill{background:#fff5e8;color:#a85b22;border:1px solid #f2dfc8}
+
 main:has(#authView:not(.hidden)){width:min(1120px,94%);margin:clamp(18px,4vh,42px) auto 30px}
 .login-auth-wrap{display:grid;place-items:center;width:100%;}
 .login-card.auth-card{
@@ -134,7 +134,7 @@ main:has(#authView:not(.hidden)){width:min(1120px,94%);margin:clamp(18px,4vh,42p
   .brand img{width:43px;height:43px;flex:0 0 43px}
   .brand strong{font-size:12px;line-height:1.25;max-width:210px}
   .brand small{font-size:10px}
-  .demo-pill{font-size:8px;padding:6px 7px;letter-spacing:.04em}
+  
   .login-card.auth-card{border-radius:19px}
   .login-brand-panel{grid-template-columns:68px minmax(0,1fr);column-gap:12px;padding:17px 18px}
   .login-brand-orbit{width:68px;height:68px}
