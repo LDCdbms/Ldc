@@ -201,3 +201,12 @@ html, body { width: 100%; max-width: 100%; }
  body.wp-nav-open{overflow:hidden}
 }
 @media(min-width:901px){.wp-sidebar{height:100dvh}.wp-sidebar-close{display:inline-flex}}
+
+
+/* Compact, accessible collapsible groups in the worker sidebar. */
+.wp-nav-group .wp-sidebar-caption.wp-nav-group-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;text-align:left;cursor:pointer;padding:9px 9px 8px;color:#c3cce0;font:inherit;font-size:10px;font-weight:900;letter-spacing:1.35px;border-radius:8px;}
+.wp-nav-group .wp-sidebar-caption.wp-nav-group-toggle:hover{background:#ffffff12;color:#fff;}
+.wp-nav-group .wp-nav[hidden]{display:none!important;}
+.wp-nav-chevron{font-size:15px;line-height:1;transition:transform .18s ease;}
+.wp-nav-group-toggle[aria-expanded="true"] .wp-nav-chevron{transform:rotate(180deg);}
+.wp-nav-group{margin-bottom:8px;}

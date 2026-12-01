@@ -151,3 +151,14 @@ img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out 
  .admin-content{width:100%;max-width:none;padding:21px 17px}
  body.admin-nav-open{overflow:hidden}
 }
+
+
+/* Compact, accessible collapsible groups in the administrator sidebar. */
+.nav-group-title.nav-group-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:transparent;text-align:left;cursor:pointer;padding:9px 12px 8px;color:#aeb9d2;font:inherit;font-size:10px;font-weight:850;letter-spacing:1.25px;border-radius:8px;}
+.nav-group-title.nav-group-toggle:hover{background:rgba(255,255,255,.07);color:#fff;}
+.nav-group-links{display:flex;flex-direction:column;gap:2px;}
+.nav-group-links[hidden]{display:none!important;}
+.nav-group-chevron{font-size:15px;line-height:1;transition:transform .18s ease;opacity:.85;}
+.nav-group-toggle[aria-expanded="true"] .nav-group-chevron{transform:rotate(180deg);}
+.nav-group.collapsed{margin-bottom:8px;}
+.nav-group{margin-bottom:12px;}
