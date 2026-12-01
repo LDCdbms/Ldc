@@ -1,0 +1,25 @@
+/* LDC desktop first-paint recovery (v3). Keep authenticated content in the visible grid column. */
+html, body { min-height: 100%; }
+#adminRoot, #workerPortalRoot { min-height: 100vh; min-width: 0; }
+.admin-layout, .wp-shell, .portal-layout { min-width: 0; width: 100%; }
+.admin-main, .admin-content, #adminPageContent, .wp-main, .wp-content, .page-area { min-width: 0; max-width: 100%; }
+.admin-content, .wp-content { overflow-wrap: anywhere; }
+.admin-render-error, .admin-fatal-error { display: block; }
+.worker-portal-loading { min-height: 100vh; display: grid; place-items: center; }
+@media (min-width: 901px) {
+  .admin-layout { display: grid !important; grid-template-columns: minmax(250px, 286px) minmax(0, 1fr) !important; min-height: 100vh; }
+  .admin-layout > .admin-sidebar { grid-column: 1; grid-row: 1; min-width: 0; min-height: 100vh; }
+  .admin-layout > .admin-main { grid-column: 2; grid-row: 1; display: flex !important; flex-direction: column; min-width: 0; visibility: visible; opacity: 1; }
+  .admin-content { display: block; flex: 1 1 auto; width: 100%; min-width: 0; margin: 0 auto; }
+  #adminPageContent { display: block; width: 100%; min-width: 0; min-height: 220px; visibility: visible; opacity: 1; }
+  .wp-shell { display: grid !important; grid-template-columns: minmax(235px, 270px) minmax(0, 1fr) !important; min-height: 100vh; }
+  .wp-sidebar { grid-column: 1; grid-row: 1; min-width: 0; }
+  .wp-main { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; visibility: visible; opacity: 1; }
+  .wp-content { display: block; width: 100%; min-width: 0; flex: 1 1 auto; }
+  .portal-layout { display: grid; grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); min-height: 60vh; }
+  .portal-layout > .page-area { grid-column: 2; min-width: 0; visibility: visible; opacity: 1; }
+}
+@media (max-width: 900px) {
+  .admin-layout, .wp-shell, .portal-layout { width: 100%; min-width: 0; }
+  .admin-main, .wp-main, .admin-content, .wp-content { width: 100%; min-width: 0; }
+}
