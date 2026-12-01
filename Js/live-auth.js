@@ -39,6 +39,9 @@
     user.displayName = isOwner ? 'LDC G.O WORLDWIDE' : user.fullName;
     user.phone = profile?.phone || authUser.phone || existing?.phone || '';
     user.workerId = profile?.worker_code || existing?.workerId || '';
+    user.branchId = profile?.branch_id || existing?.branchId || existing?.assignedBranchId || existing?.assigned_branch_id || null;
+    user.assignedBranchId = profile?.branch_id || existing?.assignedBranchId || existing?.assigned_branch_id || existing?.branchId || null;
+    user.workerRoleId = profile?.worker_role_id || existing?.workerRoleId || null;
     user.role = role?.role_name || existing?.role || (isOwner ? 'Admin Owner' : 'Worker');
     user.department = profile?.department_name || existing?.department || '';
     user.status = profile?.approval_status || (portal === 'admin' ? 'active' : 'pending');
@@ -47,7 +50,9 @@
     user.adminRole = isOwner ? 'Admin Owner 1' : (membership ? (membership.admin_role_name || membership.admin_roles?.role_name || 'Administrator') : '');
     user.permissions = isOwner ? ['*'] : (Array.isArray(membership?.admin_roles?.permissions) ? membership.admin_roles.permissions : (existing?.permissions || []));
     user.permissionsSource = membership ? 'supabase' : (existing?.permissionsSource || 'supabase');
-    user.assignedBranchId = existing?.assignedBranchId || null;
+    // Keep the branch returned by the live Supabase worker profile; do not
+    // overwrite it with a stale/empty browser-cache value.
+    user.assignedBranchId = profile?.branch_id || existing?.assignedBranchId || existing?.assigned_branch_id || existing?.branchId || null;
     user.profilePhotoData = existing?.profilePhotoData || '';
     user.createdAt = existing?.createdAt || authUser.created_at || new Date().toISOString();
     if (portal === 'worker' && blocked.has(String(user.status).toLowerCase())) {
@@ -107,7 +112,7 @@
           membership.admin_role_name = roleRow?.role_name || '';
         }
         const { data: workerRow, error: workerError } = await supabase.from('workers')
-          .select('id,worker_code,username,full_name,email,phone,approval_status,worker_role_id,department_id')
+          .select('id,worker_code,username,full_name,email,phone,approval_status,branch_id,worker_role_id,department_id')
           .eq('id', authUser.id).maybeSingle();
         if (workerError) throw new Error(`Could not load administrator profile: ${workerError.message}`);
         profile = workerRow;
@@ -122,7 +127,7 @@
         if (!membership.is_owner && !membership.admin_roles?.role_name) throw new Error('Your administrator role is missing. Ask LDC G.O to assign an administrator role.');
       } else {
         const { data: workerRow, error: workerError } = await supabase.from('workers')
-          .select('id,worker_code,username,full_name,email,phone,approval_status,worker_role_id,department_id')
+          .select('id,worker_code,username,full_name,email,phone,approval_status,branch_id,worker_role_id,department_id')
           .eq('id', authUser.id).maybeSingle();
         if (workerError) throw new Error(`Could not verify worker account: ${workerError.message}`);
         if (!workerRow) throw new Error('No worker profile is linked to this email. Contact church administration.');
@@ -179,10 +184,13 @@
   }
 
   function updateModeLabel() {
-    // Intentionally no-op. Supabase connection and migration diagnostics are
-    // internal implementation details and must not appear on public/login UI.
-    // Keep this function for compatibility with pages that still call it.
-    return;
+    const label = document.getElementById('connectionModePill');
+    if (!label) return;
+    const configured = !!window.LDC_SUPABASE_CLIENT;
+    label.textContent = configured ? 'SUPABASE AUTH · DATA MIGRATION PENDING' : 'SUPABASE SETUP REQUIRED';
+    label.title = configured
+      ? 'Sign-in and password recovery use Supabase Auth. Remaining dashboard records are still being migrated from browser storage.'
+      : 'Add your Supabase project URL and anon/publishable key to Js/supabase-config.js.';
   }
 
   window.LDC_LIVE_AUTH = { signIn, verifySession, signOut, updateModeLabel, isConfigured: () => !!window.LDC_SUPABASE_CLIENT };

@@ -26,13 +26,75 @@
   if(!worker||blocked.includes(String(worker.status||'').toLowerCase())){localStorage.removeItem(SESSION);location.replace('../index.html');return;}
   db.profileChangeRequests=db.profileChangeRequests||[];db.announcements=db.announcements||[];db.audit=db.audit||[];db.eventsCalendar=Array.isArray(db.eventsCalendar)?db.eventsCalendar:[];
   db.churchMembers=db.churchMembers||[];db.membershipHistory=db.membershipHistory||[];db.membershipTransfers=db.membershipTransfers||[];db.churchAttendanceSubmissions=db.churchAttendanceSubmissions||[];db.ownerNotifications=db.ownerNotifications||[];db.footerSettings=db.footerSettings||{};
-  // Normalize legacy and current account fields. Older worker accounts may store
-  // their branch on the worker record before an explicit assignment-history row exists.
+  // Load the signed-in worker's authoritative profile, active assignment and branch
+  // from Supabase before applying pastor-only access checks. The old portal relied
+  // on browser-local branch/assignment arrays, which are not shared across devices.
   const norm = v => String(v ?? '').trim().toLowerCase().replace(/[\s_-]+/g,' ');
-  const workerIsActive = norm(worker.status || 'active') === 'active';
-  const roleCandidates = [worker.role, worker.assignedRole, worker.position, ...(Array.isArray(worker.roles)?worker.roles:[])].filter(Boolean).map(norm);
   db.workerAssignments = Array.isArray(db.workerAssignments) ? db.workerAssignments : [];
   db.branches = Array.isArray(db.branches) ? db.branches : [];
+  async function hydrateLiveWorkerBranchAccess(){
+    const client=window.LDC_SUPABASE_CLIENT;
+    if(!client)return;
+    const authResult=await client.auth.getUser();
+    const authUser=authResult?.data?.user;
+    if(authResult?.error||!authUser||authUser.id!==session.supabaseUserId)throw new Error('The secure worker session could not be verified while loading branch access.');
+    const profileResult=await client.from('workers').select('id,branch_id,worker_role_id,department_id,approval_status').eq('id',authUser.id).maybeSingle();
+    if(profileResult.error)throw profileResult.error;
+    const profile=profileResult.data;
+    if(!profile)throw new Error('The signed-in account has no live worker profile.');
+    const assignmentResult=await client.from('worker_assignments')
+      .select('id,worker_id,branch_id,worker_role_id,role_name_snapshot,department_name_snapshot,start_date,end_date,assignment_status')
+      .eq('worker_id',authUser.id).eq('assignment_status','active')
+      .order('start_date',{ascending:false}).limit(1);
+    if(assignmentResult.error)throw assignmentResult.error;
+    const liveAssignment=(assignmentResult.data||[])[0]||null;
+    const branchIds=[...new Set([profile.branch_id,liveAssignment?.branch_id].filter(v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v||''))))];
+    let liveBranches=[];
+    if(branchIds.length){
+      const branchResult=await client.from('church_branches').select('id,branch_name,branch_status').in('id',branchIds);
+      if(branchResult.error)throw branchResult.error;
+      liveBranches=branchResult.data||[];
+      // Do not let stale local branch records masquerade as active cloud branches.
+      const branchSet=new Set(branchIds);
+      db.branches=db.branches.map(b=>branchSet.has(String(b.id??b.branchId??b.branch_id??''))?{...b,status:'inactive',branch_status:'inactive'}:b);
+      const mapped=liveBranches.map(b=>({id:b.id,branchId:b.id,branch_id:b.id,name:b.branch_name,branch_name:b.branch_name,status:b.branch_status,branch_status:b.branch_status}));
+      const mappedIds=new Set(mapped.map(b=>String(b.id)));
+      db.branches=db.branches.filter(b=>!mappedIds.has(String(b.id??b.branchId??b.branch_id??''))).concat(mapped);
+    }
+    worker.branchId=profile.branch_id||null;
+    worker.branch_id=profile.branch_id||null;
+    worker.assignedBranchId=profile.branch_id||null;
+    worker.workerRoleId=profile.worker_role_id||null;
+    worker.status=profile.approval_status||worker.status||'pending';
+    if(liveAssignment){
+      worker.branchId=liveAssignment.branch_id;
+      worker.branch_id=liveAssignment.branch_id;
+      worker.assignedBranchId=liveAssignment.branch_id;
+      if(liveAssignment.role_name_snapshot)worker.role=liveAssignment.role_name_snapshot;
+      if(liveAssignment.department_name_snapshot)worker.department=liveAssignment.department_name_snapshot;
+    }
+    const roleId=liveAssignment?.worker_role_id||profile.worker_role_id;
+    if(roleId){
+      const roleResult=await client.from('worker_roles').select('role_name').eq('id',roleId).maybeSingle();
+      if(!roleResult.error&&roleResult.data?.role_name)worker.role=roleResult.data.role_name;
+    }
+    if(profile.department_id){
+      const departmentResult=await client.from('departments').select('department_name').eq('id',profile.department_id).maybeSingle();
+      if(!departmentResult.error&&departmentResult.data?.department_name)worker.department=departmentResult.data.department_name;
+    }
+    const workerKeyNow=String(worker.id);
+    db.workerAssignments=db.workerAssignments.filter(a=>!(String(a.workerId??a.worker_id??a.userId??a.user_id??'')===workerKeyNow&&norm(a.status??a.assignment_status??a.assignmentStatus)==='active'));
+    if(liveAssignment)db.workerAssignments.push({
+      id:liveAssignment.id,workerId:liveAssignment.worker_id,worker_id:liveAssignment.worker_id,
+      branchId:liveAssignment.branch_id,branch_id:liveAssignment.branch_id,
+      role:liveAssignment.role_name_snapshot,department:liveAssignment.department_name_snapshot,
+      startDate:liveAssignment.start_date,endDate:liveAssignment.end_date,status:'active',assignment_status:'active',source:'supabase'
+    });
+    try{localStorage.setItem(STORE,JSON.stringify(db));}catch(_){}
+  }
+  try{await hydrateLiveWorkerBranchAccess();}catch(error){console.warn('LDC live worker branch/assignment lookup failed; using cached profile only:',error);}
+  const workerIsActive = norm(worker.status || 'active') === 'active';
+  const roleCandidates = [worker.role, worker.assignedRole, worker.position, ...(Array.isArray(worker.roles)?worker.roles:[])].filter(Boolean).map(norm);
   const workerKey = String(worker.id);
   const workerAssignmentRows = db.workerAssignments.filter(a => String(a.workerId ?? a.worker_id ?? a.userId ?? a.user_id ?? '') === workerKey);
   const activeWorkerAssignment = workerAssignmentRows
@@ -50,11 +112,13 @@
     role: worker.role, department: worker.department, legacyWorkerBranch: true
   } : null);
   const assignmentIsActive = !!effectiveWorkerAssignment && branchIsActive;
-  const workerRoleName = effectiveWorkerAssignment?.role || worker.role || roleCandidates[0] || '';
-  const isPastor = [...roleCandidates, norm(workerRoleName)].some(r => {
-    const normalized = r.replace(/\bassistance\b/g,'assistant').replace(/\basst\.?\b/g,'assistant');
-    return /\b(?:assistant\s+)?pastor\b/.test(normalized);
-  });
+  // The worker_roles entry on the live worker profile is the authorization source
+  // used by Supabase RLS/RPCs. Prefer it over an old assignment snapshot or stale
+  // local role field so the UI never advertises pastor tools the database will deny.
+  const workerRoleName = worker.role || effectiveWorkerAssignment?.role || roleCandidates[0] || '';
+  const pastorRoleNames = new Set(['pastor','assistant pastor','assistance pastor']);
+  const normalizedPrimaryRole = norm(workerRoleName).replace(/\bassistance\b/g,'assistant').replace(/\basst\.?\b/g,'assistant');
+  const isPastor = pastorRoleNames.has(normalizedPrimaryRole);
   const photo=worker.profilePhotoData||worker.profilePhoto||worker.photoData||'';
   const initials=String(worker.fullName||worker.username||'LDC').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'LDC';
   const nav=[
