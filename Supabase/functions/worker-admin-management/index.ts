@@ -60,16 +60,22 @@ Deno.serve(async (req: Request) => {
   // Resolve administrator access without embedding admin_roles. This avoids PostgREST
   // ambiguity where admin_members has multiple foreign keys to admin_roles.
   const { data: actorMembership, error: actorMembershipError } = await admin.from("admin_members")
-    .select("user_id,is_owner,is_active,admin_role_id").eq("user_id", actorId).maybeSingle();
+    .select("user_id,is_owner,is_active,admin_role_id,assigned_branch_id").eq("user_id", actorId).maybeSingle();
   if (actorMembershipError) return response(500, { error: "Could not verify administrator membership." });
   if (!actorMembership?.is_active) return response(403, { error: "An active administrator account is required." });
   const isOwner = actorMembership.is_owner === true;
+  let administratorPermissions: string[] = [];
   let canCreateWorkers = isOwner;
+  let canManageWorkers = isOwner;
+  let canApproveProfileChanges = isOwner;
   if (!isOwner && actorMembership.admin_role_id) {
     const { data: role, error: roleError } = await admin.from("admin_roles")
       .select("permissions").eq("id", actorMembership.admin_role_id).maybeSingle();
     if (roleError) return response(500, { error: "Could not load the administrator permissions." });
-    canCreateWorkers = Array.isArray(role?.permissions) && role.permissions.includes("create_workers");
+    administratorPermissions = Array.isArray(role?.permissions) ? role.permissions : [];
+    canCreateWorkers = administratorPermissions.includes("create_workers");
+    canManageWorkers = administratorPermissions.includes("manage_workers");
+    canApproveProfileChanges = administratorPermissions.includes("approve_profile_changes");
   }
 
   if (action === "provision_worker") {
@@ -197,6 +203,59 @@ Deno.serve(async (req: Request) => {
       details: { worker_id: workerRow.id, worker_code: workerRow.worker_code, email, created_auth_user: createdAuthUser },
     });
     return response(200, { success: true, data: { worker: workerRow, created_auth_user: createdAuthUser, repaired_existing_auth_user: !!existingAuth } });
+  }
+
+  if (action === "update_profile") {
+    if (!canManageWorkers && !canApproveProfileChanges) return response(403, { error: "Only LDC G.O. or an administrator with Manage Workers / Approve Profile Changes permission can edit worker profiles." });
+    if (!isUuid(targetId)) return response(400, { error: "A valid worker_id is required." });
+    const username = str(body.username, 80);
+    const fullName = str(body.full_name, 160);
+    const email = str(body.email, 254).toLowerCase();
+    const phone = str(body.phone, 32);
+    if (username.length < 3 || !fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.length < 7) {
+      return response(400, { error: "Enter a valid username, full name, email address, and phone number." });
+    }
+    const { data: existing, error: existingError } = await admin.from("workers")
+      .select("id,username,full_name,email,phone,branch_id").eq("id", targetId).maybeSingle();
+    if (existingError || !existing) return response(404, { error: "Worker profile was not found." });
+    // Enforce the administrator's assigned branch at the trusted server boundary.
+    // The browser-side approval screen performs the same check, but it is not a security boundary.
+    const assignedBranchId = actorMembership.assigned_branch_id;
+    if (!isOwner && assignedBranchId && existing.branch_id !== assignedBranchId) {
+      const { data: activeAssignment, error: assignmentScopeError } = await admin.from("worker_assignments")
+        .select("id").eq("worker_id", targetId).eq("branch_id", assignedBranchId).eq("assignment_status", "active").maybeSingle();
+      if (assignmentScopeError) return response(500, { error: "Could not verify the worker's assigned branch." });
+      if (!activeAssignment) return response(403, { error: "This worker is outside your assigned branch scope." });
+    }
+    const { data: otherRows, error: duplicateError } = await admin.from("workers")
+      .select("id,username,email,phone").neq("id", targetId).limit(5000);
+    if (duplicateError) return response(500, { error: "Could not validate duplicate worker details." });
+    const duplicate = (otherRows || []).find((row: any) =>
+      String(row.username || "").toLowerCase() === username.toLowerCase() ||
+      String(row.email || "").toLowerCase() === email ||
+      String(row.phone || "").replace(/\s+/g, "") === phone.replace(/\s+/g, "")
+    );
+    if (duplicate) return response(409, { error: "That username, email, or phone number is already assigned to another worker." });
+
+    const { data: authLookup, error: authLookupError } = await admin.auth.admin.getUserById(targetId);
+    if (authLookupError || !authLookup?.user) return response(404, { error: "The worker's Supabase sign-in account was not found." });
+    const oldEmail = String(authLookup.user.email || existing.email || "").toLowerCase();
+    const authUpdate = await admin.auth.admin.updateUserById(targetId, {
+      email,
+      email_confirm: true,
+      user_metadata: { ...(authLookup.user.user_metadata || {}), username, full_name: fullName },
+    });
+    if (authUpdate.error) return response(400, { error: `Could not update the worker sign-in email: ${authUpdate.error.message}` });
+
+    const { data: updated, error: updateError } = await admin.from("workers").update({
+      username, full_name: fullName, email, phone, updated_at: new Date().toISOString(),
+    }).eq("id", targetId).select("id,worker_code,username,full_name,email,phone,approval_status,worker_role_id,department_id,branch_id,updated_at").single();
+    if (updateError || !updated) {
+      if (email !== oldEmail) await admin.auth.admin.updateUserById(targetId, { email: oldEmail, email_confirm: true });
+      return response(400, { error: `The worker profile could not be updated: ${updateError?.message || "Unknown database error"}` });
+    }
+    await admin.from("admin_audit_log").insert({ actor_id: actorId, action: "worker_profile_updated", details: { worker_id: targetId, username, email } });
+    return response(200, { success: true, data: { worker: updated } });
   }
 
   // Existing worker lifecycle actions remain G.O.-only.
