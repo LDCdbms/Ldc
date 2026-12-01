@@ -128,6 +128,10 @@
   function actor(){const s=session();if(!s||s.portal!=='admin'||!s.supabaseUserId)return null;return db.users.find(u=>u.id===s.userId)||null;}
   let current=actor();
   let ownerMessagesSynced=false, ownerMessagesSyncInFlight=false;
+  let cloudAnnouncementBranches=[];
+  let announcementCloudError='';
+  let announcementCloudSyncInFlight=false;
+  let announcementLegacyMigrationDone=false;
   function isOwner(){return !!current?.isOwner;}
   function isAdmin(){return !!current&&(current.isAdmin||current.isOwner);}
   function has(p){return !!current&&(isOwner()||(current.isAdmin&&(!current.adminRole||!!current.adminRoleAcknowledgedAt)&&((current.permissions||[]).includes('*')||(current.permissions||[]).includes(p))));}
@@ -151,151 +155,17 @@
   function eventRows(){return (db.eventsCalendar||[]).filter(e=>e.status==='published').sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))||String(a.startTime||'').localeCompare(String(b.startTime||'')));}
   function eventReminderState(ev){const start=String(ev.startDate||'').slice(0,10),t=today();if(!start)return null;const days=Math.round((new Date(`${start}T00:00:00`).getTime()-new Date(`${t}T00:00:00`).getTime())/86400000);return days===3?{days,live:false}:null;}
   function eventCalendarMarkup(){const rows=eventRows(),upcoming=rows.filter(e=>String(e.endDate||e.startDate)>=today()).slice(0,5),reminders=rows.map(e=>({e,state:eventReminderState(e)})).filter(x=>x.state),goDelete=e=>isOwner()?`<button type="button" class="ldc-event-go-delete" data-action="delete-calendar-published" data-id="${esc(e.id)}" title="Remove this published event from every dashboard">Delete permanently</button>`:'';return `<section class="ldc-event-dashboard-wide"><div class="ldc-event-head"><div><span class="ldc-event-eyebrow">THE LATTER DAY CHURCH OF CHRIST</span><h2>Events & Program Calendar</h2><p>One shared schedule across all programme years, arranged by actual event date.</p></div><a class="ldc-event-link" href="events-program-calendar.html">Open full calendar →</a></div>${reminders.length?`<div class="ldc-event-reminders"><h3>Three-day programme reminders</h3>${reminders.map(({e,state})=>`<article class="ldc-event-reminder">${eventImageMarkup(e,'ldc-event-reminder-image')}<div><b>${esc(e.title)}</b><span>Reminder: starts in ${state.days} days</span><small>${niceDate(e.startDate)}${e.startTime?` · ${esc(e.startTime)}`:''} – ${niceDate(e.endDate||e.startDate)}${e.endTime?` · ${esc(e.endTime)}`:''} · ${esc(e.venue||'Venue to be announced')}</small></div>${goDelete(e)}</article>`).join('')}</div>`:''}<div class="ldc-event-upcoming">${upcoming.length?upcoming.map(e=>`<article>${eventImageMarkup(e,'ldc-event-upcoming-image')}<time>${niceDate(e.startDate)}${e.startTime?` · ${esc(e.startTime)}`:''}</time><div><b>${esc(e.title)}</b><small>${esc(e.eventType||'Church program')} · ${esc(e.venue||'Venue to be announced')}</small></div><span>${String(e.endDate||e.startDate)<today()?'Expired':'Scheduled'}</span>${goDelete(e)}</article>`).join(''):'<p class="ldc-event-empty">No published church programs are scheduled yet.</p>'}</div></section>`;}
-  function eventEditorMarkup(year){
-    const editId=sessionStorage.getItem('ldcEventEditingId')||'';
-    const editing=(db.eventsCalendar||[]).find(e=>String(e.id)===String(editId))||null;
-    const start=editing?.startDate||today(),end=editing?.endDate||start;
-    const programYear=Number(editing?.calendarYear||year||new Date().getFullYear());
-    const currentImage=eventImageSrc(editing);
-    return panel(editing?'Edit event or programme':'Draft a new event or programme',`
-      <div class="ldc-event-editor-intro">
-        <span class="ldc-event-editor-status">DRAFT WORKSPACE</span>
-        <p>Complete the details below and save the entry as a draft. A draft is not sent to workers or administrators until the LDC G.O. or an authorised publisher publishes it.</p>
-      </div>
-      <form class="ldc-event-editor" data-form="${editing?'edit-calendar-event':'add-calendar-event'}" ${editing?`data-event-id="${esc(editing.id)}"`:''}>
-        <section class="ldc-event-form-section">
-          <div class="ldc-event-form-section-heading"><span>01</span><div><h3>Event information</h3><p>Give the programme a clear title and category.</p></div></div>
-          <div class="ldc-event-form-grid">
-            ${textInput('title','Event / programme title',editing?.title||'','text',true)}
-            ${field('Event category',eventTypeSelect(editing?.eventType||'Church service'))}
-            ${field('Programme year (label)',`<input name="calendarYear" type="number" min="1900" max="2200" value="${esc(programYear)}" required><small>This is the programme label, not the actual event date year. For example, a 2028 programme may be scheduled on a date in 2026.</small>`,'wide')}
-          </div>
-        </section>
-        <section class="ldc-event-form-section">
-          <div class="ldc-event-form-section-heading"><span>02</span><div><h3>Actual schedule</h3><p>Set the real dates and times when the event will take place.</p></div></div>
-          <div class="ldc-event-form-grid">
-            ${field('Actual start date',`<input name="startDate" type="date" value="${esc(start)}" required>`)}
-            ${field('Actual end date',`<input name="endDate" type="date" value="${esc(end)}" required>`)}
-            ${field('Start time (optional)',`<input name="startTime" type="time" value="${esc(editing?.startTime||'')}">`)}
-            ${field('End time (optional)',`<input name="endTime" type="time" value="${esc(editing?.endTime||'')}">`)}
-          </div>
-        </section>
-        <section class="ldc-event-form-section">
-          <div class="ldc-event-form-section-heading"><span>03</span><div><h3>Venue and programme details</h3><p>Tell attendees where the event will hold and what they need to know.</p></div></div>
-          <div class="ldc-event-form-grid">
-            ${textInput('venue','Venue / church location',editing?.venue||'','text',true)}
-            ${field('Description / instructions',`<textarea name="description" rows="4" required placeholder="Add the purpose of the programme, instructions, dress code or other useful information…">${esc(editing?.description||'')}</textarea>`,'wide')}
-          </div>
-        </section>
-        <section class="ldc-event-form-section ldc-event-image-section">
-          <div class="ldc-event-form-section-heading"><span>04</span><div><h3>Event picture or flyer</h3><p>Optional. Add a JPG, PNG or WebP image to help workers identify the programme.</p></div></div>
-          <label class="field ldc-event-file-field"><span>Choose event picture</span><input name="eventImage" type="file" accept="image/png,image/jpeg,image/webp"><small>Maximum original file size: 5 MB. The image is resized before it is uploaded.</small></label>
-          <div id="ldcEventImagePreview" class="ldc-event-editor-preview" aria-live="polite">${currentImage?`<img src="${esc(currentImage)}" alt="Current event picture"><span>Current picture</span>`:'<span class="ldc-event-preview-empty">▧ No picture selected yet</span>'}</div>
-          ${editing&&currentImage?`<label class="ldc-event-remove-image"><input type="checkbox" name="removeImage" value="yes"> Remove this picture when saving</label>`:''}
-        </section>
-        <div class="ldc-event-editor-actions">
-          <button class="btn primary" type="submit">${editing?'Save event changes':'Save event as draft'}</button>
-          ${editing?'<button class="btn" type="button" data-action="cancel-edit-calendar">Cancel editing</button>':''}
-          <span class="ldc-event-editor-save-note">You can edit or remove a draft before publishing.</span>
-        </div>
-        <p class="form-feedback ldc-event-editor-feedback" data-feedback aria-live="polite"></p>
-      </form>`);
-  }
+  function eventEditorMarkup(year){const editId=sessionStorage.getItem('ldcEventEditingId')||'',editing=(db.eventsCalendar||[]).find(e=>String(e.id)===String(editId))||null;const start=editing?.startDate||today(),end=editing?.endDate||start,programYear=Number(editing?.calendarYear||year||new Date().getFullYear());return panel(editing?'Edit event or program':'Add an event or program to the calendar',`<form class="form-grid ldc-event-editor" data-form="${editing?'edit-calendar-event':'add-calendar-event'}" ${editing?`data-event-id="${esc(editing.id)}"`:''}>${textInput('title','Event / program title',editing?.title||'','text',true)}${field('Event category',eventTypeSelect(editing?.eventType||'Church service'))}${field('Programme year (label)',`<input name="calendarYear" type="number" min="1900" max="2200" value="${esc(programYear)}" required><small>This label is independent of the actual schedule dates. For example, a 2028 programme can be scheduled on a date in 2026.</small>`)}${field('Actual start date',`<input name="startDate" type="date" value="${esc(start)}" required>`)}${field('Actual end date',`<input name="endDate" type="date" value="${esc(end)}" required>`)}${field('Start time',`<input name="startTime" type="time" value="${esc(editing?.startTime||'')}">`)}${field('End time',`<input name="endTime" type="time" value="${esc(editing?.endTime||'')}">`)}${textInput('venue','Venue / church location',editing?.venue||'','text',true)}${field('Description / instructions',`<textarea name="description" rows="4" required>${esc(editing?.description||'')}</textarea>`,'wide')}${field('Event picture / flyer (JPG, PNG or WebP)',`<input name="eventImage" type="file" accept="image/png,image/jpeg,image/webp"><small>Optional. Images are resized before upload. Maximum original file size: 5 MB.</small><div id="ldcEventImagePreview" class="ldc-event-editor-preview">${eventImageSrc(editing)?`<img src="${esc(eventImageSrc(editing))}" alt="Current event picture">`:'<span>No event picture selected.</span>'}</div>`,'wide')}${editing&&eventImageSrc(editing)?field('Remove current picture',`<label class="ldc-event-remove-image"><input type="checkbox" name="removeImage" value="yes"> Remove this picture when saving</label>`,'wide'):''}<div class="field wide form-actions"><button class="btn primary" type="submit">${editing?'Save event changes':'Add to draft calendar'}</button>${editing?'<button class="btn" type="button" data-action="cancel-edit-calendar">Cancel editing</button>':''}</div><p class="form-feedback wide" data-feedback></p></form>`);}
   function cloudCalendarRow(row){const path=row.image_path||null;const url=path&&window.LDC_SUPABASE_CLIENT?window.LDC_SUPABASE_CLIENT.storage.from(LDC_EVENT_BUCKET).getPublicUrl(path).data?.publicUrl||'':'';return {id:row.id,title:row.title,eventType:row.event_type||'Other',description:row.description||'',startDate:String(row.start_date||'').slice(0,10),endDate:String(row.end_date||row.start_date||'').slice(0,10),startTime:row.start_time?String(row.start_time).slice(0,5):'',endTime:row.end_time?String(row.end_time).slice(0,5):'',venue:row.venue||'',calendarYear:Number(row.calendar_year||String(row.start_date||'').slice(0,4)),status:row.status||'draft',audience:row.audience||'all_workers_and_admins',imagePath:path,imageUrl:url,createdBy:row.created_by,createdAt:row.created_at,updatedAt:row.updated_at,publishedAt:row.published_at,cancellationReason:row.cancellation_reason||''};}
   async function authCalendarUserId(){const client=window.LDC_SUPABASE_CLIENT;if(!client)return null;const {data,error}=await client.auth.getUser();if(error)throw error;return data?.user?.id||persistedSession?.supabaseUserId||null;}
   async function saveCalendarEventCloud(ev,imageData='',removeImage=false,forceInsert=false,authUidOverride=null){const client=window.LDC_SUPABASE_CLIENT;if(!client)return ev;const authUid=authUidOverride||await authCalendarUserId();if(!authUid)throw new Error('Your secure session has expired. Sign in again before saving calendar changes.');let imagePath=ev.imagePath||null;const oldImagePath=imagePath;let uploadedPath=null;if(imageData){const blob=await (await fetch(imageData)).blob();const suffix=(globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`);uploadedPath=`${authUid}/${suffix}.webp`;const {error:uploadError}=await client.storage.from(LDC_EVENT_BUCKET).upload(uploadedPath,blob,{contentType:'image/webp',cacheControl:'3600',upsert:false});if(uploadError)throw new Error(`Event picture upload failed: ${uploadError.message||uploadError}`);imagePath=uploadedPath;}if(removeImage)imagePath=null;const payload={title:String(ev.title||'').trim(),event_type:ev.eventType||'Other',description:ev.description||'',start_date:ev.startDate,end_date:ev.endDate,start_time:ev.startTime||null,end_time:ev.endTime||null,venue:ev.venue||'',calendar_year:Number(ev.calendarYear||String(ev.startDate||'').slice(0,4)),status:ev.status||'draft',audience:'all_workers_and_admins',image_path:imagePath,updated_by:authUid,updated_at:new Date().toISOString()};let result;if(!forceInsert&&isUuid(ev.id)){result=await client.from('church_events_calendar').update(payload).eq('id',ev.id).select('*').single();}else{result=await client.from('church_events_calendar').insert({...payload,created_by:authUid}).select('*').single();}if(result.error){if(uploadedPath)await client.storage.from(LDC_EVENT_BUCKET).remove([uploadedPath]);throw new Error(`Could not save the event to the church calendar: ${result.error.message||result.error}`);}if((removeImage||uploadedPath)&&oldImagePath)await client.storage.from(LDC_EVENT_BUCKET).remove([oldImagePath]);return cloudCalendarRow(result.data);}
-  async function syncAdminCloudCalendar(migrateLegacy=true){
-    const client=window.LDC_SUPABASE_CLIENT;if(!client)return false;
-    try{
-      const authUid=await authCalendarUserId();if(!authUid)return false;
-      let {data,error}=await client.from('church_events_calendar').select('*').order('start_date',{ascending:true}).limit(2000);
-      if(error)throw error;
-      let rows=Array.isArray(data)?data:[];
-      if(migrateLegacy&&(isOwner()||has('manage_events_calendar'))){
-        const legacy=[...(db.eventsCalendar||[])];
-        for(const ev of legacy){
-          // Only migrate old local-only IDs. A UUID missing from this query may simply
-          // be hidden by RLS; reinserting it would create a duplicate cloud event.
-          if(isUuid(ev.id))continue;
-          const duplicate=rows.find(r=>String(r.title||'').trim().toLowerCase()===String(ev.title||'').trim().toLowerCase()&&String(r.start_date).slice(0,10)===String(ev.startDate||'')&&String(r.venue||'').trim().toLowerCase()===String(ev.venue||'').trim().toLowerCase());
-          if(duplicate)continue;
-          try{
-            const inserted=await saveCalendarEventCloud(ev,ev.imageData||'',false,true,authUid);
-            rows.push({id:inserted.id,title:inserted.title,event_type:inserted.eventType,description:inserted.description,start_date:inserted.startDate,end_date:inserted.endDate,start_time:inserted.startTime,end_time:inserted.endTime,venue:inserted.venue,calendar_year:inserted.calendarYear,status:inserted.status,audience:'all_workers_and_admins',image_path:inserted.imagePath,created_by:authUid,created_at:inserted.createdAt,updated_at:inserted.updatedAt});
-          }catch(migrationError){console.warn('Legacy LDC calendar event was not migrated:',migrationError);}
-        }
-        ({data,error}=await client.from('church_events_calendar').select('*').order('start_date',{ascending:true}).limit(2000));
-        if(error)throw error;
-        rows=Array.isArray(data)?data:[];
-      }
-      const cached=Array.isArray(db.eventsCalendar)?db.eventsCalendar:[];
-      // PostgREST can return an empty visible set when calendar read permissions are
-      // misconfigured. Never interpret that as proof that every saved event was deleted.
-      if(rows.length===0&&cached.length>0){
-        calendarCloudMode=true;
-        calendarCloudError='Supabase returned no visible calendar entries, so this device kept its saved event list to prevent accidental clearing. Check the church calendar read permissions.';
-        console.warn(calendarCloudError);
-        return true;
-      }
-      const mapped=rows.map(cloudCalendarRow);
-      // Protect cached events when the cloud response unexpectedly contains only
-      // part of the calendar. Explicit deletes are handled by the delete action/realtime event.
-      const cloudIds=new Set(mapped.map(ev=>String(ev.id)));
-      const missingCached=cached.filter(ev=>!cloudIds.has(String(ev.id)));
-      if(missingCached.length>0&&mapped.length<cached.length){
-        mapped.push(...missingCached);
-        mapped.sort((a,b)=>String(a.startDate||'').localeCompare(String(b.startDate||''))||String(a.startTime||'').localeCompare(String(b.startTime||'')));
-        calendarCloudError='Supabase returned only part of the saved calendar. Missing cached entries were kept on this device to prevent accidental clearing; check calendar read permissions.';
-        console.warn(calendarCloudError);
-      }else calendarCloudError='';
-      db.eventsCalendar=mapped;
-      calendarCloudMode=true;
-      save();
-      return true;
-    }catch(error){
-      calendarCloudError=error?.message||String(error);
-      console.warn('LDC cloud event calendar unavailable; using locally saved events.',error);
-      return false;
-    }
-  }
+  async function syncAdminCloudCalendar(migrateLegacy=true){const client=window.LDC_SUPABASE_CLIENT;if(!client)return false;try{const authUid=await authCalendarUserId();if(!authUid)return false;let {data,error}=await client.from('church_events_calendar').select('*').order('start_date',{ascending:true}).limit(2000);if(error)throw error;let rows=data||[];if(migrateLegacy&&(isOwner()||has('manage_events_calendar'))){const legacy=[...(db.eventsCalendar||[])];for(const ev of legacy){if(isUuid(ev.id)&&rows.some(r=>r.id===ev.id))continue;const duplicate=rows.find(r=>String(r.title||'').trim().toLowerCase()===String(ev.title||'').trim().toLowerCase()&&String(r.start_date).slice(0,10)===String(ev.startDate||'')&&String(r.venue||'').trim().toLowerCase()===String(ev.venue||'').trim().toLowerCase());if(duplicate)continue;try{const inserted=await saveCalendarEventCloud(ev,ev.imageData||'',false,true,authUid);rows.push({id:inserted.id,title:inserted.title,event_type:inserted.eventType,description:inserted.description,start_date:inserted.startDate,end_date:inserted.endDate,start_time:inserted.startTime,end_time:inserted.endTime,venue:inserted.venue,calendar_year:inserted.calendarYear,status:inserted.status,audience:'all_workers_and_admins',image_path:inserted.imagePath,created_by:authUid,created_at:inserted.createdAt,updated_at:inserted.updatedAt});}catch(migrationError){console.warn('Legacy LDC calendar event was not migrated:',migrationError);}}({data,error}=await client.from('church_events_calendar').select('*').order('start_date',{ascending:true}).limit(2000));if(error)throw error;rows=data||[];}db.eventsCalendar=rows.map(cloudCalendarRow);calendarCloudMode=true;calendarCloudError='';save();return true;}catch(error){calendarCloudError=error?.message||String(error);console.warn('LDC cloud event calendar unavailable; using locally saved events.',error);return false;}}
   function dateShiftedToYear(value,delta){if(!value)return value;const parts=String(value).slice(0,10).split('-').map(Number);if(parts.length!==3||!parts.every(Number.isFinite))return value;const targetYear=parts[0]+delta,month=parts[1],lastDay=new Date(Date.UTC(targetYear,month,0)).getUTCDate(),day=Math.min(parts[2],lastDay);return `${targetYear}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;}
   async function shiftCloudCalendarYear(fromYear,toYear){const client=window.LDC_SUPABASE_CLIENT;if(!client)return null;const {data,error}=await client.rpc('shift_church_events_calendar_year',{p_source_year:fromYear,p_target_year:toYear});if(error)throw new Error(`Could not shift the calendar year: ${error.message||error}`);return Number(data||0);}
   function downloadEventCalendar(format='ics'){const year='all-programme-years';const rows=(db.eventsCalendar||[]).filter(e=>e.status!=='cancelled').sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))||String(a.startTime||'').localeCompare(String(b.startTime||'')));let content='',mime='',name=`ldc-events-calendar-${year}`;if(format==='csv'){const cols=['Title','Type','Start date','End date','Start time','End time','Venue','Description'];content=[cols,...rows.map(e=>[e.title,e.eventType,e.startDate,e.endDate,e.startTime,e.endTime,e.venue,e.description])].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');mime='text/csv;charset=utf-8';name+='.csv';}else{const icsDate=(prop,d,t,isEnd=false)=>{let day=String(d||'').replaceAll('-','');if(!t&&isEnd){const dt=new Date(`${d}T00:00:00`);dt.setDate(dt.getDate()+1);day=`${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`;}return t?`${prop}:${day}T${String(t).replace(':','')}00`:`${prop};VALUE=DATE:${day}`;};const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LDC//Church Events Calendar//EN','CALSCALE:GREGORIAN',...rows.flatMap(e=>['BEGIN:VEVENT',`UID:${e.id}@ldc-church`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`,icsDate('DTSTART',e.startDate,e.startTime),icsDate('DTEND',e.endDate||e.startDate,e.endTime,!e.endTime),`SUMMARY:${String(e.title||'').replace(/[\\;,]/g,' ')}`,`DESCRIPTION:${String(e.description||'').replace(/\n/g,'\\n').replace(/[;,]/g,' ')}`,`LOCATION:${String(e.venue||'').replace(/[;,]/g,' ')}`,'END:VEVENT']),'END:VCALENDAR'];content=lines.join('\r\n');mime='text/calendar;charset=utf-8';name+='.ics';}const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);addAudit('Church events calendar downloaded',name);}
   let adminEventReminderFeed=[];
   async function loadAdminEventReminderFeed(){const client=window.LDC_SUPABASE_CLIENT;if(!client)return;try{const {data,error}=await client.rpc('get_my_church_events_dashboard_feed');if(error)throw error;adminEventReminderFeed=(data||[]).filter(x=>Number(x.days_until_start)===3);}catch(error){console.warn('LDC three-day event reminders are unavailable:',error);adminEventReminderFeed=[];}}
-  function startAdminCalendarLiveRefresh(){
-    if(window.__LDC_ADMIN_CALENDAR_REFRESH_BOUND)return;
-    window.__LDC_ADMIN_CALENDAR_REFRESH_BOUND=true;
-    let busy=false;
-    const refresh=async()=>{
-      if(busy||document.visibilityState==='hidden'||!window.LDC_SUPABASE_CLIENT)return;
-      const activeDraft=$('.ldc-event-editor');
-      if(PAGE==='events-program-calendar'&&activeDraft?.dataset.dirty==='true'){
-        persistEventEditorDraft(activeDraft);
-        return;
-      }
-      busy=true;
-      try{
-        await syncAdminCloudCalendar(false);
-        await loadAdminEventReminderFeed();
-        if(PAGE==='overview')render();
-        else if(PAGE==='events-program-calendar')refreshCalendarPageParts();
-      }catch(err){console.warn('Could not refresh shared LDC calendar:',err);}
-      finally{busy=false;}
-    };
-    // Android/iOS return focus after the native file picker closes. Refresh the rows only;
-    // the draft form is kept mounted and its selected File object is never replaced.
-    window.addEventListener('focus',()=>window.setTimeout(refresh,700));
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')window.setTimeout(refresh,250);});
-    window.setInterval(refresh,60000);
-    try{window.LDC_SUPABASE_CLIENT.channel('ldc-admin-calendar-live').on('postgres_changes',{event:'*',schema:'public',table:'church_events_calendar'},payload=>{
-      if(payload?.eventType==='DELETE'&&payload.old?.id){
-        db.eventsCalendar=(db.eventsCalendar||[]).filter(ev=>String(ev.id)!==String(payload.old.id));
-        save();
-      }
-      refresh();
-    }).subscribe();}catch(_){}
-  }
+  function startAdminCalendarLiveRefresh(){if(window.__LDC_ADMIN_CALENDAR_REFRESH_BOUND)return;window.__LDC_ADMIN_CALENDAR_REFRESH_BOUND=true;let busy=false;const refresh=async()=>{if(busy||document.visibilityState==='hidden'||!window.LDC_SUPABASE_CLIENT)return;busy=true;try{await syncAdminCloudCalendar(false);await loadAdminEventReminderFeed();if(PAGE==='overview'||PAGE==='events-program-calendar')render();}catch(err){console.warn('Could not refresh shared LDC calendar:',err);}finally{busy=false;}};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});window.setInterval(refresh,60000);try{window.LDC_SUPABASE_CLIENT.channel('ldc-admin-calendar-live').on('postgres_changes',{event:'*',schema:'public',table:'church_events_calendar'},refresh).subscribe();}catch(_){} }
   function recordCurrentEventReminders(){
     if(!current)return;const day=today();let changed=false;
     eventRows().forEach(ev=>{if(!eventReminderState(ev))return;const exists=db.eventCalendarNotifications.some(n=>n.recipientId===current.id&&n.eventId===ev.id&&n.notificationType==='event_reminder'&&String(n.reminderDate||'')===day);if(!exists){db.eventCalendarNotifications.unshift({id:uid('event-reminder'),eventId:ev.id,recipientId:current.id,notificationType:'event_reminder',reminderDate:day,createdAt:new Date().toISOString(),isRead:false});changed=true;}});
@@ -350,20 +220,7 @@
     'my-profile'(){const locked=current.isOwner?'readonly aria-readonly="true"':'';return `${pageTitle('◉','My profile','Review the administrator account currently signed in.','ACCOUNT SETTINGS')}<form class="form-card" data-form="my-profile"><div class="form-grid">${field('Username',`<input name="username" value="${esc(current.username)}" ${locked}>`)}${field('Full name',`<input name="fullName" value="${esc(current.fullName||'')}" ${locked}>`)}${field('Email address',`<input name="email" type="email" value="${esc(current.email)}" ${locked}>`)}${textInput('phone','Phone number',current.phone||'','tel')}${field('Administrator role',`<input value="${esc(current.isOwner?'General Overseer':current.adminRole||'Not assigned')}" disabled>`)}${field('Account status',`<input value="${esc(current.status||'active')}" disabled>`)}</div>${current.isOwner?'<p class="muted">The General Overseer account identity is reserved. Update its production Auth email through Supabase Authentication after verification.</p>':''}<div class="form-actions"><button class="btn primary" type="submit">Save profile</button></div><p class="form-feedback" data-feedback></p></form>`;},
     workers(){const rows=visibleWorkers().map(w=>`<tr><td><div class="person-cell">${w.profilePhotoData?`<img src="${w.profilePhotoData}" alt="">`:`<span class="initial-avatar">${esc((w.fullName||w.username||'?').slice(0,1).toUpperCase())}</span>`}<div><b>${esc(w.fullName||w.username)}</b><small>${esc(w.workerId||'')} · @${esc(w.username)}</small></div></div></td><td>${esc(w.role||'—')}</td><td>${esc(w.department||'—')}</td><td>${esc(branchName(assignedBranch(w)))}</td><td>${pill(w.status)}</td><td><div class="row-actions">${w.status==='pending'&&has('approve_workers')?`<button class="btn tiny primary" data-action="approve-worker" data-id="${w.id}">Approve</button>`:''}${has('manage_workers')?`<button class="btn tiny" data-action="edit-worker" data-id="${w.id}">Edit details</button>`:''}${isOwner()?`<button class="btn tiny primary" data-action="repair-worker-login" data-id="${w.id}">Repair login</button><button class="btn tiny" data-action="worker-status" data-id="${w.id}" data-status="suspend">Suspend</button><button class="btn tiny" data-action="worker-status" data-id="${w.id}" data-status="sack">Sack</button><button class="btn tiny" data-action="worker-status" data-id="${w.id}" data-status="reactivate">Reactivate</button><button class="btn tiny danger" data-action="archive-worker" data-id="${w.id}">Archive</button>`:''}</div></td></tr>`).join('');return `${pageTitle('♙','Workers','Search worker records and review current status, department and branch.','WORKER MANAGEMENT')}${panel('Worker directory',`<div class="toolbar"><input type="search" id="workerSearch" placeholder="Search workers by name, ID, role or branch"><span class="muted">${visibleWorkers().length} records</span></div>${table(['Worker','Role','Department','Branch','Status','Actions'],rows,'No workers have been registered yet.')}`)}`;},
     'profile-approvals'(){const rows=db.profileChangeRequests.filter(r=>r.status==='pending'&&(!branchScope()||assignedBranch(userById(r.workerId))===branchScope())).map(r=>`<tr><td>${esc(workerLabel(userById(r.workerId)))}</td><td>${esc(r.proposed?.username||'—')}</td><td>${esc(r.proposed?.fullName||'—')}</td><td>${esc(r.proposed?.email||'—')}</td><td>${niceDate(r.submittedAt)}</td><td><div class="row-actions"><button class="btn tiny primary" data-action="profile-review" data-id="${r.id}" data-decision="approve">Approve</button><button class="btn tiny danger" data-action="profile-review" data-id="${r.id}" data-decision="reject">Reject</button></div></td></tr>`).join('');return `${pageTitle('✎','Profile approvals','Review worker-requested username, name, email and picture changes before they take effect.','APPROVAL WORKFLOW')}${panel('Pending profile changes',table(['Worker','Requested username','Requested name','Requested email','Submitted','Decision'],rows,'No profile changes are waiting for approval.'))}`;},
-    'events-program-calendar'(){
-      const yearFilter=sessionStorage.getItem('ldcEventProgrammeYearFilter')||'all';
-      const all=(db.eventsCalendar||[]).slice().sort((a,b)=>String(a.startDate||'').localeCompare(String(b.startDate||''))||String(a.startTime||'').localeCompare(String(b.startTime||'')));
-      const years=[...new Set(all.map(e=>Number(e.calendarYear||String(e.startDate||'').slice(0,4))).filter(y=>Number.isInteger(y)&&y>=1900&&y<=2200))].sort((a,b)=>b-a);
-      const rows=yearFilter==='all'?all:all.filter(e=>Number(e.calendarYear||String(e.startDate||'').slice(0,4))===Number(yearFilter));
-      const draft=(db.eventsCalendar||[]).filter(e=>e.status==='draft');
-      const canEdit=has('manage_events_calendar')||isOwner(),canPublish=has('publish_events_calendar')||isOwner();
-      const actions=e=>`<div class="row-actions">${canEdit?`<button class="btn tiny" data-action="edit-calendar-event" data-id="${esc(e.id)}">Edit</button>`:''}${e.status==='draft'&&canEdit?`<button class="btn tiny danger" data-action="delete-calendar-draft" data-id="${esc(e.id)}">Remove draft</button>`:''}${e.status==='published'&&canPublish?`<button class="btn tiny" data-action="cancel-calendar-event" data-id="${esc(e.id)}">Cancel event</button>`:''}${e.status==='published'&&isOwner()?`<button class="btn tiny danger" data-action="delete-calendar-published" data-id="${esc(e.id)}">Delete permanently</button>`:''}</div>`;
-      const cloudNote=calendarCloudError?`<div class="ldc-calendar-cloud-warning">${esc(calendarCloudError)}</div>`:calendarCloudMode?'<div class="ldc-calendar-cloud-ok">✓ Connected to the shared church calendar. Published changes are available to workers and administrators.</div>':'';
-      const presentation=window.LDC_EVENT_CALENDAR_VIEW?window.LDC_EVENT_CALENDAR_VIEW.render(rows,{mode:'admin',year:yearFilter==='all'?'All programme years':yearFilter,actionsMarkup:canEdit||isOwner()?actions:null,description:'All programme years are shown together by actual scheduled date. The programme-year label can differ from the event date year.'}):'<div class="notice-card">Calendar table module is not loaded. Refresh the page after deploying all patch files.</div>';
-      const editor=canEdit?eventEditorMarkup(new Date().getFullYear()):panel('Calendar editing',`<p>Your administrator roles allow calendar viewing only. Ask the LDC G.O. to assign the calendar management permission.</p>`);
-      const controls=panel('Calendar filters and publishing',`<div class="toolbar"><label class="field"><span>Programme year filter</span><select id="ldcEventYear"><option value="all" ${yearFilter==='all'?'selected':''}>All programme years</option>${years.map(y=>`<option value="${y}" ${String(y)===String(yearFilter)?'selected':''}>${y}</option>`).join('')}</select></label><button class="btn" data-action="download-event-calendar" data-format="ics">Download all events (.ics)</button><button class="btn" data-action="download-event-calendar" data-format="csv">Download all events (.csv)</button><button class="btn" data-action="print-event-calendar">Print calendar</button></div><div class="notice-card"><b>${draft.length} draft event(s) across all programme years</b><span>Publishing sends every draft entry to active workers and administrators, irrespective of programme-year label or actual event date.</span>${canPublish?`<button class="btn primary" data-action="publish-event-calendar" data-year="all" ${draft.length?'':'disabled'}>Publish all draft events</button>`:''}</div>`);
-      return `<div id="ldcCalendarCloudStatus">${cloudNote}</div><div id="ldcEventDraftWorkspace">${editor}</div><div id="ldcEventCalendarPresentation">${presentation}</div><div id="ldcEventCalendarPublishing">${controls}</div>`;
-    },
+    'events-program-calendar'(){const yearFilter=sessionStorage.getItem('ldcEventProgrammeYearFilter')||'all',all=(db.eventsCalendar||[]).slice().sort((a,b)=>String(a.startDate||'').localeCompare(String(b.startDate||''))||String(a.startTime||'').localeCompare(String(b.startTime||''))),years=[...new Set(all.map(e=>Number(e.calendarYear||String(e.startDate||'').slice(0,4))).filter(y=>Number.isInteger(y)&&y>=1900&&y<=2200))].sort((a,b)=>b-a),rows=yearFilter==='all'?all:all.filter(e=>Number(e.calendarYear||String(e.startDate||'').slice(0,4))===Number(yearFilter)),draft=(db.eventsCalendar||[]).filter(e=>e.status==='draft'),canEdit=has('manage_events_calendar')||isOwner(),canPublish=has('publish_events_calendar')||isOwner();const actions=e=>`<div class="row-actions">${canEdit?`<button class="btn tiny" data-action="edit-calendar-event" data-id="${esc(e.id)}">Edit</button>`:''}${e.status==='draft'&&canEdit?`<button class="btn tiny danger" data-action="delete-calendar-draft" data-id="${esc(e.id)}">Remove draft</button>`:''}${e.status==='published'&&canPublish?`<button class="btn tiny" data-action="cancel-calendar-event" data-id="${esc(e.id)}">Cancel event</button>`:''}${e.status==='published'&&isOwner()?`<button class="btn tiny danger" data-action="delete-calendar-published" data-id="${esc(e.id)}">Delete permanently</button>`:''}</div>`;const cloudNote=calendarCloudMode?'<div class="ldc-calendar-cloud-ok">✓ Connected to the shared church calendar. Published changes are available to workers and administrators.</div>':calendarCloudError?`<div class="ldc-calendar-cloud-warning">Shared calendar connection is unavailable: ${esc(calendarCloudError)}. Check Supabase access and apply the calendar upgrade migration.</div>`:'';const presentation=window.LDC_EVENT_CALENDAR_VIEW?window.LDC_EVENT_CALENDAR_VIEW.render(rows,{mode:'admin',year:yearFilter==='all'?'All programme years':yearFilter,actionsMarkup:canEdit||isOwner()?actions:null,description:'All programme years are shown together by actual scheduled date. The programme-year label can differ from the event date year.'}):'<div class="notice-card">Calendar table module is not loaded. Refresh the page after deploying all patch files.</div>';return `${cloudNote}${presentation}${panel('Calendar filters and publishing',`<div class="toolbar"><label class="field"><span>Programme year filter</span><select id="ldcEventYear"><option value="all" ${yearFilter==='all'?'selected':''}>All programme years</option>${years.map(y=>`<option value="${y}" ${String(y)===String(yearFilter)?'selected':''}>${y}</option>`).join('')}</select></label><button class="btn" data-action="download-event-calendar" data-format="ics">Download all events (.ics)</button><button class="btn" data-action="download-event-calendar" data-format="csv">Download all events (.csv)</button><button class="btn" data-action="print-event-calendar">Print calendar</button></div><div class="notice-card"><b>${draft.length} draft event(s) across all programme years</b><span>Publishing sends every draft entry to active workers and administrators, irrespective of programme-year label or actual event date.</span>${canPublish?`<button class="btn primary" data-action="publish-event-calendar" data-year="all" ${draft.length?'':'disabled'}>Publish all draft events</button>`:''}</div>`)}${canEdit?eventEditorMarkup(new Date().getFullYear()):panel('Calendar editing',`<p>Your administrator roles allow calendar viewing only. Ask the LDC G.O. to assign the calendar management permission.</p>`)}`;},
     'administrator-team'(){const admins=db.users.filter(u=>u.isAdmin&&!u.isOwner);const roleOptions=db.adminRoles.map(r=>r.name);const rows=admins.map(a=>{const selected=getAdminRoleNames(a);return `<tr><td><b>${esc(a.fullName||a.username)}</b><small>${esc(a.email)}</small></td><td><div class="permission-chips">${selected.map(n=>`<span>${esc(n)}</span>`).join('')||'Custom role'}</div><small class="admin-role-count" data-admin-role-count="${a.id}">${selected.length}/10 roles assigned</small></td><td>${pill(a.status)}</td><td>${(a.permissions||[]).length} permissions</td><td><details class="admin-role-assign"><summary>Assign roles</summary><div class="admin-role-assign-panel"><p>Select up to 10 roles. Permissions from all selected roles are combined.</p>${roleOptions.map(n=>`<label class="check-row"><input type="checkbox" class="admin-role-assignment-check" data-admin-id="${a.id}" value="${esc(n)}" ${selected.includes(n)?'checked':''}> ${esc(n)}</label>`).join('')}<label class="field"><span>Assigned branch (required if one selected role verifies branch workers)</span><select data-admin-branch="${a.id}">${selectBranches(a.assignedBranchId)}</select></label><button type="button" class="btn tiny primary" data-action="save-admin-role-assignments" data-id="${a.id}">Save role assignments</button></div></details><button class="btn tiny" data-action="edit-admin-permissions" data-id="${a.id}">Custom permissions</button><button class="btn tiny danger" data-action="remove-admin" data-id="${a.id}">Remove admin access</button></td></tr>`;}).join('');const assignable=workers().filter(w=>!w.isAdmin);return `${pageTitle('♜','Administrator team','Admin Owner 1 can appoint unlimited administrators and assign up to 10 roles to each administrator. Permissions from assigned roles are combined.','OWNER CONTROL')}
     ${panel('Appoint an administrator',isOwner()?`<form class="form-grid" data-form="appoint-admin"><label class="field wide"><span>Existing worker account</span><select name="workerId" required>${options(assignable.map(w=>({value:w.id,label:workerLabel(w)})),null,'Choose worker')}</select></label><div class="field wide"><span>Assign administrator roles (1–10)</span><div class="admin-role-assignment-grid">${roleOptions.map(n=>`<label class="check-row"><input type="checkbox" name="adminRoles" value="${esc(n)}"> ${esc(n)}</label>`).join('')}</div><small id="adminRoleAssignCount">0 / 10 selected</small></div><label class="field wide"><span>Assigned branch (required if a selected role verifies branch workers)</span><select name="assignedBranchId">${selectBranches()}</select></label><div class="field wide" id="adminRolePermPreview">Select roles to preview combined permissions.</div><div class="field wide form-actions"><button class="btn primary" type="submit">Appoint administrator</button></div><p class="form-feedback wide" data-feedback></p></form>`:`<p class="muted">Only Admin Owner 1 can appoint or remove administrators.</p>`)}
     ${panel('Appointed administrators',table(['Administrator','Assigned administrator roles','Status','Permissions','Actions'],rows,'No additional administrators have been appointed.'))}`;},
@@ -391,7 +248,7 @@
     'worker-roles'(){const cards=db.roles.map(r=>`<article class="role-card"><h3>${esc(r.name)}</h3><p>${esc(r.purpose||'')}</p><h4>Main duties</h4><ul>${(r.duties||[]).slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="muted">${esc(r.standards||'')}</p><div class="card-actions"><a class="btn tiny" href="${roleLinkPdf(r)}" target="_blank" rel="noopener">Download PDF</a>${has('manage_roles')?`<button class="btn tiny" data-action="edit-worker-role" data-id="${r.id}">Edit</button>`:''}</div></article>`).join('');return `${pageTitle('▤','Worker roles & duties','Browse the role catalogue and review the responsibilities assigned to each position.','ROLE LIBRARY')}${panel(`${db.roles.length} worker roles`, `<div class="role-grid">${cards}</div>`)}${has('manage_roles')?`<form class="form-card" data-form="add-worker-role"><h2>Add a worker role</h2><div class="form-grid">${textInput('name','Role title','','text',true)}${textInput('purpose','Role purpose','','text',true)}${field('Main duties',`<textarea name="duties" rows="4" required placeholder="One duty per line"></textarea>`,'wide')}${field('Expected standards',`<textarea name="standards" rows="2"></textarea>`,'wide')}</div><button class="btn primary" type="submit">Add role</button></form>`:''}`;},
     departments(){const items=db.departments.map(d=>`<div class="department-item"><span>${esc(d)}</span>${has('manage_departments')?`<button class="btn tiny danger" data-action="remove-department" data-id="${encodeURIComponent(d)}">Remove</button>`:''}</div>`).join('');return `${pageTitle('▥','Departments','Maintain the church departments and ministry teams.','ORGANIZATION')}${panel('Department directory',`<div class="department-grid">${items||'<p class="muted">No departments configured.</p>'}</div>`)}${has('manage_departments')?`<form class="form-card inline-form" data-form="add-department"><h2>Add a department</h2>${textInput('name','Department name','','text',true)}<button class="btn primary" type="submit">Add department</button></form>`:''}`;},
     'church-branches'(){const rows=db.branches.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.country||'')} ${esc(b.state||'')}</td><td>${esc(b.town||b.city||'')}</td><td>${esc(b.address||b.street||'')}</td><td>${b.latitude!=null?`${esc(b.latitude)}, ${esc(b.longitude)}`:'—'}</td><td>${pill(b.status||'active')}</td></tr>`).join('');return `${pageTitle('⌖','Church branches','Add and maintain church branch addresses and GPS coordinates.','CHURCH LOCATIONS')}${panel('Add a church branch',has('manage_branches')?`<form class="form-grid" data-form="add-branch">${textInput('name','Branch name','','text',true)}${textInput('country','Country','','text',true)}<div class="field wide location-picker"><span>Find branch location worldwide</span><input id="adminLocationSearch" type="search" autocomplete="off" placeholder="Search country, city, town, village, street or landmark…"><div id="adminLocationSuggestions" class="location-suggestions hidden"></div><div class="location-picker-actions"><button type="button" class="btn" id="adminUseGps">◎ Use current GPS</button><span id="adminLocationStatus" class="location-status">Choose a suggestion or select a point on the map.</span></div><div id="adminLocationMap" class="admin-location-map"></div></div>${textInput('state','State / Province')}${textInput('lga','Local Government / District')}${textInput('town','Town / Village')}${textInput('address','Church street address')}${textInput('latitude','Latitude','','number')}${textInput('longitude','Longitude','','number')}<div class="field wide form-actions"><button class="btn primary" type="submit">Save branch</button></div><p class="form-feedback wide" data-feedback></p></form>`:`<p class="muted">Your role can view branches but cannot create or edit them.</p>`)}${panel('Registered church branches',table(['Branch','Country / State','Town / Village','Street address','GPS coordinates','Status'],rows,'No church branches have been added.'))}`;},
-    announcements(){const rows=db.announcements.map(a=>`<article class="feed-item"><div class="feed-top"><b>${esc(a.title)}</b>${pill(a.status||'published')}</div><p>${esc(a.body)}</p><small>${esc(a.audience||'all')} · ${esc(a.branchId?branchName(a.branchId):'All branches')} · ${niceDate(a.publishedAt||a.createdAt)}</small></article>`).join('');return `${pageTitle('▣','Announcements','Publish church updates to workers, administrators or a selected branch.','CHURCH COMMUNICATION')}${has('manage_announcements')?panel('Create announcement',`<form class="form-grid" data-form="announcement">${textInput('title','Announcement title','','text',true)}${field('Audience',`<select name="audience"><option value="all">All workers and administrators</option><option value="workers">Workers only</option><option value="admins">Administrators only</option></select>`)}${field('Branch targeting',`<select name="branchId"><option value="">All branches</option>${db.branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>`)}${field('Message',`<textarea name="body" rows="5" required></textarea>`,'wide')}<div class="field wide form-actions"><button class="btn primary" type="submit">Publish announcement</button></div><p class="form-feedback wide" data-feedback></p></form>`):''}${panel('Published announcements',rows||'<p class="muted">No announcements have been published.</p>')}`;},
+    announcements(){const rows=db.announcements.map(a=>`<article class="feed-item"><div class="feed-top"><b>${esc(a.title)}</b>${pill(a.status||'published')}</div><p>${esc(a.body)}</p><small>${esc(a.audience||'all')} · ${esc(a.branchId?(cloudAnnouncementBranches.find(b=>String(b.id)===String(a.branchId))?.name||'Selected branch'):'All branches')} · ${niceDate(a.publishedAt||a.createdAt)} · ${esc(a.createdBy||'Church administration')}</small></article>`).join('');const status=announcementCloudError?`<div class="notice-card" role="status"><b>Live announcements are not connected.</b><span>${esc(announcementCloudError)}</span><small>Publishing is disabled until the Supabase announcement table and permissions are available. Updates will not be saved only to this browser.</small></div>`:`<div class="notice-card"><b>Shared church announcement channel</b><span>Published updates are stored in Supabase and delivered to the audience selected below, across phones and computers.</span></div>`;return `${pageTitle('▣','Announcements','Publish church updates to workers, administrators or a selected branch.','CHURCH COMMUNICATION')}${status}${has('manage_announcements')?panel('Create announcement',`<form class="form-grid" data-form="announcement">${textInput('title','Announcement title','','text',true)}${field('Audience',`<select name="audience"><option value="all">All workers and administrators</option><option value="workers">Workers only</option><option value="admins">Administrators only</option></select>`)}${field('Branch targeting',`<select name="branchId"><option value="">All branches</option>${cloudAnnouncementBranches.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select>${cloudAnnouncementBranches.length?'':'<small>No active cloud branches are available yet. All-branch announcements can still be published.</small>'}`)}${field('Message',`<textarea name="body" rows="5" required></textarea>`,'wide')}<div class="field wide form-actions"><button class="btn primary" type="submit" ${announcementCloudError?'disabled':''}>Publish to workers / administrators</button></div><p class="form-feedback wide" data-feedback></p></form>`):''}${panel('Published announcements',rows||'<p class="muted">No announcements have been published to the shared channel yet.</p>')}`;},
     'deleted-workers'(){const rows=db.deletedWorkers.map(w=>`<tr><td>${esc(workerLabel(w))}</td><td>${esc(w.role||'')} · ${esc(w.department||'')}</td><td>${niceDate(w.deletedAt)}</td><td>${esc(w.deletedBy||'')}</td><td><div class="row-actions"><button class="btn tiny" data-action="restore-worker" data-id="${w.id}">Restore</button><button class="btn tiny danger" data-action="purge-worker" data-id="${w.id}">Delete permanently</button></div></td></tr>`).join('');return `${pageTitle('▤','Deleted workers','Restore archived worker records or permanently remove them. Permanent deletion cannot be undone.','OWNER-ONLY ARCHIVE')}${isOwner()?panel('Deleted worker archive',table(['Worker','Role / Department','Deleted date','Deleted by','Actions'],rows,'No workers are in the deleted archive.')):`<div class="access-card">This archive is restricted to Admin Owner 1.</div>`}`;},
     'salary-management'(){const rows=visibleWorkers().map(w=>`<tr><td>${esc(workerLabel(w))}</td><td>${esc(w.role||'')}</td><td>${esc(w.department||'')}</td><td>${esc(money(w.salary))}</td><td><div class="row-actions">${has('manage_salary')?`<button class="btn tiny" data-action="set-salary" data-id="${w.id}">Set / update</button>`:''}<button class="btn tiny" data-action="salary-history" data-id="${w.id}">History</button></div></td></tr>`).join('');return `${pageTitle('₦','Salary management','Salary information is private and can only be viewed or changed with explicit permission.','CONFIDENTIAL FINANCE')}${panel('Worker salary register',table(['Worker','Role','Department','Salary','Actions'],rows,'No worker salary records found.'))}`;},
     attendance(){const rows=visibleWorkers().filter(w=>w.status==='active').map(w=>`<tr><td>${esc(workerLabel(w))}</td><td>${esc(w.role||'')}</td><td>${esc(branchName(assignedBranch(w)))}</td><td><select data-attendance-status="${w.id}"><option>Present</option><option>Absent</option><option>Excused</option></select></td></tr>`).join('');return `${pageTitle('✓','Attendance register','Record service, meeting and church-event attendance.','WORKER OPERATIONS')}${panel('Record attendance',`<form data-form="attendance"><div class="form-grid"><label class="field"><span>Service / meeting</span><input name="event" required placeholder="Sunday service"></label><label class="field"><span>Date</span><input name="date" type="date" value="${today()}" required></label></div>${table(['Worker','Role','Branch','Attendance'],rows,'No active workers found.') }<button class="btn primary" type="submit">Save attendance register</button><p class="form-feedback" data-feedback></p></form>`)}`;},
@@ -434,117 +291,20 @@
   function playAdminGreeting(){if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance){toast('Audio greeting is not supported in this browser.',true);return;}const speech=new SpeechSynthesisUtterance(`${new Date().getHours()<12?'Good morning':new Date().getHours()<17?'Good afternoon':'Good evening'}, ${current.fullName||current.username}. Welcome to The Latter Day Church of Christ Admin Portal.`);speech.lang='en-NG';speech.rate=0.92;const voices=speechSynthesis.getVoices();speech.voice=voices.find(v=>/^en-NG/i.test(v.lang))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||null;speechSynthesis.cancel();speechSynthesis.speak(speech);}
   function tryAutoAdminGreeting(){try{const ss=JSON.parse(localStorage.getItem(SESSION)||'null');if(!ss||!ss.signedInAt||ss.greetingAutoAttemptedAt)return;if(Date.now()-new Date(ss.signedInAt).getTime()>180000)return;ss.greetingAutoAttemptedAt=new Date().toISOString();localStorage.setItem(SESSION,JSON.stringify(ss));setTimeout(()=>{try{playAdminGreeting();}catch(_){ }},450);}catch(_){}}
   function baseShell(){
-    const groups=menu.map((g,index)=>{
-      const items=g.items.filter(i=>allowed(i[0]));
-      if(!items.length)return '';
-      const key=`group-${index}`;
-      let saved=null;try{saved=localStorage.getItem(`ldc-admin-nav-${key}`);}catch(_){}
-      const containsActive=items.some(([slug])=>PAGE===slug);
-      const expanded=containsActive||saved==='1'||(saved===null&&index===0);
-      const groupId=`adminNavGroup${index}`;
-      return `<section class="nav-group${expanded?'':' collapsed'}" data-nav-group="${key}"><button class="nav-group-title nav-group-toggle" type="button" aria-expanded="${expanded}" aria-controls="${groupId}"><span>${esc(g.group)}</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button><div class="nav-group-links" id="${groupId}" ${expanded?'':'hidden'}>${items.map(([slug,icon,label])=>`<a class="nav-link ${PAGE===slug?'active':''}" href="${menuUrl(slug)}" ${PAGE===slug?'aria-current="page"':''}><span class="nav-icon">${icon}</span><span>${esc(label)}</span></a>`).join('')}</div></section>`;
-    }).join('');
+    const groups=menu.map(g=>{const items=g.items.filter(i=>allowed(i[0]));return items.length?`<div class="nav-group"><div class="nav-group-title">${g.group}</div>${items.map(([slug,icon,label])=>`<a class="nav-link ${PAGE===slug?'active':''}" href="${menuUrl(slug)}" ${PAGE===slug?'aria-current="page"':''}><span class="nav-icon">${icon}</span><span>${esc(label)}</span></a>`).join('')}</div>`:''}).join('');
     const label=pages[PAGE]?.label||'Admin Portal';
-    // Build the application shell first. Render page content into its own mount
-    // afterwards so a page-specific exception cannot prevent the whole workspace
-    // from appearing (the old inline template left an empty page on such errors).
-    ROOT.innerHTML=`<div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-head"><a class="admin-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="Church logo"><span><b>The Latter Day Church of Christ</b><small>Workers Administration</small></span></a><button class="admin-sidebar-close" id="adminSidebarClose" type="button" aria-label="Close navigation">×</button></div><div class="sidebar-scroll"><div class="nav-tools"><span>Navigation sections</span><button type="button" id="toggleAllAdminNav" aria-expanded="false">Expand all</button></div>${groups}</div><div class="sidebar-foot"><span>Secure administration workspace</span><a href="../index.html">Worker portal ↗</a></div></aside><button class="admin-sidebar-backdrop" id="adminSidebarBackdrop" type="button" aria-label="Close navigation"></button><div class="admin-main"><header class="admin-topbar"><button class="mobile-menu" id="mobileMenu" type="button" aria-controls="adminSidebar" aria-expanded="true" aria-label="Hide navigation" title="Show or hide navigation">☰</button><div><span class="topbar-label">ADMIN PORTAL</span><b>${esc(label)}</b></div><div class="topbar-user"><span class="admin-avatar">${esc((current.fullName||current.username||'A').slice(0,1).toUpperCase())}</span><span><b>${esc(current.fullName||current.username)}</b><small>${esc(current.isOwner?'General Overseer':current.adminRole||'Administrator')}</small></span><button class="btn audio-greeting-btn" id="adminAudioGreeting" type="button" title="Play welcome greeting">🔊 Greeting</button><button class="btn logout" id="adminLogout">Sign out</button></div></header><main class="admin-content"><div id="adminToast" class="admin-toast" role="status"></div><div id="adminPageContent" aria-live="polite"></div><div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></div></div>`;
-    const contentMount=$('#adminPageContent');
-    try {
-      const pageRenderer=pageContent[PAGE];
-      if(typeof pageRenderer!=='function') throw new Error(`No page renderer is registered for "${PAGE}".`);
-      const pageMarkup=pageRenderer();
-      contentMount.innerHTML=typeof pageMarkup==='string'&&pageMarkup.trim()?pageMarkup:`<section class="panel admin-render-empty"><h1>${esc(label)}</h1><p>This section did not return any content. Reload the page or return to the overview.</p><a class="btn primary" href="overview.html">Return to overview</a></section>`;
-    } catch(pageError) {
-      console.error(`LDC Admin page render failed (${PAGE}):`,pageError);
-      contentMount.innerHTML=`<section class="panel admin-render-error" role="alert"><div class="eyebrow">ADMIN PAGE ERROR</div><h1>${esc(label)} could not be displayed</h1><p>The navigation and administrator session are available, but this page encountered a rendering error.</p><details><summary>Technical detail</summary><pre>${esc(pageError?.stack||pageError?.message||String(pageError))}</pre></details><div class="form-actions"><button class="btn primary" type="button" onclick="location.reload()">Reload this page</button><a class="btn" href="overview.html">Open Admin overview</a></div></section>`;
-    }
+    ROOT.innerHTML=`<div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-head"><a class="admin-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="Church logo"><span><b>The Latter Day Church of Christ</b><small>Workers Administration</small></span></a><button class="admin-sidebar-close" id="adminSidebarClose" type="button" aria-label="Close navigation">×</button></div><div class="sidebar-scroll">${groups}</div><div class="sidebar-foot"><span>Secure administration workspace</span><a href="../index.html">Worker portal ↗</a></div></aside><button class="admin-sidebar-backdrop" id="adminSidebarBackdrop" type="button" aria-label="Close navigation"></button><div class="admin-main"><header class="admin-topbar"><button class="mobile-menu" id="mobileMenu" aria-controls="adminSidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div><span class="topbar-label">ADMIN PORTAL</span><b>${esc(label)}</b></div><div class="topbar-user"><span class="admin-avatar">${esc((current.fullName||current.username||'A').slice(0,1).toUpperCase())}</span><span><b>${esc(current.fullName||current.username)}</b><small>${esc(current.isOwner?'General Overseer':current.adminRole||'Administrator')}</small></span><button class="btn audio-greeting-btn" id="adminAudioGreeting" type="button" title="Play welcome greeting">🔊 Greeting</button><button class="btn logout" id="adminLogout">Sign out</button></div></header><main class="admin-content"><div id="adminToast" class="admin-toast" role="status"></div><div id="adminPageContent">${pageContent[PAGE]?pageContent[PAGE]():''}</div><div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></div></div>`;
     const mountAdminFooter=()=>{if(window.LDCFooter){window.LDCFooter.render($('#ldcGlobalFooter'),db.footerSettings,'../');return;}if(!document.querySelector('link[data-ldc-footer-css]')){const css=document.createElement('link');css.rel='stylesheet';css.href='../Css/site-footer.css';css.dataset.ldcFooterCss='1';document.head.appendChild(css);}if(!document.querySelector('script[data-ldc-footer-js]')){const js=document.createElement('script');js.src='../Js/site-footer.js';js.dataset.ldcFooterJs='1';js.onload=()=>window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');document.body.appendChild(js);}};
     mountAdminFooter();
-    const layout=$('.admin-layout'),sidebar=$('#adminSidebar'),menuButton=$('#mobileMenu'),backdrop=$('#adminSidebarBackdrop');
-    const smallViewport=()=>window.matchMedia('(max-width: 900px)').matches;
-    const setSidebarOpen=open=>{
-      if(!layout||!sidebar||!menuButton||!backdrop)return;
-      const visible=!!open;
-      if(smallViewport()){
-        layout.classList.remove('sidebar-collapsed');
-        sidebar.classList.toggle('open',visible);
-        backdrop.classList.toggle('visible',visible);
-        document.body.classList.toggle('admin-nav-open',visible);
-      }else{
-        sidebar.classList.remove('open');
-        backdrop.classList.remove('visible');
-        document.body.classList.remove('admin-nav-open');
-        layout.classList.toggle('sidebar-collapsed',!visible);
-        try{localStorage.setItem('ldc-admin-sidebar-collapsed',visible?'0':'1');}catch(_){}
-      }
-      menuButton.setAttribute('aria-expanded',String(visible));
-      menuButton.setAttribute('aria-label',visible?'Hide navigation':'Show navigation');
-      menuButton.title=visible?'Hide navigation':'Show navigation';
-    };
-    const syncSidebarViewport=()=>{
-      const activeLayout=$('.admin-layout'),activeSidebar=$('#adminSidebar'),activeBackdrop=$('#adminSidebarBackdrop'),activeMenu=$('#mobileMenu');
-      if(!activeLayout||!activeSidebar||!activeMenu||!activeBackdrop)return;
-      if(smallViewport()){
-        activeLayout.classList.remove('sidebar-collapsed');activeSidebar.classList.remove('open');activeBackdrop.classList.remove('visible');document.body.classList.remove('admin-nav-open');
-        activeMenu.setAttribute('aria-expanded','false');activeMenu.setAttribute('aria-label','Open navigation');activeMenu.title='Open navigation';
-      }else{
-        activeSidebar.classList.remove('open');activeBackdrop.classList.remove('visible');document.body.classList.remove('admin-nav-open');
-        let collapsed=false;try{collapsed=localStorage.getItem('ldc-admin-sidebar-collapsed')==='1';}catch(_){}
-        activeLayout.classList.toggle('sidebar-collapsed',collapsed);
-        activeMenu.setAttribute('aria-expanded',String(!collapsed));activeMenu.setAttribute('aria-label',collapsed?'Show navigation':'Hide navigation');activeMenu.title=collapsed?'Show navigation':'Hide navigation';
-      }
-    };
-    menuButton?.addEventListener('click',()=>{
-      const currentlyVisible=smallViewport()?sidebar.classList.contains('open'):!layout.classList.contains('sidebar-collapsed');
-      setSidebarOpen(!currentlyVisible);
-    });
-    $('#adminSidebarClose')?.addEventListener('click',()=>setSidebarOpen(false));
-    backdrop?.addEventListener('click',()=>setSidebarOpen(false));
-    $$('.nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>{if(smallViewport())setSidebarOpen(false);}));
-    const toggleAllAdminNav=$('#toggleAllAdminNav');
-    toggleAllAdminNav?.addEventListener('click',()=>{
-      const groupToggles=$$('.nav-group-toggle',sidebar);
-      const expand=toggleAllAdminNav.getAttribute('aria-expanded')!=='true';
-      groupToggles.forEach(toggle=>{
-        const group=toggle.closest('.nav-group');
-        const links=group?.querySelector('.nav-group-links');
-        if(!group||!links)return;
-        toggle.setAttribute('aria-expanded',String(expand));
-        group.classList.toggle('collapsed',!expand);
-        links.hidden=!expand;
-        try{localStorage.setItem(`ldc-admin-nav-${group.dataset.navGroup}`,expand?'1':'0');}catch(_){}
-      });
-      toggleAllAdminNav.setAttribute('aria-expanded',String(expand));
-      toggleAllAdminNav.textContent=expand?'Collapse all':'Expand all';
-    });
-    $$('.nav-group-toggle',sidebar).forEach(toggle=>toggle.addEventListener('click',()=>{
-      const group=toggle.closest('.nav-group');
-      const links=group?.querySelector('.nav-group-links');
-      if(!group||!links)return;
-      const expanded=toggle.getAttribute('aria-expanded')!=='true';
-      toggle.setAttribute('aria-expanded',String(expanded));
-      group.classList.toggle('collapsed',!expanded);
-      links.hidden=!expanded;
-      try{localStorage.setItem(`ldc-admin-nav-${group.dataset.navGroup}`,expanded?'1':'0');}catch(_){}
-      const allExpanded=$$('.nav-group-toggle',sidebar).length>0&&$$('.nav-group-toggle',sidebar).every(item=>item.getAttribute('aria-expanded')==='true');
-      toggleAllAdminNav?.setAttribute('aria-expanded',String(allExpanded));
-      if(toggleAllAdminNav)toggleAllAdminNav.textContent=allExpanded?'Collapse all':'Expand all';
-    }));
-    const adminNavGroups=$$('.nav-group-toggle',sidebar);
-    const adminAllExpanded=adminNavGroups.length>0&&adminNavGroups.every(toggle=>toggle.getAttribute('aria-expanded')==='true');
-    if(toggleAllAdminNav){toggleAllAdminNav.setAttribute('aria-expanded',String(adminAllExpanded));toggleAllAdminNav.textContent=adminAllExpanded?'Collapse all':'Expand all';}
-    window.__LDCAdminSyncSidebar=syncSidebarViewport;
-    window.__LDCAdminCloseSidebar=()=>{
-      const activeLayout=$('.admin-layout'),activeSidebar=$('#adminSidebar'),activeBackdrop=$('#adminSidebarBackdrop'),activeMenu=$('#mobileMenu');
-      if(!activeLayout||!activeSidebar||!activeMenu)return;
-      if(window.matchMedia('(max-width: 900px)').matches){activeSidebar.classList.remove('open');activeBackdrop?.classList.remove('visible');document.body.classList.remove('admin-nav-open');activeMenu.setAttribute('aria-expanded','false');activeMenu.setAttribute('aria-label','Open navigation');}
-      else{activeSidebar.classList.remove('open');activeLayout.classList.add('sidebar-collapsed');try{localStorage.setItem('ldc-admin-sidebar-collapsed','1');}catch(_){}activeMenu.setAttribute('aria-expanded','false');activeMenu.setAttribute('aria-label','Show navigation');}
-    };
-    syncSidebarViewport();
+    const sidebar=$('#adminSidebar'),menuButton=$('#mobileMenu'),backdrop=$('#adminSidebarBackdrop');
+    const setSidebarOpen=open=>{sidebar.classList.toggle('open',!!open);backdrop.classList.toggle('visible',!!open);menuButton.setAttribute('aria-expanded',String(!!open));document.body.classList.toggle('admin-nav-open',!!open);};
+    menuButton.addEventListener('click',()=>setSidebarOpen(!sidebar.classList.contains('open')));
+    $('#adminSidebarClose').addEventListener('click',()=>setSidebarOpen(false));
+    backdrop.addEventListener('click',()=>setSidebarOpen(false));
+    $$('.nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>setSidebarOpen(false)));
     if(!adminGlobalNavEventsBound){
-      document.addEventListener('keydown',event=>{if(event.key==='Escape')window.__LDCAdminCloseSidebar?.();});
-      window.addEventListener('resize',()=>window.__LDCAdminSyncSidebar?.());
+      document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const activeSidebar=$('#adminSidebar');if(!activeSidebar)return;activeSidebar.classList.remove('open');$('#adminSidebarBackdrop')?.classList.remove('visible');$('#mobileMenu')?.setAttribute('aria-expanded','false');document.body.classList.remove('admin-nav-open');});
+      window.addEventListener('resize',()=>{if(window.innerWidth>900){$('#adminSidebar')?.classList.remove('open');$('#adminSidebarBackdrop')?.classList.remove('visible');$('#mobileMenu')?.setAttribute('aria-expanded','false');document.body.classList.remove('admin-nav-open');}});
       adminGlobalNavEventsBound=true;
     }
     $('#adminAudioGreeting')?.addEventListener('click',playAdminGreeting);
@@ -563,101 +323,98 @@
       target.classList.toggle('approved',n===0);target.classList.toggle('pending',n>0);
     }catch(err){target.textContent='Open inbox';console.warn('LDC HR request count:',err.message||err);}
   }
-  async function syncLiveOwnerMessages(){const client=window.LDC_SUPABASE_CLIENT;if(!client||!isOwner()||ownerMessagesSynced||ownerMessagesSyncInFlight)return;ownerMessagesSyncInFlight=true;try{const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('church_admin_owner_messages').select('*').eq('recipient_user_id',user.id).order('created_at',{ascending:false});if(error)throw error;db.ownerMessages=(data||[]).map(r=>({id:r.id,ownerId:r.recipient_user_id,senderId:r.sender_user_id,senderName:r.sender_name||'Pastor / Assistant Pastor',senderRole:r.sender_role||'Pastor',branchId:r.branch_id,branchName:r.branch_name||branchName(r.branch_id),subject:r.subject,body:r.message_body,category:r.category,priority:r.priority,status:r.status,isRead:!!r.owner_read_at,createdAt:r.created_at,replies:r.owner_reply?[{id:`reply-${r.id}`,authorId:r.owner_replied_by,authorName:'Admin Owner 1',body:r.owner_reply,createdAt:r.owner_replied_at}]:[]}));save();ownerMessagesSynced=true;if(PAGE==='owner-messages')render();}catch(err){console.warn('LDC owner inbox sync:',err.message);}finally{ownerMessagesSyncInFlight=false;}}
-  const EVENT_DRAFT_STORAGE_KEY=()=>`ldc-event-program-draft:${String(current?.id||current?.username||'admin')}`;
-  function readSavedEventEditorDraft(){try{return JSON.parse(sessionStorage.getItem(EVENT_DRAFT_STORAGE_KEY())||'null');}catch(_){return null;}}
-  function clearSavedEventEditorDraft(){try{sessionStorage.removeItem(EVENT_DRAFT_STORAGE_KEY());}catch(_){}}
-  function eventEditorFields(form){return Array.from(form.elements).filter(el=>el.name&&el.type!=='file').map(el=>({name:el.name,type:el.type,value:el.value,checked:!!el.checked}));}
-  function persistEventEditorDraft(form,extra={}){
-    if(!form||PAGE!=='events-program-calendar')return;
-    const previous=readSavedEventEditorDraft()||{};
-    const state={
-      fields:eventEditorFields(form),
-      dirty:true,
-      editingId:form.dataset.eventId||'',
-      imageData:extra.clearImage?'':(Object.prototype.hasOwnProperty.call(extra,'imageData')?extra.imageData:(previous.editingId=== (form.dataset.eventId||'')?previous.imageData||'':'')),
-      imageName:extra.clearImage?'':(extra.imageName||previous.imageName||''),
-      imageType:extra.clearImage?'':(extra.imageType||previous.imageType||'image/webp'),
-      updatedAt:new Date().toISOString()
-    };
-    try{sessionStorage.setItem(EVENT_DRAFT_STORAGE_KEY(),JSON.stringify(state));}catch(err){console.warn('Could not save the temporary LDC event draft:',err);}
-  }
-  function dataUrlToFile(dataUrl,name='event-picture.webp'){
-    if(!dataUrl||typeof dataUrl!=='string'||!dataUrl.startsWith('data:'))return null;
-    try{const match=dataUrl.match(/^data:([^;,]+);base64,(.+)$/);if(!match)return null;const binary=atob(match[2]),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new File([bytes],name,{type:match[1]});}catch(_){return null;}
-  }
-  function captureEventEditorDraft(){
-    const form=$('.ldc-event-editor');
-    if(!form)return readSavedEventEditorDraft();
-    const fields=eventEditorFields(form),file=form.querySelector('input[name="eventImage"]')?.files?.[0]||null;
-    const previous=readSavedEventEditorDraft()||{};
-    return {fields,file,dirty:form.dataset.dirty==='true',editingId:form.dataset.eventId||'',imageData:previous.editingId===(form.dataset.eventId||'')?previous.imageData||'':'',imageName:previous.imageName||'',imageType:previous.imageType||'image/webp'};
-  }
-  function restoreEventEditorDraft(state){
-    if(!state)return;
-    const form=$('.ldc-event-editor');if(!form)return;
-    if(String(state.editingId||'')!==String(form.dataset.eventId||''))return;
-    (state.fields||[]).forEach(saved=>{
-      const control=Array.from(form.elements).find(el=>el.name===saved.name&&el.type===saved.type);
-      if(!control)return;
-      if(saved.type==='checkbox'||saved.type==='radio')control.checked=saved.checked;
-      else control.value=saved.value;
-    });
-    let file=state.file||null;
-    if(!file&&state.imageData)file=dataUrlToFile(state.imageData,state.imageName||'event-picture.webp');
-    if(file){
-      const input=form.querySelector('input[name="eventImage"]');
-      try{const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;}catch(_){/* The saved imageData is used during submit if FileList assignment is unavailable. */}
-      const preview=$('#ldcEventImagePreview');
-      if(preview){const src=state.imageData||URL.createObjectURL(file);preview.innerHTML=`<img src="${src}" alt="Selected event picture preview"><span class="ldc-event-preview-selected">Picture selected and ready to upload</span>`;}
-    }else if(state.imageData){const preview=$('#ldcEventImagePreview');if(preview)preview.innerHTML=`<img src="${state.imageData}" alt="Selected event picture preview"><span class="ldc-event-preview-selected">Picture restored and ready to upload</span>`;}
-    if(state.dirty){form.dataset.dirty='true';persistEventEditorDraft(form,{imageData:state.imageData||'',imageName:state.imageName||'',imageType:state.imageType||'image/webp'});}
-  }
-  function render(options={}){
-    const liveForm=$('.ldc-event-editor');
-    const editorDraft=options.preserveEventDraft===false?null:captureEventEditorDraft();
-    // While the user is composing a calendar entry, a routine render must never
-    // replace the editor or its native file input. Refresh only the separate list.
-    if(PAGE==='events-program-calendar'&&options.preserveEventDraft!==false&&liveForm?.dataset.dirty==='true'){
-      persistEventEditorDraft(liveForm);
-      refreshCalendarPageParts();
-      return;
-    }
+  function cloudAnnouncementRow(row){return {id:row.id,title:row.title,body:row.message,audience:row.audience||'all',branchId:row.branch_id||null,status:row.is_published?'published':'draft',publishedAt:row.created_at,createdAt:row.created_at,createdBy:row.created_by_name||'Church administration',source:'cloud'};}
+  async function syncCloudAnnouncementBranches(client){try{const {data,error}=await client.from('church_branches').select('id,branch_name,branch_status').eq('branch_status','active').order('branch_name',{ascending:true});if(error)throw error;cloudAnnouncementBranches=(data||[]).map(r=>({id:r.id,name:r.branch_name,status:r.branch_status}));}catch(error){cloudAnnouncementBranches=[];console.warn('LDC cloud announcement branch list:',error.message||error);}}
+  async function syncCloudAnnouncements(options={}){
+    const client=window.LDC_SUPABASE_CLIENT;
+    if(!client){announcementCloudError='Supabase is not configured on this page. Check Js/supabase-config.js and reload.';return false;}
+    if(announcementCloudSyncInFlight)return false;
+    announcementCloudSyncInFlight=true;
     try{
-      baseShell();
-      bindPage();
-      restoreEventEditorDraft(editorDraft||readSavedEventEditorDraft());
-      if(PAGE==='owner-messages')syncLiveOwnerMessages();
-      if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();
-    }catch(renderError){
-      console.error(`LDC Admin shell render failed (${PAGE}):`,renderError);
-      ROOT.innerHTML=`<main class="admin-fatal-error" role="alert"><div class="eyebrow">LDC ADMIN PORTAL</div><h1>The administration workspace could not be displayed.</h1><p>${esc(renderError?.message||String(renderError))}</p><div class="form-actions"><button class="btn primary" type="button" onclick="location.reload()">Reload page</button><a class="btn" href="login.html">Return to sign in</a></div></main>`;
-    }
+      const {data:userData,error:userError}=await client.auth.getUser();
+      const authUser=userData?.user;
+      if(userError||!authUser)throw new Error('Your live administrator session could not be verified. Sign in again.');
+      let query=()=>client.from('church_announcements').select('id,title,message,audience,branch_id,is_published,created_by,created_by_name,created_at,updated_at').eq('is_published',true).order('created_at',{ascending:false}).limit(500);
+      let result=await query();
+      if(result.error&&/created_by_name|column .* does not exist/i.test(result.error.message||''))result=await client.from('church_announcements').select('id,title,message,audience,branch_id,is_published,created_by,created_at,updated_at').eq('is_published',true).order('created_at',{ascending:false}).limit(500);
+      if(result.error)throw result.error;
+      let rows=result.data||[];
+      // One-time migration of already-published legacy notices from the LDC G.O browser.
+      // This is safe to retry: matching title/message pairs are not inserted twice.
+      if(!announcementLegacyMigrationDone&&(isOwner()||has('manage_announcements'))&&Array.isArray(db.announcements)&&db.announcements.length){
+        announcementLegacyMigrationDone=true;
+        for(const legacy of db.announcements){
+          if(legacy.source==='cloud'||!String(legacy.title||'').trim()||!String(legacy.body||'').trim())continue;
+          if(rows.some(r=>String(r.title||'').trim().toLowerCase()===String(legacy.title).trim().toLowerCase()&&String(r.message||'').trim()===String(legacy.body).trim()))continue;
+          const audience=['all','workers','admins'].includes(legacy.audience)?legacy.audience:'all';
+          const branchId=legacy.branchId||null;
+          if(branchId&&!isUuid(branchId)){console.warn('Skipped an old branch-targeted announcement because its branch ID is not a Supabase UUID:',legacy.title);continue;}
+          const payload={title:String(legacy.title).trim(),message:String(legacy.body).trim(),audience,branch_id:branchId,is_published:legacy.status!=='draft'&&legacy.status!=='unpublished',created_by:authUser.id,created_by_name:isOwner()?'LDC G.O':(current.fullName||current.username||'Church administration')};
+          if(!payload.is_published)continue;
+          const inserted=await client.from('church_announcements').insert(payload).select('id,title,message,audience,branch_id,is_published,created_by,created_by_name,created_at,updated_at').single();
+          if(inserted.error)throw new Error(`An older announcement could not be moved to the shared channel: ${inserted.error.message||inserted.error}`);
+          rows.unshift(inserted.data);
+        }
+      }
+      await syncCloudAnnouncementBranches(client);
+      db.announcements=rows.map(cloudAnnouncementRow);
+      save();
+      announcementCloudError='';
+      return true;
+    }catch(error){
+      announcementCloudError=error?.message||String(error);
+      console.warn('LDC shared announcements could not be loaded:',error);
+      return false;
+    }finally{announcementCloudSyncInFlight=false;}
   }
-  function refreshCalendarPageParts(){
-    if(PAGE!=='events-program-calendar')return;
-    const content=$('#adminPageContent');if(!content)return;
-    const markup=pageContent[PAGE]?pageContent[PAGE]() : '';
-    const template=document.createElement('template');template.innerHTML=markup;
-    // The draft workspace is deliberately not replaced. The actual form and its file
-    // input remain the same DOM nodes while live calendar rows refresh around them.
-    ['#ldcCalendarCloudStatus','#ldcEventCalendarPresentation','#ldcEventCalendarPublishing'].forEach(selector=>{
-      const current=content.querySelector(selector),fresh=template.content.querySelector(selector);
-      if(current&&fresh)current.replaceWith(fresh);
-    });
+  function startAdminAnnouncementLiveRefresh(){
+    if(window.__LDC_ADMIN_ANNOUNCEMENT_REFRESH_BOUND)return;
+    window.__LDC_ADMIN_ANNOUNCEMENT_REFRESH_BOUND=true;
+    let busy=false;
+    const refresh=async()=>{
+      if(busy||document.visibilityState==='hidden'||!window.LDC_SUPABASE_CLIENT)return;
+      busy=true;
+      try{
+        const ok=await syncCloudAnnouncements({migrateLegacy:false});
+        const form=$('[data-form="announcement"]');
+        const editing=form&&(form.dataset.dirty==='true'||form.matches(':focus-within'));
+        if(ok&&!editing&&(PAGE==='announcements'||PAGE==='overview'))render();
+      }finally{busy=false;}
+    };
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+    window.setInterval(refresh,45000);
+    try{window.LDC_SUPABASE_CLIENT.channel('ldc-admin-announcements-live').on('postgres_changes',{event:'*',schema:'public',table:'church_announcements'},refresh).subscribe();}catch(_){}
   }
+  async function publishCloudAnnouncement(values){
+    const client=window.LDC_SUPABASE_CLIENT;
+    if(!client)throw new Error('Supabase is not connected. This update cannot be published to workers yet.');
+    const {data:userData,error:userError}=await client.auth.getUser();
+    const authUser=userData?.user;
+    if(userError||!authUser)throw new Error('Your secure session has expired. Sign in again before publishing.');
+    const title=String(values.title||'').trim(),message=String(values.body||'').trim();
+    if(!title||!message)throw new Error('Enter an announcement title and message.');
+    const audience=['all','workers','admins'].includes(values.audience)?values.audience:'all';
+    const branchId=String(values.branchId||'').trim()||null;
+    if(branchId&&!isUuid(branchId))throw new Error('This branch is not registered in the shared Supabase branch directory. Select All branches or publish the branch to Supabase first.');
+    if(branchId&&!cloudAnnouncementBranches.some(b=>String(b.id)===branchId))throw new Error('The selected branch is not active in the shared Supabase branch directory.');
+    const payload={title,message,audience,branch_id:branchId,is_published:true,created_by:authUser.id,created_by_name:isOwner()?'LDC G.O':(current.fullName||current.username||'Church administration')};
+    const {data,error}=await client.from('church_announcements').insert(payload).select('id,title,message,audience,branch_id,is_published,created_by,created_by_name,created_at,updated_at').single();
+    if(error)throw new Error(`Supabase rejected the announcement: ${error.message||error}`);
+    db.announcements=[cloudAnnouncementRow(data),...(db.announcements||[]).filter(a=>String(a.id)!==String(data.id))];
+    save();
+    addAudit('Announcement published to shared Supabase channel',`${title} · ${audience}`);
+    return data;
+  }
+  async function syncLiveOwnerMessages(){const client=window.LDC_SUPABASE_CLIENT;if(!client||!isOwner()||ownerMessagesSynced||ownerMessagesSyncInFlight)return;ownerMessagesSyncInFlight=true;try{const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('church_admin_owner_messages').select('*').eq('recipient_user_id',user.id).order('created_at',{ascending:false});if(error)throw error;db.ownerMessages=(data||[]).map(r=>({id:r.id,ownerId:r.recipient_user_id,senderId:r.sender_user_id,senderName:r.sender_name||'Pastor / Assistant Pastor',senderRole:r.sender_role||'Pastor',branchId:r.branch_id,branchName:r.branch_name||branchName(r.branch_id),subject:r.subject,body:r.message_body,category:r.category,priority:r.priority,status:r.status,isRead:!!r.owner_read_at,createdAt:r.created_at,replies:r.owner_reply?[{id:`reply-${r.id}`,authorId:r.owner_replied_by,authorName:'Admin Owner 1',body:r.owner_reply,createdAt:r.owner_replied_at}]:[]}));save();ownerMessagesSynced=true;if(PAGE==='owner-messages')render();}catch(err){console.warn('LDC owner inbox sync:',err.message);}finally{ownerMessagesSyncInFlight=false;}}
+  function render(){baseShell();bindPage();if(PAGE==='owner-messages')syncLiveOwnerMessages();if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();}
 
   function bindPage(){
     const content=$('#adminPageContent');
-    if(!content)return;
     content.addEventListener('submit',onSubmit);
     content.addEventListener('click',onClick);
     content.addEventListener('input',onInput);
     content.addEventListener('change',onChange);
-    if(!window.__LDCEventDraftPagehideBound){
-      window.addEventListener('pagehide',()=>{const active=$('.ldc-event-editor');if(active?.dataset.dirty==='true')persistEventEditorDraft(active);});
-      window.__LDCEventDraftPagehideBound=true;
-    }
   }
   function feedback(form,msg,error=false){const el=$('[data-feedback]',form);if(el){el.textContent=msg;el.className='form-feedback '+(error?'error':'success');}}
   function formObject(form){return Object.fromEntries(new FormData(form).entries());}
@@ -707,9 +464,7 @@
       const clashes=db.eventsCalendar.filter(x=>String(x.id)!==String(ev?.id||'')&&x.status!=='cancelled'&&String(x.venue||'').trim().toLowerCase()===venue.toLowerCase()&&String(x.startDate)<=d.endDate&&String(x.endDate||x.startDate)>=d.startDate);
       if(clashes.length&&!confirm(`There is already an event at this venue during the selected dates: ${clashes.map(x=>x.title).join(', ')}. Save this event anyway?`))return;
       const file=form.querySelector('input[name="eventImage"]')?.files?.[0]||null;
-      const savedDraft=readSavedEventEditorDraft();
-      const savedImage=String(savedDraft?.editingId||'')===String(form.dataset.eventId||'')?String(savedDraft?.imageData||''):'';
-      const imageData=file?await eventImageToDataUrl(file):savedImage;
+      const imageData=file?await eventImageToDataUrl(file):'';
       const now=new Date().toISOString();
       const row=ev||{id:uid('church-event'),createdBy:current.id,createdByName:current.fullName||current.username,createdAt:now,status:'draft',audience:'all'};
       Object.assign(row,{title,eventType:d.eventType||'Other',description,startDate:d.startDate,endDate:d.endDate,startTime:d.startTime||'',endTime:d.endTime||'',venue,calendarYear:programmeYear,updatedAt:now,updatedBy:current.id});
@@ -719,7 +474,7 @@
       if(calendarCloudMode||window.LDC_SUPABASE_CLIENT){const saved=await saveCalendarEventCloud(row,imageData,removeImage);Object.assign(row,saved);row.imageData='';const oldIndex=db.eventsCalendar.findIndex(x=>String(x.id)===String(ev?.id||''));if(oldIndex>=0)db.eventsCalendar[oldIndex]=row;else db.eventsCalendar.unshift(row);}
       else if(ev){Object.assign(ev,row);if(removeImage){ev.imageData='';ev.imageUrl='';ev.imagePath=null;}}
       else db.eventsCalendar.unshift(row);
-      save();clearSavedEventEditorDraft();sessionStorage.removeItem('ldcEventEditingId');addAudit(editing?'Church event details updated':'Church event added to calendar',`${row.title} · ${row.startDate} ${row.startTime||''}`);render({preserveEventDraft:false});return;
+      save();sessionStorage.removeItem('ldcEventEditingId');addAudit(editing?'Church event details updated':'Church event added to calendar',`${row.title} · ${row.startDate} ${row.startTime||''}`);render();return;
     }
     if(type==='shift-calendar-year'){
       if(!has('manage_events_calendar')&&!isOwner())throw new Error('You do not have permission to move the church calendar.');
@@ -739,7 +494,7 @@
     if(type==='add-worker-role'){if(!has('manage_roles'))throw new Error('Not authorized.');const r={id:Math.max(0,...db.roles.map(x=>Number(x.id)||0))+1,name:d.name.trim(),purpose:d.purpose.trim(),duties:d.duties.split('\n').map(x=>x.trim()).filter(Boolean),standards:d.standards.trim()};if(!r.name||db.roles.some(x=>x.name.toLowerCase()===r.name.toLowerCase()))throw new Error('Role name is missing or already exists.');db.roles.push(r);save();addAudit('Worker role added',r.name);render();}
     if(type==='add-department'){if(!has('manage_departments'))throw new Error('Not authorized.');const n=d.name.trim();if(!n||db.departments.some(x=>x.toLowerCase()===n.toLowerCase()))throw new Error('Department already exists or is empty.');db.departments.push(n);save();addAudit('Department added',n);render();}
     if(type==='add-branch'){if(!has('manage_branches'))throw new Error('Not authorized.');const b={id:uid('branch'),name:d.name.trim(),country:d.country.trim(),state:d.state.trim(),lga:d.lga.trim(),town:d.town.trim(),address:d.address.trim(),latitude:d.latitude===''?null:Number(d.latitude),longitude:d.longitude===''?null:Number(d.longitude),status:'active',createdAt:new Date().toISOString(),createdBy:current.id};if(!b.name||db.branches.some(x=>x.name.toLowerCase()===b.name.toLowerCase()))throw new Error('Branch name is required and must be unique.');db.branches.push(b);save();addAudit('Church branch added',b.name);render();}
-    if(type==='announcement'){if(!has('manage_announcements'))throw new Error('Not authorized.');const a={id:uid('announcement'),title:d.title.trim(),body:d.body.trim(),audience:d.audience,branchId:d.branchId||null,status:'published',publishedAt:new Date().toISOString(),createdBy:current.id};if(!a.title||!a.body)throw new Error('Title and message are required.');db.announcements.unshift(a);save();addAudit('Announcement published',`${a.title} · ${a.audience}`);render();}
+    if(type==='announcement'){if(!has('manage_announcements')&&!isOwner())throw new Error('Not authorized to publish announcements.');if(announcementCloudError)throw new Error(`The shared announcement channel is unavailable: ${announcementCloudError}`);const published=await publishCloudAnnouncement(d);await syncCloudAnnouncements({migrateLegacy:false});render();toast(`“${published.title}” was published to the shared church channel.`);return;}
     if(type==='attendance'){if(!has('manage_attendance')&&!has('record_branch_attendance'))throw new Error('Not authorized.');const event=d.event.trim(),date=d.date;if(!event||!date)throw new Error('Service and date are required.');$$('[data-attendance-status]',form).forEach(el=>{const worker=userById(el.dataset.attendanceStatus);if(!worker)return;const row={id:uid('attendance'),workerId:worker.id,event,date,status:el.value,branchId:assignedBranch(worker),recordedBy:current.id,recordedByName:current.fullName||current.username,createdAt:new Date().toISOString()};db.workerAttendance.push(row);db.attendance.push(row);});save();addAudit('Attendance register saved',`${event} · ${date}`);feedback(form,'Attendance records saved.');}
     if(type==='assignment'){if(!has('manage_assignments')&&!isOwner())throw new Error('Not authorized.');const w=userById(d.workerId);if(!w)throw new Error('Choose a worker.');if(branchScope()&&d.branchId!==branchScope())throw new Error('You can only assign workers within your branch.');const old=activeAssignment(w.id);if(old){old.status='completed';old.endDate=d.startDate;db.assignmentHistory.unshift({...old,archivedAt:new Date().toISOString()});}const a={id:uid('assignment'),workerId:w.id,branchId:d.branchId,role:d.role,department:d.department,startDate:d.startDate,status:'active',frequency:Number(d.frequency||4),notes:d.notes||'',createdBy:current.id,createdByName:current.fullName||current.username,createdAt:new Date().toISOString()};db.workerAssignments.push(a);w.branchId=a.branchId;w.role=a.role;w.department=a.department;save();addAudit(old?'Worker assignment changed':'Worker assigned',`${w.workerId||w.username} · ${branchName(a.branchId)}`);feedback(form,'Assignment saved. Previous assignments remain in history.');}
     if(type==='monthly-verify'){if(!has('verify_branch_workers')&&!has('manage_worker_monitoring')&&!isOwner())throw new Error('Not authorized.');const w=userById(d.workerId);if(!w)throw new Error('Choose worker.');const branchId=assignedBranch(w);if(branchScope()&&branchId!==branchScope())throw new Error('This worker is outside your branch scope.');const old=db.monthlyVerifications.find(v=>v.workerId===w.id&&v.month===d.month);const row={...(old||{id:uid('monthly-verification')}),workerId:w.id,branchId,month:d.month,status:d.status,note:d.note||'',verifiedBy:current.id,verifiedByName:current.fullName||current.username,verifiedAt:new Date().toISOString()};if(old)Object.assign(old,row);else db.monthlyVerifications.unshift(row);save();addAudit('Monthly worker verification recorded',`${w.workerId||w.username} · ${d.month} · ${d.status}`);render();}
@@ -751,22 +506,8 @@
   }
   function applyEmployment(e){const w=userById(e.workerId);if(!w)return;e.appliedAt=new Date().toISOString();e.approvedAt=e.approvedAt||new Date().toISOString();e.approvedBy=e.approvedBy||current.id;switch(e.type){case'resignation':w.status='resigned';w.resignedAt=e.effectiveDate;break;case'retirement':w.status='retired';w.retiredAt=e.effectiveDate;break;case'termination':w.status='terminated';w.terminatedAt=e.effectiveDate;break;case'transfer':if(e.newBranchId){const old=activeAssignment(w.id);if(old){old.status='completed';old.endDate=e.effectiveDate;db.assignmentHistory.unshift({...old,archivedAt:new Date().toISOString()});}w.branchId=e.newBranchId;db.workerAssignments.push({id:uid('assignment'),workerId:w.id,branchId:e.newBranchId,role:w.role,department:w.department,startDate:e.effectiveDate,status:'active',createdBy:current.id});}w.status='active';break;case'leave':w.status='on_leave';break;case'return_from_leave':w.status='active';break;} }
   function onChange(e){
-    const eventEditor=e.target.closest('.ldc-event-editor');if(eventEditor){eventEditor.dataset.dirty='true';persistEventEditorDraft(eventEditor);}
     if(e.target.id==='ldcEventYear'){const y=String(e.target.value);if(y==='all'||(/^\d{4}$/.test(y)&&Number(y)>=1900&&Number(y)<=2200)){sessionStorage.setItem('ldcEventProgrammeYearFilter',y);render();}return;}
-    if(e.target.name==='eventImage'){
-      const file=e.target.files?.[0],box=$('#ldcEventImagePreview'),form=e.target.closest('.ldc-event-editor');
-      if(box&&file){
-        if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Choose a JPG, PNG or WebP image.',true);e.target.value='';persistEventEditorDraft(form,{clearImage:true});return;}
-        if(file.size>5*1024*1024){toast('Event picture must be 5 MB or smaller.',true);e.target.value='';persistEventEditorDraft(form,{clearImage:true});return;}
-        const url=URL.createObjectURL(file);box.innerHTML=`<img src="${url}" alt="Selected event picture preview"><span class="ldc-event-preview-selected">Picture selected and being prepared…</span>`;
-        persistEventEditorDraft(form,{clearImage:true});
-        eventImageToDataUrl(file).then(imageData=>{
-          if(!form.isConnected||form.querySelector('input[name="eventImage"]')?.files?.[0]!==file)return;
-          persistEventEditorDraft(form,{imageData,imageName:file.name,imageType:'image/webp'});
-          if(box.isConnected)box.innerHTML=`<img src="${imageData}" alt="Selected event picture preview"><span class="ldc-event-preview-selected">Picture saved in this session and ready to upload</span>`;
-        }).catch(error=>{console.warn('Could not prepare the event image draft:',error);toast(error.message||'The picture could not be prepared.',true);});
-      }
-    }
+    if(e.target.name==='eventImage'){const file=e.target.files?.[0],box=$('#ldcEventImagePreview');if(box&&file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Choose a JPG, PNG or WebP image.',true);e.target.value='';return;}const url=URL.createObjectURL(file);box.innerHTML=`<img src="${url}" alt="Selected event picture preview">`;}}
     if(e.target.id==='adminRoleAckConfirm'){const b=$('#ackAdminRoleBtn');if(b)b.disabled=!e.target.checked;}
     if(e.target.id==='newWorkerRole'){const r=roleByName(e.target.value),box=$('#newRolePreview');if(box)box.innerHTML=r?`<b>${esc(r.name)}</b><p>${esc(r.purpose)}</p><ol>${(r.duties||[]).map(d=>`<li>${esc(d)}</li>`).join('')}</ol><p>${esc(r.standards||'')}</p>`:'Select a worker role to display its job description.';}
     if(e.target.name==='adminRoles'){
@@ -784,8 +525,8 @@
     }
   }
 
-  function onInput(e){const eventEditor=e.target.closest('.ldc-event-editor');if(eventEditor){eventEditor.dataset.dirty='true';persistEventEditorDraft(eventEditor);}if(e.target.id==='workerSearch'){const q=e.target.value.toLowerCase();$$('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q));}}
-  async function onClick(e){if(e.target.matches?.('.ldc-event-editor input[name="eventImage"]')){const editor=e.target.closest('.ldc-event-editor');if(editor){editor.dataset.dirty='true';persistEventEditorDraft(editor);}return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;try{
+  function onInput(e){const activeForm=e.target.closest('[data-form="announcement"]');if(activeForm)activeForm.dataset.dirty='true';if(e.target.id==='workerSearch'){const q=e.target.value.toLowerCase();$$('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q));}}
+  async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;try{
     if(a==='mark-owner-message-read'){if(!isOwner())throw new Error('Only Admin Owner 1 can read pastor messages.');const m=db.ownerMessages.find(x=>x.id===id&&(!x.ownerId||x.ownerId===current.id));if(m){const client=window.LDC_SUPABASE_CLIENT;if(client){const {data:{user}}=await client.auth.getUser();if(user&&/^[0-9a-f-]{36}$/i.test(String(m.id))){const {error}=await client.rpc('mark_pastor_owner_message_read',{p_message_id:m.id});if(error)throw error;}}m.isRead=true;m.ownerReadAt=new Date().toISOString();m.status=m.replies?.length?'replied':'read';save();addAudit('Pastor direct message marked as read',m.subject);render();}}
     if(a==='owner-notice-read'){if(!isOwner())throw new Error('Only Admin Owner 1 can access pastor submissions.');const n=db.ownerNotifications.find(x=>x.id===id&&(!x.recipientId||x.recipientId===current.id));if(n){n.isRead=true;n.readAt=new Date().toISOString();save();addAudit('Pastor submission notification marked as read',n.title||n.type);render();}}
     if(a==='owner-attendance-review'){if(!isOwner())throw new Error('Only Admin Owner 1 can review direct pastor attendance submissions.');const r=db.churchAttendanceSubmissions.find(x=>x.id===id);if(!r)throw new Error('Attendance submission was not found.');const decision=b.dataset.decision;if(decision==='needs_correction'){const note=prompt('Explain what the pastor must correct:');if(note===null)return;if(!note.trim())throw new Error('A correction note is required.');r.status='needs_correction';r.reviewNote=note.trim();}else{r.status='reviewed';r.reviewNote=prompt('Optional owner review note:','')||'';}r.reviewedBy=current.id;r.reviewedByName=current.fullName||current.username;r.reviewedAt=new Date().toISOString();db.ownerNotifications.filter(n=>n.relatedType==='church_attendance'&&n.relatedId===id).forEach(n=>{n.isRead=true;n.readAt=new Date().toISOString();});save();addAudit('Pastor attendance submission reviewed by Admin Owner 1',`${r.branchName||branchName(r.branchId)} · ${r.serviceDate} · ${r.total} · ${r.status}`);render();}
@@ -824,8 +565,8 @@
     if(a==='export-assignments'){exportCsv('ldc-worker-assignments.csv',[['Worker','Role','Department','Branch','Start','End','Status'],...db.workerAssignments.map(a=>[workerLabel(userById(a.workerId)),a.role,a.department,branchName(a.branchId),a.startDate,a.endDate,a.status])]);}
     if(a==='export-employment'){exportCsv('ldc-employment-events.csv',[['Worker','Event','Effective date','Status','Reason'],...db.employmentEvents.map(e=>[workerLabel(userById(e.workerId)),e.type,e.effectiveDate,e.status,e.reason])]);}
     if(a==='save-admin-role-assignments'){if(!isOwner())throw new Error('Only Admin Owner 1 can assign administrator roles.');const u=userById(id);if(!u||u.isOwner)throw new Error('Select a valid non-owner administrator.');const names=Array.from(document.querySelectorAll(`.admin-role-assignment-check[data-admin-id="${CSS.escape(id)}"]:checked`)).map(x=>x.value);const branchId=$(`[data-admin-branch="${CSS.escape(id)}"]`)?.value||'';applyAdminRoleAssignments(u,names,branchId);save();addAudit('Administrator role assignments updated',`${u.username} · ${names.join(', ')}`);render();}
-    if(a==='edit-calendar-event'){if(!has('manage_events_calendar')&&!isOwner())throw new Error('Not authorized to edit church events.');if(!db.eventsCalendar.some(x=>String(x.id)===String(id)))throw new Error('Event not found.');if($('.ldc-event-editor')?.dataset.dirty==='true'&&!confirm('Discard the unsaved new event details and open this saved event for editing?'))return;clearSavedEventEditorDraft();sessionStorage.setItem('ldcEventEditingId',id);render({preserveEventDraft:false});return;}
-    if(a==='cancel-edit-calendar'){clearSavedEventEditorDraft();sessionStorage.removeItem('ldcEventEditingId');render({preserveEventDraft:false});return;}
+    if(a==='edit-calendar-event'){if(!has('manage_events_calendar')&&!isOwner())throw new Error('Not authorized to edit church events.');if(!db.eventsCalendar.some(x=>String(x.id)===String(id)))throw new Error('Event not found.');sessionStorage.setItem('ldcEventEditingId',id);render();return;}
+    if(a==='cancel-edit-calendar'){sessionStorage.removeItem('ldcEventEditingId');render();return;}
     if(a==='delete-calendar-draft'){if(!has('manage_events_calendar')&&!isOwner())throw new Error('Not authorized to delete draft calendar entries.');const ev=db.eventsCalendar.find(x=>x.id===id&&x.status==='draft');if(!ev)return;if(!confirm(`Remove draft event “${ev.title}”?`))return;if(calendarCloudMode&&isUuid(ev.id)){const {error}=await window.LDC_SUPABASE_CLIENT.from('church_events_calendar').delete().eq('id',ev.id);if(error)throw new Error(error.message||String(error));if(ev.imagePath)await window.LDC_SUPABASE_CLIENT.storage.from(LDC_EVENT_BUCKET).remove([ev.imagePath]);}db.eventsCalendar=db.eventsCalendar.filter(x=>x.id!==id);save();addAudit('Draft calendar event removed',ev.title);render();}
     if(a==='cancel-calendar-event'){if(!has('publish_events_calendar')&&!isOwner())throw new Error('Not authorized to cancel published events.');const ev=db.eventsCalendar.find(x=>x.id===id&&x.status==='published');if(!ev)return;const reason=prompt(`Reason for cancelling ${ev.title}:`);if(reason===null||!reason.trim())return;const now=new Date().toISOString();if(calendarCloudMode&&isUuid(ev.id)){const {error}=await window.LDC_SUPABASE_CLIENT.from('church_events_calendar').update({status:'cancelled',cancelled_at:now,cancelled_by:await authCalendarUserId(),cancellation_reason:reason.trim(),updated_by:await authCalendarUserId(),updated_at:now}).eq('id',ev.id);if(error)throw new Error(error.message||String(error));}ev.status='cancelled';ev.cancelledAt=now;ev.cancelledBy=current.id;ev.cancellationReason=reason.trim();save();addAudit('Published church event cancelled',`${ev.title} · ${reason.trim()}`);render();}
     if(a==='delete-calendar-published'){if(!isOwner())throw new Error('Only the LDC G.O. can permanently delete a published church event.');const ev=db.eventsCalendar.find(x=>String(x.id)===String(id)&&x.status==='published');if(!ev)throw new Error('Published event not found. It may already have been removed.');if(!calendarCloudMode||!isUuid(ev.id)||!window.LDC_SUPABASE_CLIENT)throw new Error('The shared calendar is unavailable. Reconnect to Supabase before deleting an event from every dashboard.');if(!confirm(`Permanently delete “${ev.title}” from the workers’ and administrators’ dashboards, and remove its reminders? This cannot be undone.`))return;const typed=prompt('For permanent deletion, type DELETE exactly:');if(typed!=='DELETE')return;const {data,error}=await window.LDC_SUPABASE_CLIENT.from('church_events_calendar').delete().eq('id',ev.id).select('id').single();if(error)throw new Error(`The published event could not be deleted: ${error.message||error}`);if(ev.imagePath){const {error:imageError}=await window.LDC_SUPABASE_CLIENT.storage.from(LDC_EVENT_BUCKET).remove([ev.imagePath]);if(imageError)console.warn('The event row was deleted, but its image could not be removed:',imageError.message);}db.eventsCalendar=db.eventsCalendar.filter(x=>String(x.id)!==String(ev.id));db.eventCalendarNotifications=(db.eventCalendarNotifications||[]).filter(n=>String(n.eventId)!==String(ev.id));save();addAudit('LDC G.O permanently deleted published event',`${ev.title} · ${ev.startDate} · ${ev.id}`);render();toast('The event and its linked reminders have been removed from the shared calendar.');}
@@ -839,7 +580,7 @@
   }catch(err){toast(err.message,true);}}
   function exportCsv(name,rows){const csv=rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);addAudit('CSV report exported',name);}
 
-  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><button class="ldc-theme-toggle" type="button" data-ldc-theme-toggle aria-pressed="false"><span data-ldc-theme-icon aria-hidden="true">☾</span><span data-ldc-theme-label>Dark theme</span></button><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account is displayed as LDC G.O.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>LDC G.O account: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
+  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account is displayed as LDC G.O.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>LDC G.O account: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
     window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');
     $('#adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),email=String(f.get('loginId')||'').trim().toLowerCase(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]'),feedback=$('#loginFeedback');button.disabled=true;button.textContent='Signing in…';try{if(!window.LDC_LIVE_AUTH)throw new Error('Supabase sign-in is not loaded. Check project configuration.');const result=await window.LDC_LIVE_AUTH.signIn({email,password,portal:'admin',store:db});current=result.user;save();addAudit('Administrator signed in through Supabase Auth',current.email);location.href='overview.html';}catch(error){feedback.textContent=error.message||'Administrator sign-in failed.';feedback.className='form-feedback error';}finally{button.disabled=false;button.textContent='Sign in to administration';}});
   }
@@ -850,7 +591,9 @@
   if(dueEvents.length){dueEvents.forEach(applyEmployment);save();addAudit('Due approved employment events applied',`${dueEvents.length} event(s)`);}
   await syncAdminCloudCalendar();
   await loadAdminEventReminderFeed();
+  await syncCloudAnnouncements();
   recordCurrentEventReminders();
   startAdminCalendarLiveRefresh();
+  startAdminAnnouncementLiveRefresh();
   render();
 })();

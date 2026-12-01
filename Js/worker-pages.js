@@ -16,6 +16,8 @@
   const fmtDate=v=>v?new Date(v).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
   const greeting=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';};
   let db=null,session=null,worker=null,workerEventReminderFeed=[];
+  let workerAnnouncementCloudError='';
+  let workerAnnouncementReadIds=new Set();
   try{db=JSON.parse(localStorage.getItem(STORE)||'null');session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){db=null;session=null;}
   const blocked=['suspended','inactive','transferred','retired','sacked','resigned','terminated','deleted'];
   if(!db||!Array.isArray(db.users)||!session||session.portal!=='worker'||!session.userId||!session.supabaseUserId){location.replace('../index.html');return;}
@@ -110,17 +112,11 @@
       {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']},
       {title:'STAFF REQUESTS',ids:['admin-request-submission']}
     ];
-    const navMarkup=navGroups.map((group,index)=>{
-      const items=visibleNav.filter(item=>group.ids.includes(item[0]));if(!items.length)return '';
-      const key=`group-${index}`;let saved=null;try{saved=localStorage.getItem(`ldc-worker-nav-${key}`);}catch(_){}
-      const containsActive=items.some(item=>page===item[0]);const expanded=containsActive||saved==='1'||(saved===null&&index===0);
-      const groupId=`workerNavGroup${index}`;
-      return `<section class="wp-nav-group${expanded?'':' collapsed'}" data-nav-group="${key}"><button class="wp-sidebar-caption wp-nav-group-toggle" type="button" aria-expanded="${expanded}" aria-controls="${groupId}"><span>${group.title}</span><span class="wp-nav-chevron" aria-hidden="true">⌄</span></button><div class="wp-nav" id="${groupId}" ${expanded?'':'hidden'}>${items.map(([id,icon,label,url])=>{const isAttendance=id==='update-church-attendance';const disabled=isAttendance&&(!isPastor||!workerIsActive);return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;}).join('')}</div></section>`;
-    }).join('');
+    const navMarkup=navGroups.map(group=>{const items=visibleNav.filter(item=>group.ids.includes(item[0]));if(!items.length)return '';return `<section class="wp-nav-group"><div class="wp-sidebar-caption">${group.title}</div><div class="wp-nav">${items.map(([id,icon,label,url])=>{const isAttendance=id==='update-church-attendance';const disabled=isAttendance&&(!isPastor||!workerIsActive);return `<a class="wp-nav-link ${page===id?'active':''} ${disabled?'disabled':''}" href="${url}" ${disabled?'aria-disabled="true" title="Church attendance submission is available to active pastors."':''}><span class="wp-nav-icon">${icon}</span><span>${label}</span>${isAttendance&&!isPastor?'<small class="wp-nav-note">Pastors only</small>':''}</a>`;}).join('')}</div></section>`;}).join('');
     root.innerHTML=`
       <aside class="wp-sidebar" id="wpSidebar">
         <div class="wp-sidebar-head"><a class="wp-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="The Latter Day Church of Christ logo"><span><b>The Latter Day Church of Christ</b><small>Workers Portal</small></span></a><button class="wp-sidebar-close" id="wpSidebarClose" type="button" aria-label="Close navigation">×</button></div>
-        <div class="wp-nav-tools"><span>Navigation sections</span><button type="button" id="wpToggleAllNav" aria-expanded="false">Expand all</button></div><nav class="wp-nav-groups" aria-label="Worker dashboard navigation">${navMarkup}</nav>
+        <nav class="wp-nav-groups" aria-label="Worker dashboard navigation">${navMarkup}</nav>
         <div class="wp-sidebar-foot"><span class="wp-mini-avatar">${esc(initials)}</span><span><b>${esc(worker.fullName||worker.username)}</b><small>${esc(worker.workerId||'Worker account')}</small></span></div>
       </aside>
       <button class="wp-sidebar-backdrop" id="wpSidebarBackdrop" type="button" aria-label="Close navigation"></button>
@@ -129,70 +125,73 @@
         <main class="wp-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main>
       </div>`;
     const sidebar=$('#wpSidebar'),menuButton=$('#wpMenuToggle'),backdrop=$('#wpSidebarBackdrop');
-    const smallViewport=()=>window.matchMedia('(max-width: 900px)').matches;
-    const setSidebarOpen=open=>{
-      const visible=!!open;
-      if(smallViewport()){
-        root.classList.remove('sidebar-collapsed');sidebar.classList.toggle('open',visible);backdrop.classList.toggle('visible',visible);document.body.classList.toggle('wp-nav-open',visible);
-      }else{
-        sidebar.classList.remove('open');backdrop.classList.remove('visible');document.body.classList.remove('wp-nav-open');root.classList.toggle('sidebar-collapsed',!visible);
-        try{localStorage.setItem('ldc-worker-sidebar-collapsed',visible?'0':'1');}catch(_){}
-      }
-      menuButton.setAttribute('aria-expanded',String(visible));menuButton.setAttribute('aria-label',visible?'Hide navigation':'Show navigation');menuButton.title=visible?'Hide navigation':'Show navigation';
-    };
-    const syncSidebarViewport=()=>{
-      if(smallViewport()){
-        root.classList.remove('sidebar-collapsed');sidebar.classList.remove('open');backdrop.classList.remove('visible');document.body.classList.remove('wp-nav-open');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open navigation');menuButton.title='Open navigation';
-      }else{
-        sidebar.classList.remove('open');backdrop.classList.remove('visible');document.body.classList.remove('wp-nav-open');let collapsed=false;try{collapsed=localStorage.getItem('ldc-worker-sidebar-collapsed')==='1';}catch(_){}root.classList.toggle('sidebar-collapsed',collapsed);menuButton.setAttribute('aria-expanded',String(!collapsed));menuButton.setAttribute('aria-label',collapsed?'Show navigation':'Hide navigation');menuButton.title=collapsed?'Show navigation':'Hide navigation';
-      }
-    };
-    menuButton.onclick=()=>{const visible=smallViewport()?sidebar.classList.contains('open'):!root.classList.contains('sidebar-collapsed');setSidebarOpen(!visible);};
+    const setSidebarOpen=open=>{sidebar.classList.toggle('open',!!open);backdrop.classList.toggle('visible',!!open);menuButton.setAttribute('aria-expanded',String(!!open));document.body.classList.toggle('wp-nav-open',!!open);};
+    menuButton.onclick=()=>setSidebarOpen(!sidebar.classList.contains('open'));
     $('#wpSidebarClose').onclick=()=>setSidebarOpen(false);
     backdrop.onclick=()=>setSidebarOpen(false);
-    $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>{if(smallViewport())setSidebarOpen(false);}));
-    const toggleAllWorkerNav=$('#wpToggleAllNav');
-    toggleAllWorkerNav?.addEventListener('click',()=>{
-      const groupToggles=$$('.wp-nav-group-toggle',sidebar);
-      const expand=toggleAllWorkerNav.getAttribute('aria-expanded')!=='true';
-      groupToggles.forEach(toggle=>{
-        const group=toggle.closest('.wp-nav-group'),links=group?.querySelector('.wp-nav');
-        if(!group||!links)return;
-        toggle.setAttribute('aria-expanded',String(expand));
-        group.classList.toggle('collapsed',!expand);
-        links.hidden=!expand;
-        try{localStorage.setItem(`ldc-worker-nav-${group.dataset.navGroup}`,expand?'1':'0');}catch(_){}
-      });
-      toggleAllWorkerNav.setAttribute('aria-expanded',String(expand));
-      toggleAllWorkerNav.textContent=expand?'Collapse all':'Expand all';
-    });
-    $$('.wp-nav-group-toggle',sidebar).forEach(toggle=>toggle.addEventListener('click',()=>{
-      const group=toggle.closest('.wp-nav-group'),links=group?.querySelector('.wp-nav');
-      if(!group||!links)return;
-      const expanded=toggle.getAttribute('aria-expanded')!=='true';
-      toggle.setAttribute('aria-expanded',String(expanded));group.classList.toggle('collapsed',!expanded);links.hidden=!expanded;
-      try{localStorage.setItem(`ldc-worker-nav-${group.dataset.navGroup}`,expanded?'1':'0');}catch(_){}
-      const allExpanded=$$('.wp-nav-group-toggle',sidebar).length>0&&$$('.wp-nav-group-toggle',sidebar).every(item=>item.getAttribute('aria-expanded')==='true');
-      toggleAllWorkerNav?.setAttribute('aria-expanded',String(allExpanded));
-      if(toggleAllWorkerNav)toggleAllWorkerNav.textContent=allExpanded?'Collapse all':'Expand all';
-    }));
-    const workerNavGroups=$$('.wp-nav-group-toggle',sidebar);
-    const workerAllExpanded=workerNavGroups.length>0&&workerNavGroups.every(toggle=>toggle.getAttribute('aria-expanded')==='true');
-    if(toggleAllWorkerNav){toggleAllWorkerNav.setAttribute('aria-expanded',String(workerAllExpanded));toggleAllWorkerNav.textContent=workerAllExpanded?'Collapse all':'Expand all';}
-    syncSidebarViewport();
+    $$('.wp-nav-link',sidebar).forEach(link=>link.addEventListener('click',()=>setSidebarOpen(false)));
     if(!workerGlobalNavEventsBound){
-      document.addEventListener('keydown',event=>{if(event.key==='Escape'){const activeSidebar=$('#wpSidebar');if(activeSidebar)setSidebarOpen(false);}});
-      window.addEventListener('resize',syncSidebarViewport);
+      document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const activeSidebar=$('#wpSidebar');if(!activeSidebar)return;activeSidebar.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');});
+      window.addEventListener('resize',()=>{if(window.innerWidth>900){$('#wpSidebar')?.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');}});
       workerGlobalNavEventsBound=true;
     }
     renderWorkerFooter();
     $('#wpLogout').onclick=async()=>{audit('Signed out','Worker portal logout');await window.LDC_LIVE_AUTH?.signOut();localStorage.removeItem(SESSION);location.href='../index.html';};
   }
+  function workerCloudAnnouncementRow(row){return {id:row.id,title:row.title,body:row.message,audience:row.audience||'all',branchId:row.branch_id||null,status:'published',createdAt:row.created_at,publishedAt:row.created_at,createdBy:row.created_by_name||'Church administration',source:'cloud',isRead:workerAnnouncementReadIds.has(String(row.id))};}
+  async function loadWorkerCloudAnnouncements(){
+    const client=window.LDC_SUPABASE_CLIENT;
+    if(!client){workerAnnouncementCloudError='The live Supabase connection is unavailable on this page.';return false;}
+    try{
+      const {data:userData,error:userError}=await client.auth.getUser();
+      const authUser=userData?.user;
+      if(userError||!authUser||authUser.id!==session.supabaseUserId)throw new Error('Your secure worker session could not be verified. Sign in again.');
+      let result=await client.from('church_announcements').select('id,title,message,audience,branch_id,is_published,created_by,created_by_name,created_at,updated_at').eq('is_published',true).order('created_at',{ascending:false}).limit(500);
+      if(result.error&&/created_by_name|column .* does not exist/i.test(result.error.message||''))result=await client.from('church_announcements').select('id,title,message,audience,branch_id,is_published,created_by,created_at,updated_at').eq('is_published',true).order('created_at',{ascending:false}).limit(500);
+      if(result.error)throw result.error;
+      let receipts=[];
+      const receiptResult=await client.from('announcement_reads').select('announcement_id').eq('user_id',authUser.id);
+      if(!receiptResult.error)receipts=receiptResult.data||[];
+      workerAnnouncementReadIds=new Set(receipts.map(r=>String(r.announcement_id)));
+      db.announcements=(result.data||[]).map(workerCloudAnnouncementRow);
+      save();
+      workerAnnouncementCloudError='';
+      return true;
+    }catch(error){workerAnnouncementCloudError=error?.message||String(error);console.warn('LDC worker shared announcements could not be loaded:',error);return false;}
+  }
+  function startWorkerAnnouncementLiveRefresh(){
+    if(window.__LDC_WORKER_ANNOUNCEMENT_REFRESH_BOUND)return;
+    window.__LDC_WORKER_ANNOUNCEMENT_REFRESH_BOUND=true;
+    let busy=false;
+    const refresh=async()=>{
+      if(busy||document.visibilityState==='hidden'||!window.LDC_SUPABASE_CLIENT)return;
+      busy=true;
+      try{const ok=await loadWorkerCloudAnnouncements();if(ok&&page==='announcements')renderAnnouncements();if(ok&&page==='overview')renderOverview();}
+      finally{busy=false;}
+    };
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+    window.setInterval(refresh,45000);
+    try{window.LDC_SUPABASE_CLIENT.channel('ldc-worker-announcements-live').on('postgres_changes',{event:'*',schema:'public',table:'church_announcements'},refresh).subscribe();}catch(_){}
+  }
+  async function markWorkerAnnouncementRead(announcementId){
+    const client=window.LDC_SUPABASE_CLIENT;
+    if(!client)throw new Error('The shared announcement service is unavailable.');
+    const {data:userData,error:userError}=await client.auth.getUser();
+    const authUser=userData?.user;
+    if(userError||!authUser||authUser.id!==session.supabaseUserId)throw new Error('Your secure session has expired. Sign in again.');
+    const {error}=await client.from('announcement_reads').upsert({announcement_id:announcementId,user_id:authUser.id},{onConflict:'announcement_id,user_id',ignoreDuplicates:true});
+    if(error)throw new Error(`Could not save the read receipt: ${error.message||error}`);
+    workerAnnouncementReadIds.add(String(announcementId));
+    const row=db.announcements.find(a=>String(a.id)===String(announcementId));if(row)row.isRead=true;
+    save();
+  }
   function visibleAnnouncements(){
     return (db.announcements||[]).filter(a=>{
       const audience=a.audience||'all';
       const audienceOk=audience==='all'||audience==='workers';
-      return audienceOk&&(!a.branchId||String(a.branchId)===String(workerBranchId));
+      // Cloud rows have already passed Supabase Row Level Security branch/audience checks.
+      return audienceOk&&(a.source==='cloud'||!a.branchId||String(a.branchId)===String(workerBranchId));
     }).sort((a,b)=>new Date(b.createdAt||b.publishedAt||0)-new Date(a.createdAt||a.publishedAt||0));
   }
   function idCardMarkup(){
@@ -246,7 +245,7 @@
         <a href="id-card.html"><span>▣</span><b>My worker ID card</b><small>View and print your generated card</small></a>
         ${isPastor?'<a href="membership-registration.html"><span>♙</span><b>Membership Registration</b><small>Register and update members in your assigned branch</small></a><a href="branch-membership-overview.html"><span>▦</span><b>Branch Membership Overview</b><small>View active, fluctuating and former members</small></a>':''}
       </div>
-      <div class="wp-dashboard-bottom"><section class="wp-panel"><div class="wp-panel-title"><h2>Latest announcements</h2><a href="announcements.html">View all</a></div>${announcements.length?announcements.map(a=>`<article class="wp-announcement-preview"><small>${esc(fmtDate(a.createdAt||a.publishedAt))}</small><b>${esc(a.title)}</b><p>${esc(a.body)}</p></article>`).join(''):'<p class="wp-muted">There are no new announcements for your account.</p>'}</section><section class="wp-panel"><div class="wp-panel-title"><h2>Your assigned role</h2><a href="my-job-description.html">Read duties</a></div><h3>${esc(r?.name||worker.role||'Not assigned')}</h3><p>${esc(r?.purpose||'Your role information will appear here.')}</p><a class="wp-primary" href="id-card.html">View generated worker ID card</a></section></div>`);
+      <div class="wp-dashboard-bottom"><section class="wp-panel"><div class="wp-panel-title"><h2>Latest announcements</h2><a href="announcements.html">View all</a></div>${workerAnnouncementCloudError?`<p class="wp-muted">Live church updates could not be loaded: ${esc(workerAnnouncementCloudError)}. Open Announcements to retry.</p>`:''}${announcements.length?announcements.map(a=>`<article class="wp-announcement-preview"><small>${esc(fmtDate(a.createdAt||a.publishedAt))}</small><b>${esc(a.title)}</b><p>${esc(a.body)}</p></article>`).join(''):'<p class="wp-muted">There are no new announcements for your account.</p>'}</section><section class="wp-panel"><div class="wp-panel-title"><h2>Your assigned role</h2><a href="my-job-description.html">Read duties</a></div><h3>${esc(r?.name||worker.role||'Not assigned')}</h3><p>${esc(r?.purpose||'Your role information will appear here.')}</p><a class="wp-primary" href="id-card.html">View generated worker ID card</a></section></div>`);
   }
   function renderProfile(){
     const pending=db.profileChangeRequests.find(r=>r.workerId===worker.id&&r.status==='pending');
@@ -283,8 +282,10 @@
   }
   function renderAnnouncements(){
     const items=visibleAnnouncements();
-    shell(`${pageHead('CHURCH COMMUNICATION','Announcements','Official notices shared with workers by church administration.')}<div class="wp-announcement-list">${items.length?items.map(a=>{const read=(a.readBy||[]).includes(worker.id);return `<article class="wp-panel"><div class="wp-announcement-meta">${esc(fmtDate(a.createdAt||a.publishedAt))} · ${esc(a.createdBy||'Church administration')}</div><h2>${esc(a.title)}</h2><p>${esc(a.body).replace(/\n/g,'<br>')}</p>${a.branchId?'<small>Branch-specific notice</small>':''}<div class="wp-announcement-actions"><span class="wp-status-pill">${read?'Read':'Unread'}</span><button class="wp-secondary" data-read-announcement="${esc(a.id)}">${read?'Mark unread':'Mark as read'}</button></div></article>`;}).join(''):'<div class="wp-panel"><p class="wp-muted">There are currently no announcements for your account.</p></div>'}</div>`);
-    $$('[data-read-announcement]').forEach(b=>b.onclick=()=>{const a=db.announcements.find(x=>x.id===b.dataset.readAnnouncement);if(!a)return;a.readBy=a.readBy||[];if(a.readBy.includes(worker.id))a.readBy=a.readBy.filter(x=>x!==worker.id);else a.readBy.push(worker.id);save();renderAnnouncements();});
+    const warning=workerAnnouncementCloudError?`<div class="wp-panel"><b>Live announcements could not be loaded.</b><p class="wp-muted">${esc(workerAnnouncementCloudError)}</p><button class="wp-secondary" id="wpRetryAnnouncements">Try again</button></div>`:'';
+    shell(`${pageHead('CHURCH COMMUNICATION','Announcements','Official notices shared with workers by church administration.')} ${warning}<div class="wp-announcement-list">${items.length?items.map(a=>{const read=!!a.isRead||workerAnnouncementReadIds.has(String(a.id));return `<article class="wp-panel"><div class="wp-announcement-meta">${esc(fmtDate(a.createdAt||a.publishedAt))} · ${esc(a.createdBy||'Church administration')}</div><h2>${esc(a.title)}</h2><p>${esc(a.body).replace(/\n/g,'<br>')}</p>${a.branchId?'<small>Branch-specific notice</small>':''}<div class="wp-announcement-actions"><span class="wp-status-pill">${read?'Read':'Unread'}</span>${read?'<button class="wp-secondary" type="button" disabled>Read</button>':`<button class="wp-secondary" type="button" data-read-announcement="${esc(a.id)}">Mark as read</button>`}</div></article>`;}).join(''):(workerAnnouncementCloudError?'':'<div class="wp-panel"><p class="wp-muted">There are currently no published announcements for your account.</p></div>')}</div>`);
+    $('#wpRetryAnnouncements')?.addEventListener('click',async()=>{const b=$('#wpRetryAnnouncements');b.disabled=true;b.textContent='Checking…';await loadWorkerCloudAnnouncements();renderAnnouncements();});
+    $$('[data-read-announcement]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await markWorkerAnnouncementRead(b.dataset.readAnnouncement);renderAnnouncements();}catch(error){b.disabled=false;alert(error.message||'Could not mark this announcement as read.');}});
   }
   function renderMyJob(){
     const r=role();
@@ -398,10 +399,10 @@
     updateTotal();
   }
   switch(page){
-    case 'overview':await loadWorkerCalendar();await loadWorkerEventReminderFeed();startWorkerCalendarLiveRefresh();renderOverview();break;
+    case 'overview':await loadWorkerCloudAnnouncements();await loadWorkerCalendar();await loadWorkerEventReminderFeed();startWorkerAnnouncementLiveRefresh();startWorkerCalendarLiveRefresh();renderOverview();break;
     case 'my-profile':renderProfile();break;
     case 'worker-roles':renderRoles();break;
-    case 'announcements':renderAnnouncements();break;
+    case 'announcements':await loadWorkerCloudAnnouncements();startWorkerAnnouncementLiveRefresh();renderAnnouncements();break;
     case 'events-program-calendar':await loadWorkerCalendar();await loadWorkerEventReminderFeed();startWorkerCalendarLiveRefresh();renderEventsCalendar();break;
     case 'my-job-description':renderMyJob();break;
     case 'id-card':renderIdCard();break;
