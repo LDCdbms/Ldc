@@ -108,24 +108,30 @@ Deno.serve(async (req: Request) => {
 
   if (action === "appoint") {
     const targetId = body.user_id;
-    const roleId = body.admin_role_id;
-    if (!isUuid(targetId) || !isUuid(roleId)) return response(400, { error: "Valid user_id and admin_role_id are required." });
+    const roleIds = Array.isArray(body.role_ids)
+      ? Array.from(new Set(body.role_ids.filter(isUuid)))
+      : (isUuid(body.admin_role_id) ? [body.admin_role_id] : []);
+    if (!isUuid(targetId) || roleIds.length < 1 || roleIds.length > 10 || (Array.isArray(body.role_ids) && roleIds.length !== body.role_ids.length)) {
+      return response(400, { error: "A valid user_id and between 1 and 10 distinct role_ids are required." });
+    }
     const { data: worker, error: workerError } = await serviceClient
       .from("workers").select("id,approval_status").eq("id", targetId).maybeSingle();
     if (workerError || !worker) return response(404, { error: "Worker account was not found." });
     if (worker.approval_status !== "active") return response(409, { error: "Only approved active workers can be appointed as administrators." });
-    const { data: role, error: roleError } = await serviceClient
-      .from("admin_roles").select("id,role_name,permissions").eq("id", roleId).maybeSingle();
-    if (roleError || !role) return response(404, { error: "Administrator role was not found." });
+    const { data: roles, error: roleError } = await serviceClient
+      .from("admin_roles").select("id,role_name,permissions").in("id", roleIds);
+    if (roleError || !roles || roles.length !== roleIds.length) return response(404, { error: "One or more administrator roles were not found." });
+    const roleById = new Map(roles.map((role: any) => [role.id, role]));
+    const orderedRoles = roleIds.map((id: string) => roleById.get(id)).filter(Boolean) as any[];
+    const combinedPermissions = orderedRoles.flatMap((role: any) => Array.isArray(role.permissions) ? role.permissions : []);
     let assignedBranchId: string | null = null;
-    if (body.assigned_branch_id !== undefined && body.assigned_branch_id !== null) {
+    if (body.assigned_branch_id !== undefined && body.assigned_branch_id !== null && body.assigned_branch_id !== "") {
       if (!isUuid(body.assigned_branch_id)) return response(400, { error: "assigned_branch_id must be a UUID or null." });
       const { data: branch } = await serviceClient.from("church_branches").select("id").eq("id", body.assigned_branch_id).eq("branch_status", "active").maybeSingle();
       if (!branch) return response(404, { error: "The assigned church branch was not found or is inactive." });
       assignedBranchId = body.assigned_branch_id;
     }
-    const rolePermissions = Array.isArray(role.permissions) ? role.permissions : [];
-    if (rolePermissions.includes("verify_branch_workers") && !assignedBranchId) {
+    if (combinedPermissions.includes("verify_branch_workers") && !assignedBranchId) {
       return response(400, { error: "A Branch Supervisor must be assigned to one active church branch." });
     }
     const { data: existing, error: existingError } = await serviceClient
@@ -134,7 +140,7 @@ Deno.serve(async (req: Request) => {
     if (existing?.is_owner) return response(409, { error: "Admin Owner 1 cannot be replaced or changed through this function." });
     const record = {
       user_id: targetId,
-      admin_role_id: roleId,
+      admin_role_id: roleIds[0],
       is_owner: false,
       appointed_by: actorId,
       appointed_at: new Date().toISOString(),
@@ -145,9 +151,24 @@ Deno.serve(async (req: Request) => {
       ? await serviceClient.from("admin_members").update(record).eq("user_id", targetId).eq("is_owner", false).select().single()
       : await serviceClient.from("admin_members").insert(record).select().single();
     if (write.error) return response(400, { error: write.error.message });
-    result = write.data;
+    // Keep the legacy primary-role column for older pages while syncing all selected roles.
+    const { error: clearRolesError } = await serviceClient.from("admin_role_assignments").delete().eq("admin_user_id", targetId);
+    if (clearRolesError) return response(500, { error: `Administrator appointed, but old role assignments could not be cleared: ${clearRolesError.message}` });
+    const roleAssignments = roleIds.map((roleId: string) => ({ admin_user_id: targetId, role_id: roleId, assigned_by: actorId }));
+    const { error: assignRolesError } = await serviceClient.from("admin_role_assignments").insert(roleAssignments);
+    if (assignRolesError) return response(500, { error: `Administrator membership was saved, but role assignments could not be completed: ${assignRolesError.message}` });
+    let workEmailProvision: Record<string, unknown> = { status: "pending_configuration" };
+    try {
+      const emailResponse = await fetch(`${supabaseUrl}/functions/v1/ldc-work-email`, {
+        method: "POST", headers: { Authorization: authorization, apikey: anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "provision", user_id: targetId }),
+      });
+      const emailPayload = await emailResponse.json().catch(() => ({}));
+      workEmailProvision = { success: emailResponse.ok, status: emailPayload.status || emailPayload.data?.status || "pending_configuration", work_email: emailPayload.work_email || emailPayload.data?.work_email || null, message: emailPayload.error || emailPayload.message || null };
+    } catch (emailError) { workEmailProvision = { success: false, message: emailError instanceof Error ? emailError.message : String(emailError) }; }
+    result = { admin_membership: write.data, role_assignments: roleAssignments, work_email_provision: workEmailProvision };
     auditAction = "administrator_appointed";
-    auditDetails = { target_user_id: targetId, admin_role_id: roleId, assigned_branch_id: assignedBranchId };
+    auditDetails = { target_user_id: targetId, role_ids: roleIds, assigned_branch_id: assignedBranchId, work_email_provision: workEmailProvision };
   } else if (action === "update") {
     const targetId = body.user_id;
     if (!isUuid(targetId)) return response(400, { error: "A valid user_id is required." });
@@ -157,35 +178,47 @@ Deno.serve(async (req: Request) => {
     if (!current) return response(404, { error: "Administrator membership was not found." });
     if (current.is_owner) return response(409, { error: "Admin Owner 1 cannot be modified." });
     const changes: Record<string, unknown> = {};
-    if (body.admin_role_id !== undefined) {
-      if (!isUuid(body.admin_role_id)) return response(400, { error: "A valid admin_role_id is required." });
-      const { data: role } = await serviceClient.from("admin_roles").select("id").eq("id", body.admin_role_id).maybeSingle();
-      if (!role) return response(404, { error: "Administrator role was not found." });
-      changes.admin_role_id = body.admin_role_id;
+    let requestedRoleIds: string[] | null = null;
+    let requestedRoles: any[] = [];
+    if (body.role_ids !== undefined || body.admin_role_id !== undefined) {
+      requestedRoleIds = Array.isArray(body.role_ids)
+        ? Array.from(new Set(body.role_ids.filter(isUuid)))
+        : (isUuid(body.admin_role_id) ? [body.admin_role_id] : []);
+      if (requestedRoleIds.length < 1 || requestedRoleIds.length > 10 || (Array.isArray(body.role_ids) && requestedRoleIds.length !== body.role_ids.length)) {
+        return response(400, { error: "Assign between 1 and 10 distinct valid administrator roles." });
+      }
+      const { data: roles, error: rolesError } = await serviceClient.from("admin_roles").select("id,permissions").in("id", requestedRoleIds);
+      if (rolesError || !roles || roles.length !== requestedRoleIds.length) return response(404, { error: "One or more administrator roles were not found." });
+      const roleById = new Map(roles.map((role: any) => [role.id, role]));
+      requestedRoles = requestedRoleIds.map((id) => roleById.get(id)).filter(Boolean) as any[];
+      changes.admin_role_id = requestedRoleIds[0];
     }
     if (typeof body.is_active === "boolean") changes.is_active = body.is_active;
     if (body.assigned_branch_id !== undefined) {
-      if (body.assigned_branch_id !== null && !isUuid(body.assigned_branch_id)) return response(400, { error: "assigned_branch_id must be a UUID or null." });
+      if (body.assigned_branch_id !== null && body.assigned_branch_id !== "" && !isUuid(body.assigned_branch_id)) return response(400, { error: "assigned_branch_id must be a UUID or null." });
       if (body.assigned_branch_id) {
         const { data: branch } = await serviceClient.from("church_branches").select("id").eq("id", body.assigned_branch_id).eq("branch_status", "active").maybeSingle();
         if (!branch) return response(404, { error: "The assigned church branch was not found or is inactive." });
       }
-      changes.assigned_branch_id = body.assigned_branch_id;
+      changes.assigned_branch_id = body.assigned_branch_id || null;
     }
-    const effectiveRoleId = (changes.admin_role_id as string | undefined) || current.admin_role_id;
-    if (effectiveRoleId) {
-      const { data: effectiveRole } = await serviceClient.from("admin_roles").select("permissions").eq("id", effectiveRoleId).maybeSingle();
-      const rolePermissions = Array.isArray(effectiveRole?.permissions) ? effectiveRole.permissions : [];
-      const effectiveBranch = Object.prototype.hasOwnProperty.call(changes, "assigned_branch_id") ? changes.assigned_branch_id : current.assigned_branch_id;
-      if (rolePermissions.includes("verify_branch_workers") && !effectiveBranch) return response(400, { error: "A Branch Supervisor must have an assigned active branch." });
-    }
-    if (!Object.keys(changes).length) return response(400, { error: "No supported administrator changes were supplied." });
+    const effectiveRoles = requestedRoles.length ? requestedRoles : (current.admin_role_id ? await (async () => { const { data: role } = await serviceClient.from("admin_roles").select("permissions").eq("id", current.admin_role_id).maybeSingle(); return role ? [role] : []; })() : []);
+    const combinedPermissions = effectiveRoles.flatMap((role: any) => Array.isArray(role.permissions) ? role.permissions : []);
+    const effectiveBranch = Object.prototype.hasOwnProperty.call(changes, "assigned_branch_id") ? changes.assigned_branch_id : current.assigned_branch_id;
+    if (combinedPermissions.includes("verify_branch_workers") && !effectiveBranch) return response(400, { error: "A Branch Supervisor must have an assigned active branch." });
+    if (!Object.keys(changes).length && !requestedRoleIds) return response(400, { error: "No supported administrator changes were supplied." });
     const { data, error } = await serviceClient.from("admin_members").update(changes)
       .eq("user_id", targetId).eq("is_owner", false).select().single();
     if (error) return response(400, { error: error.message });
-    result = data;
+    if (requestedRoleIds) {
+      const { error: clearError } = await serviceClient.from("admin_role_assignments").delete().eq("admin_user_id", targetId);
+      if (clearError) return response(500, { error: `Administrator changes saved, but previous role assignments could not be cleared: ${clearError.message}` });
+      const { error: assignmentError } = await serviceClient.from("admin_role_assignments").insert(requestedRoleIds.map((roleId) => ({ admin_user_id: targetId, role_id: roleId, assigned_by: actorId })));
+      if (assignmentError) return response(500, { error: `Administrator changes saved, but role assignments could not be completed: ${assignmentError.message}` });
+    }
+    result = { admin_membership: data, role_ids: requestedRoleIds || undefined };
     auditAction = "administrator_updated";
-    auditDetails = { target_user_id: targetId, changes };
+    auditDetails = { target_user_id: targetId, changes, role_ids: requestedRoleIds || undefined };
   } else if (action === "remove") {
     const targetId = body.user_id;
     if (!isUuid(targetId)) return response(400, { error: "A valid user_id is required." });
@@ -197,7 +230,12 @@ Deno.serve(async (req: Request) => {
     const { error } = await serviceClient.from("admin_members").delete()
       .eq("user_id", targetId).eq("is_owner", false);
     if (error) return response(400, { error: error.message });
-    result = { removed: true, user_id: targetId };
+    const { data: remainingWorker } = await serviceClient.from("workers").select("id").eq("id", targetId).maybeSingle();
+    if (remainingWorker) {
+      const { error: emailTypeError } = await serviceClient.from("staff_email_accounts").update({ account_type: "worker", updated_at: new Date().toISOString(), updated_by: actorId }).eq("user_id", targetId);
+      if (emailTypeError) console.warn("Admin access was removed, but staff email account type could not be refreshed:", emailTypeError.message);
+    }
+    result = { removed: true, user_id: targetId, mailbox_retained: !!remainingWorker };
     auditAction = "administrator_removed";
     auditDetails = { target_user_id: targetId };
   } else if (action === "create_role" || action === "update_role") {
