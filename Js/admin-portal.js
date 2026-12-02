@@ -379,6 +379,7 @@
       const categoryOptions=LDC_PHOTO_ALBUM_CATEGORIES.map(c=>`<option value="${c.key}">${esc(c.label)}</option>`).join('');
       return `${pageTitle('▧','Photo album management','Upload photographs to the correct public album, add each person’s name and office or role, and choose when the card becomes visible.','LDC WEBSITE MEDIA')}
       <div class="notice-card ldc-album-admin-note"><b>Drafts stay private</b><span>Every new photograph can be saved as a draft or published immediately. Only published photo cards appear on the public album pages. Images are resized before upload, and administrators can update names, roles, publication status, or remove a card.</span></div>
+      <div class="notice-card ldc-album-bulk-import-note"><div><b>Import the 20 Officiating Ministers portraits</b><span>Select the enhanced 20 portraits from your device and upload them directly to Supabase Storage. Photo files are kept outside the website/GitHub assets; the importer only deploys code and sends selected image bytes to the ldc-photo-albums bucket after confirmation.</span></div><a class="btn primary" href="import-officiating-ministers.html">Open 20-photo import</a></div>
       <div class="ldc-album-admin-layout">
         <section class="panel ldc-album-upload-panel"><div class="panel-header"><h2>＋ Add a photo card</h2><span class="badge">Unlimited cards</span></div>
           <form class="form-grid" data-form="photo-album-upload" id="ldcPhotoAlbumUploadForm">
