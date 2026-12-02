@@ -96,8 +96,18 @@ declare
   v_title text;
   v_message text;
 begin
-  if tg_table_name='church_service_attendance_reports' and tg_op='UPDATE'
-     and new.report_status<>'pending' then
+  -- Route by table before reading table-specific NEW fields. The church_members
+  -- row has no report_status column; only attendance report rows do.
+  if tg_table_name = 'church_service_attendance_reports' then
+    if tg_op = 'UPDATE' then
+      if new.report_status is distinct from 'pending' then
+        return new;
+      end if;
+    end if;
+  elsif tg_table_name = 'church_members' then
+    -- Member registrations have no report_status field. Continue below.
+    null;
+  else
     return new;
   end if;
 
@@ -120,7 +130,8 @@ begin
     update public.church_members
       set submitted_to_owner_id=v_owner_id, owner_received_at=coalesce(owner_received_at,now())
       where id=new.id;
-  elsif tg_table_name='church_service_attendance_reports' then
+  else
+    -- The only other supported trigger table is church_service_attendance_reports.
     v_branch_id:=new.branch_id;
     v_record_id:=new.id;
     v_actor_id:=new.pastor_id;
@@ -130,8 +141,6 @@ begin
     update public.church_service_attendance_reports
       set submitted_to_owner_id=v_owner_id, owner_received_at=coalesce(owner_received_at,now())
       where id=new.id;
-  else
-    return new;
   end if;
 
   insert into public.church_admin_owner_notifications(
@@ -146,7 +155,6 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.notify_admin_owner_of_church_submission() from public,anon,authenticated;
 
 drop trigger if exists church_members_notify_admin_owner on public.church_members;
