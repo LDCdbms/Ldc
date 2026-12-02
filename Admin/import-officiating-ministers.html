@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172847">
+<title>Upload Officiating Ministers | LDC Administration</title>
+<link rel="stylesheet" href="../Css/photo-album-import.css?v=20261202-supabase-direct">
+</head>
+<body>
+<header class="import-header">
+  <a class="brand" href="photo-albums.html"><span class="brand-mark">LDC</span><span><b>THE LATTER DAY CHURCH OF JESUS CHRIST</b><small>Official photo album administration</small></span></a>
+  <nav><a href="photo-albums.html">← Photo album management</a><a href="login.html">Admin sign-in</a><a href="../photo-gallery.html" target="_blank" rel="noopener">View public gallery ↗</a></nav>
+</header>
+<main class="import-main">
+  <section class="hero">
+    <p class="eyebrow">DIRECT SUPABASE STORAGE UPLOAD · PRINTED DIRECTORY PAGE 06</p>
+    <h1>Officiating Ministers</h1>
+    <p>Select the enhanced portrait files from your device. The browser uploads each image directly to the LDC Supabase Storage bucket; the photographs are not fetched from or hosted in the GitHub website repository.</p>
+    <div class="hero-count"><strong>20</strong><span>portrait records prepared</span></div>
+  </section>
+
+  <section class="notice source-note">
+    <b>Image quality and source note</b>
+    <p>The portraits have been lightly sharpened, their printed frames trimmed slightly, and the files upscaled for display. The source is still a photograph of printed portraits, so missing facial detail cannot be recreated reliably. Original digital photographs will produce much clearer results.</p>
+  </section>
+
+  <section class="control-panel">
+    <div class="field-block full-width">
+      <label for="photoFiles">1. Select the 20 enhanced JPG photographs</label>
+      <input id="photoFiles" type="file" accept=".jpg,.jpeg,image/jpeg" multiple>
+      <small>Choose all 20 JPG files from SUPABASE-PHOTO-UPLOAD/20-OFFICIATING-MINISTERS. You can select several files at once.</small>
+    </div>
+    <div class="field-block full-width">
+      <label for="photoFolder">Or select the entire photo folder (supported browsers)</label>
+      <input id="photoFolder" type="file" accept=".jpg,.jpeg,image/jpeg" multiple webkitdirectory directory>
+      <small>On supported desktop browsers, select the folder containing the 20 JPG files. The importer matches files by their exact filenames.</small>
+    </div>
+    <div class="selection-summary full-width" id="selectionSummary" role="status" aria-live="polite">No photos selected yet. All 20 files are required before upload can start.</div>
+
+    <label for="destinationCategory">2. Destination album</label>
+    <select id="destinationCategory">
+      <option value="officiating_ministers_section_one" selected>Officiating Ministers (Section One)</option>
+      <option value="officiating_ministers_section_two">Officiating Ministers (Section Two)</option>
+    </select>
+    <label class="confirm-line"><input type="checkbox" id="confirmApproved"> I confirm these portraits, names and ministry titles are approved for publication in the selected LDC album.</label>
+    <button id="startImport" type="button" disabled>Upload and publish all 20 photographs to Supabase</button>
+    <div class="progress-track" aria-hidden="true"><div id="progressBar"></div></div>
+    <p id="importStatus" role="status" aria-live="polite">Checking the secure administrator session…</p>
+    <div id="importLog" class="import-log" aria-live="polite"></div>
+    <div id="importComplete" class="complete-actions" hidden><a class="button-link" id="openDestination" href="../photo-album-officiating-ministers-section-one.html">Open published album</a><a class="button-link secondary" href="../photo-gallery.html">Open all photo albums</a><a class="button-link secondary" href="photo-albums.html">Return to album management</a></div>
+  </section>
+
+  <section class="preview-section">
+    <div class="preview-heading"><div><p class="eyebrow">IMAGE REVIEW</p><h2>All 20 ministers</h2></div><span>Previews appear after the local files are selected</span></div>
+    <div id="portraitGrid" class="portrait-grid"><p class="loading">Select the 20 photographs above to preview them here.</p></div>
+  </section>
+  <aside class="recommendations">
+    <h2>How the photo files are handled</h2>
+    <p>Only the page code and SQL migration belong in the GitHub website repository. Keep the separate SUPABASE-PHOTO-UPLOAD folder on your device. After deploying the page code, select the 20 local JPG files here. The signed-in album administrator uploads image bytes directly into the <b>ldc-photo-albums</b> Supabase bucket, then saves or updates the published photo cards. No service-role key is placed in browser code.</p>
+  </aside>
+</main>
+<footer>THE LATTER DAY CHURCH OF JESUS CHRIST · LDC PHOTO ALBUMS</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../Js/supabase-config.js?v=20261130-livecfg"></script>
+<script src="../Js/supabase-client.js?v=20261202-direct-photo-upload"></script>
+<script src="../Js/import-officiating-ministers.js?v=20261202-direct-photo-upload"></script>
+</body>
+</html>
