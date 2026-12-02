@@ -68,11 +68,19 @@ Deno.serve(async (req: Request) => {
   let canCreateWorkers = isOwner;
   let canManageWorkers = isOwner;
   let canApproveProfileChanges = isOwner;
-  if (!isOwner && actorMembership.admin_role_id) {
-    const { data: role, error: roleError } = await admin.from("admin_roles")
-      .select("permissions").eq("id", actorMembership.admin_role_id).maybeSingle();
-    if (roleError) return response(500, { error: "Could not load the administrator permissions." });
-    administratorPermissions = Array.isArray(role?.permissions) ? role.permissions : [];
+  if (!isOwner) {
+    const assignedRoleIds = new Set<string>();
+    if (isUuid(actorMembership.admin_role_id)) assignedRoleIds.add(actorMembership.admin_role_id);
+    const { data: assignments, error: assignmentError } = await admin.from("admin_role_assignments")
+      .select("role_id").eq("admin_user_id", actorId);
+    if (assignmentError) return response(500, { error: "Could not load the administrator's assigned roles." });
+    for (const assignment of assignments || []) if (isUuid(assignment.role_id)) assignedRoleIds.add(assignment.role_id);
+    if (assignedRoleIds.size) {
+      const { data: roles, error: roleError } = await admin.from("admin_roles")
+        .select("permissions").in("id", [...assignedRoleIds]);
+      if (roleError) return response(500, { error: "Could not load the administrator permissions." });
+      administratorPermissions = (roles || []).flatMap((role: any) => Array.isArray(role.permissions) ? role.permissions : []);
+    }
     canCreateWorkers = administratorPermissions.includes("create_workers");
     canManageWorkers = administratorPermissions.includes("manage_workers");
     canApproveProfileChanges = administratorPermissions.includes("approve_profile_changes");
@@ -274,8 +282,29 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await caller.from("workers").update({ approval_status: status, updated_at: new Date().toISOString() }).eq("id", targetId).select().single();
     if (error) return response(400, { error: error.message });
     result = data;
+    // Keep the official Google mailbox aligned with the staff lifecycle. Workspace
+    // errors are recorded as a warning; they never roll back the worker status change.
+    let mailboxSync: Record<string, unknown> | null = null;
+    try {
+      const { data: emailAccount } = await admin.from("staff_email_accounts").select("provider_user_id,status").eq("user_id", targetId).maybeSingle();
+      const emailAction = status === "active"
+        ? (emailAccount?.provider_user_id && emailAccount.status === "suspended" ? "restore" : emailAccount?.provider_user_id && emailAccount.status === "active" ? null : "provision")
+        : ["suspended","inactive","retired","sacked","resigned","terminated","under_review"].includes(status) ? "suspend" : null;
+      if (emailAction) {
+        const syncResponse = await fetch(`${url}/functions/v1/ldc-work-email`, { method: "POST", headers: { Authorization: authorization, apikey: anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ action: emailAction, user_id: targetId }) });
+        const syncPayload = await syncResponse.json().catch(() => ({}));
+        mailboxSync = { action: emailAction, success: syncResponse.ok, message: syncPayload.error || syncPayload.message || null };
+      }
+    } catch (syncError) { mailboxSync = { success: false, message: syncError instanceof Error ? syncError.message : String(syncError) }; }
+    let staffNotice: Record<string, unknown> | null = null;
+    try {
+      const noticeResponse = await fetch(`${url}/functions/v1/ldc-work-email`, { method: "POST", headers: { Authorization: authorization, apikey: anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ action: "send_user_notice", user_id: targetId, title: "LDC worker account status update", message: `Your LDC worker account status has been changed to: ${status}.\n${body.reason ? `Reason: ${String(body.reason).slice(0, 1000)}\n` : ""}Please contact church administration if you need clarification.\n\nThe Latter Day Church of Jesus Christ`, source_type: "worker_status_change", source_id: `${targetId}:${status}:${new Date().toISOString().slice(0,10)}` }) });
+      const noticePayload = await noticeResponse.json().catch(() => ({}));
+      staffNotice = { success: noticeResponse.ok, queued: noticePayload.newly_queued || 0, message: noticePayload.error || null };
+    } catch (noticeError) { staffNotice = { success: false, message: noticeError instanceof Error ? noticeError.message : String(noticeError) }; }
+    result = { worker: data, work_email_sync: mailboxSync, email_notice: staffNotice };
     auditAction = "worker_status_changed";
-    auditDetails = { worker_id: targetId, previous_status: worker.approval_status, new_status: status, reason: body.reason ?? null };
+    auditDetails = { worker_id: targetId, previous_status: worker.approval_status, new_status: status, reason: body.reason ?? null, work_email_sync: mailboxSync, email_notice: staffNotice };
   } else if (action === "reassign") {
     const changes: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (body.worker_role_id !== undefined) {
@@ -354,6 +383,17 @@ Deno.serve(async (req: Request) => {
     return response(400, { error: "Unsupported action." });
   }
 
+  if (["worker_archived", "worker_restored"].includes(auditAction)) {
+    const lifecycleUserId = auditAction === "worker_archived" ? targetId : (result as any)?.id || (result as any)?.worker?.id;
+    if (isUuid(lifecycleUserId)) {
+      try {
+        const emailAction = auditAction === "worker_archived" ? "suspend" : "restore";
+        const syncResponse = await fetch(`${url}/functions/v1/ldc-work-email`, { method: "POST", headers: { Authorization: authorization, apikey: anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ action: emailAction, user_id: lifecycleUserId }) });
+        const syncPayload = await syncResponse.json().catch(() => ({}));
+        (auditDetails as any).work_email_sync = { success: syncResponse.ok, action: emailAction, message: syncPayload.error || null };
+      } catch (syncError) { (auditDetails as any).work_email_sync = { success: false, message: syncError instanceof Error ? syncError.message : String(syncError) }; }
+    }
+  }
   const { error: auditError } = await admin.from("admin_audit_log").insert({ actor_id: actorId, action: auditAction, details: auditDetails });
   if (auditError) return response(500, { error: "The operation completed, but its audit event could not be recorded." });
   return response(200, { success: true, data: result });
