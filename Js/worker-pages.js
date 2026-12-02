@@ -166,6 +166,13 @@
     loader.addEventListener('load',()=>window.LDCFooter?.render(target,db.footerSettings,'../'),{once:true});
     if(window.LDCFooter)window.LDCFooter.render(target,db.footerSettings,'../');
   }
+  function mountLdcLiveActivity(){
+    const host=$('#ldcLiveActivity');if(!host)return;
+    if(window.LDCLiveActivity){window.LDCLiveActivity.mount({client:window.LDC_SUPABASE_CLIENT,host,portal:'worker'});return;}
+    let script=document.querySelector('script[data-ldc-live-activity]');
+    if(!script){script=document.createElement('script');script.src='../Js/ldc-live-activity.js?v=20261202-live-1';script.dataset.ldcLiveActivity='1';document.body.appendChild(script);}
+    script.addEventListener('load',()=>{if(document.contains(host))window.LDCLiveActivity?.mount({client:window.LDC_SUPABASE_CLIENT,host,portal:'worker'});},{once:true});
+  }
   function shell(content){
     const welcome=`${greeting()}, ${worker.fullName||worker.username}`;
     root.className='wp-shell';
@@ -185,7 +192,7 @@
       </aside>
       <button class="wp-sidebar-backdrop" id="wpSidebarBackdrop" type="button" aria-label="Close navigation"></button>
       <div class="wp-main">
-        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-controls="wpSidebar" aria-expanded="false" aria-label="Open menu">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span>${esc(welcome)}</span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
+        <header class="wp-topbar"><button class="wp-menu-toggle" id="wpMenuToggle" aria-controls="wpSidebar" aria-expanded="false" aria-label="Open menu">☰</button><div class="wp-topbar-title"><span>WORKER PORTAL</span><strong>${esc(pageLabel())}</strong></div><div class="wp-topbar-user"><span id="ldcLiveActivity" class="ldc-live-activity-host" aria-live="polite"></span><span>${esc(welcome)}</span><button type="button" class="wp-logout" id="wpLogout">Log out</button></div></header>
         <main class="wp-content">${content}<div id="ldcGlobalFooter" class="ldc-global-footer"></div></main>
       </div>`;
     const sidebar=$('#wpSidebar'),menuButton=$('#wpMenuToggle'),backdrop=$('#wpSidebarBackdrop');
@@ -199,6 +206,7 @@
       window.addEventListener('resize',()=>{if(window.innerWidth>900){$('#wpSidebar')?.classList.remove('open');$('#wpSidebarBackdrop')?.classList.remove('visible');$('#wpMenuToggle')?.setAttribute('aria-expanded','false');document.body.classList.remove('wp-nav-open');}});
       workerGlobalNavEventsBound=true;
     }
+    mountLdcLiveActivity();
     renderWorkerFooter();
     $('#wpLogout').onclick=async()=>{audit('Signed out','Worker portal logout');await window.LDC_LIVE_AUTH?.signOut();localStorage.removeItem(SESSION);location.href='../index.html';};
   }
@@ -506,22 +514,35 @@
     const updateTotal=()=>{const total=counts.reduce((sum,k)=>sum+Math.max(0,Number(form.elements[k].value)||0),0);$('#pastorAttendanceTotal').textContent=total.toLocaleString();return total;};
     $('#pastorAttendanceCounts')?.addEventListener('input',updateTotal);
     $('#pastorServiceType')?.addEventListener('change',()=>{const on=$('#pastorServiceType').value==='others';$('#pastorOtherServiceWrap').hidden=!on;$('#pastorOtherServiceName').required=on;});
-    form?.addEventListener('submit',e=>{
-      e.preventDefault();const d=Object.fromEntries(new FormData(form).entries()),date=d.serviceDate,serviceType=d.serviceType,other=(d.otherServiceName||'').trim();
-      if(!date||date>today()){feedback.textContent='Choose a valid service date that is not in the future.';return;}
-      if(serviceType==='others'&&!other){feedback.textContent='Enter the name of the other service.';return;}
-      const values={};for(const k of counts){const raw=String(form.elements[k].value??'').trim();if(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000){feedback.textContent=`Enter a whole number from 0 to 1,000,000 for ${k}.`;return;}values[k]=Number(raw);}
-      const total=counts.reduce((sum,k)=>sum+values[k],0),serviceLabel=serviceType==='others'?other:services.find(x=>x[0]===serviceType)?.[1]||'Other service';
-      const existing=db.churchAttendanceSubmissions.find(r=>r.branchId===workerBranchId&&r.serviceDate===date&&r.serviceType===serviceType);
-      if(existing&&existing.pastorId!==worker.id){feedback.textContent='An attendance return already exists for this branch, date and service. Contact Admin Owner 1 for guidance.';return;}
-      if(existing&&existing.status!=='needs_correction'){feedback.textContent='This service return has already been submitted. If it needs changing, request a correction from Admin Owner 1.';return;}
-      const owner=db.users.find(u=>u.isOwner&&u.status!=='suspended');
-      if(!owner){feedback.textContent='Admin Owner 1 is not configured in this browser session. Contact church administration before submitting attendance.';return;}
-      const row={...(existing||{id:`church-attendance-${globalThis.crypto?.randomUUID?.()||Date.now()}`}),branchId:workerBranchId,branchName,pastorId:worker.id,pastorName:worker.fullName||worker.username,pastorRole:workerRoleName,workerId:worker.workerId||'',serviceDate:date,serviceType,serviceLabel,...values,total,pastorNote:(d.pastorNote||'').trim(),status:'pending',reviewNote:'',submittedToOwner:true,recipientOwnerId:owner?.id||null,ownerReceivedAt:new Date().toISOString(),submittedAt:existing?.submittedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
-      if(existing){Object.assign(existing,row);}else db.churchAttendanceSubmissions.unshift(row);
-      notifyOwner('attendance_submission','Pastor attendance submitted',`${worker.fullName||worker.username} (${worker.role}) submitted ${serviceLabel} attendance for ${branchName} on ${date}. Total: ${total}.`,'church_attendance',row.id,workerBranchId);
-      audit(existing?'Pastor attendance corrected and resubmitted directly to Admin Owner 1':'Pastor attendance submitted directly to Admin Owner 1',`${branchName} · ${date} · ${serviceLabel} · ${total}`);
-      if(!save())return;feedback.textContent=existing?'Corrected attendance has been sent to Admin Owner 1.':'Attendance has been sent directly to Admin Owner 1.';form.reset();$('#pastorServiceDate').value=today();$('#pastorOtherServiceWrap').hidden=true;$('#pastorOtherServiceName').required=false;updateTotal();$('#pastorAttendanceHistory').innerHTML=history();
+    const refreshPastorAttendance=async()=>{
+      const client=window.LDC_SUPABASE_CLIENT;if(!client)return;
+      const {data,error}=await client.from('church_service_attendance_reports').select('*').eq('pastor_id',worker.id).order('submitted_at',{ascending:false}).limit(300);
+      if(error)throw error;
+      db.churchAttendanceSubmissions=(data||[]).map(r=>({id:r.id,branchId:r.branch_id,branchName:r.branch_id===workerBranchId?branchName:memberBranchName(r.branch_id),pastorId:r.pastor_id,pastorName:worker.fullName||worker.username,pastorRole:workerRoleName,serviceDate:String(r.service_date||'').slice(0,10),serviceType:r.service_type,serviceLabel:r.service_type==='others'?(r.other_service_name||'Other service'):String(r.service_type||'').replaceAll('_',' '),men:r.men_count,women:r.women_count,boys:r.boys_count,girls:r.girls_count,children:r.children_count,newcomers:r.newcomers_count,total:r.total_attendance,status:r.report_status,reviewNote:r.review_note||'',submittedAt:r.submitted_at}));
+      save();const historyTarget=$('#pastorAttendanceHistory');if(historyTarget)historyTarget.innerHTML=history();
+    };
+    if(!window.__LDC_PASTOR_ATTENDANCE_ACTIVITY_REFRESH){
+      document.addEventListener('ldc-activity-update',event=>{const row=event.detail||{};if(page==='update-church-attendance'&&row.resource_type==='church_service_attendance_reports')refreshPastorAttendance().catch(error=>console.warn('Live pastor attendance status refresh:',error));});
+      window.__LDC_PASTOR_ATTENDANCE_ACTIVITY_REFRESH=true;
+    }
+    refreshPastorAttendance().catch(error=>{console.warn('Pastor attendance history refresh:',error);if(feedback)feedback.textContent='Attendance history could not be refreshed from the shared database.';});
+    form?.addEventListener('submit',async e=>{
+      e.preventDefault();const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+      try{
+        const d=Object.fromEntries(new FormData(form).entries()),date=d.serviceDate,serviceType=d.serviceType,other=(d.otherServiceName||'').trim();
+        if(!date||date>today())throw new Error('Choose a valid service date that is not in the future.');
+        if(serviceType==='others'&&!other)throw new Error('Enter the name of the other service.');
+        const values={};for(const k of counts){const raw=String(form.elements[k].value??'').trim();if(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000)throw new Error(`Enter a whole number from 0 to 1,000,000 for ${k}.`);values[k]=Number(raw);}
+        const client=window.LDC_SUPABASE_CLIENT;if(!client)throw new Error('The shared attendance database is unavailable. Check Supabase configuration and reload.');
+        const {data:result,error}=await client.rpc('submit_church_service_attendance_to_owner',{p_branch_id:workerBranchId,p_service_date:date,p_service_type:serviceType,p_other_service_name:serviceType==='others'?other:null,p_men_count:values.men,p_women_count:values.women,p_boys_count:values.boys,p_girls_count:values.girls,p_children_count:values.children,p_newcomers_count:values.newcomers,p_pastor_note:String(d.pastorNote||'').trim()||null});
+        if(error)throw new Error(error.message||'Attendance could not be submitted to the shared database.');
+        const row=Array.isArray(result)?result[0]:result;if(!row?.id)throw new Error('The database did not confirm the attendance submission. Reload the page and check your submission history before trying again.');
+        audit('Pastor attendance submitted directly to shared church database',`${branchName} · ${date} · ${serviceType}`);
+        feedback.textContent='Attendance has been sent to Admin Owner 1 and recorded in the shared church system.';feedback.classList.remove('error');
+        form.reset();$('#pastorServiceDate').value=today();$('#pastorOtherServiceWrap').hidden=true;$('#pastorOtherServiceName').required=false;updateTotal();
+        await refreshPastorAttendance();
+      }catch(error){feedback.textContent=error.message||'Attendance submission failed.';feedback.classList.add('error');}
+      finally{if(button)button.disabled=false;}
     });
     updateTotal();
   }
