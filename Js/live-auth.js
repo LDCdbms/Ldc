@@ -47,8 +47,10 @@
     user.status = profile?.approval_status || (portal === 'admin' ? 'active' : 'pending');
     user.isAdmin = portal === 'admin';
     user.isOwner = isOwner;
-    user.adminRole = isOwner ? 'Admin Owner 1' : (membership ? (membership.admin_role_name || membership.admin_roles?.role_name || 'Administrator') : '');
-    user.permissions = isOwner ? ['*'] : (Array.isArray(membership?.admin_roles?.permissions) ? membership.admin_roles.permissions : (existing?.permissions || []));
+    const assignedRoleNames = Array.isArray(membership?.admin_role_names) ? membership.admin_role_names : [];
+    const assignedPermissions = Array.isArray(membership?.admin_permissions) ? membership.admin_permissions : (Array.isArray(membership?.admin_roles?.permissions) ? membership.admin_roles.permissions : (existing?.permissions || []));
+    user.adminRole = isOwner ? 'Admin Owner 1' : (membership ? (assignedRoleNames.join(' + ') || membership.admin_role_name || membership.admin_roles?.role_name || 'Administrator') : '');
+    user.permissions = isOwner ? ['*'] : [...new Set(assignedPermissions)];
     user.permissionsSource = membership ? 'supabase' : (existing?.permissionsSource || 'supabase');
     // Keep the branch returned by the live Supabase worker profile; do not
     // overwrite it with a stale/empty browser-cache value.
@@ -101,15 +103,26 @@
         if (adminRow.is_owner && normalizedEmail !== String(window.LDC_SUPABASE_CONFIG?.ownerEmail || 'ldcdbms@gmail.com').toLowerCase()) {
           throw new Error('The primary owner email does not match the configured LDC G.O. email.');
         }
-        membership = { ...adminRow, admin_roles: null };
-        // Fetch the role separately using its primary key. Avoid embedding admin_roles
-        // because multiple foreign keys may exist between these tables in PostgREST.
-        if (adminRow.admin_role_id) {
-          const { data: roleRow, error: roleError } = await supabase.from('admin_roles')
-            .select('id,role_name,permissions').eq('id', adminRow.admin_role_id).maybeSingle();
-          if (roleError) throw new Error(`Could not load administrator role: ${roleError.message}`);
-          membership.admin_roles = roleRow || null;
-          membership.admin_role_name = roleRow?.role_name || '';
+        membership = { ...adminRow, admin_roles: null, admin_role_assignments: [], admin_role_names: [], admin_permissions: [] };
+        // Load every assigned role, not only the legacy primary role. The primary
+        // admin_role_id remains supported for older administrator records.
+        const roleIdSet = new Set();
+        if (adminRow.admin_role_id) roleIdSet.add(adminRow.admin_role_id);
+        const { data: assignmentRows, error: assignmentError } = await supabase
+          .from('admin_role_assignments').select('role_id').eq('admin_user_id', authUser.id);
+        if (assignmentError) throw new Error(`Could not load administrator role assignments: ${assignmentError.message}`);
+        (assignmentRows || []).forEach(row => { if (row?.role_id) roleIdSet.add(row.role_id); });
+        if (roleIdSet.size) {
+          const { data: roleRows, error: roleError } = await supabase.from('admin_roles')
+            .select('id,role_name,permissions').in('id', [...roleIdSet]);
+          if (roleError) throw new Error(`Could not load administrator roles: ${roleError.message}`);
+          const roles = roleRows || [];
+          const primaryRole = roles.find(item => item.id === adminRow.admin_role_id) || roles[0] || null;
+          membership.admin_roles = primaryRole;
+          membership.admin_role_assignments = roles;
+          membership.admin_role_names = roles.map(item => item.role_name).filter(Boolean);
+          membership.admin_role_name = membership.admin_role_names.join(' + ');
+          membership.admin_permissions = [...new Set(roles.flatMap(item => Array.isArray(item.permissions) ? item.permissions : []))];
         }
         const { data: workerRow, error: workerError } = await supabase.from('workers')
           .select('id,worker_code,username,full_name,email,phone,approval_status,branch_id,worker_role_id,department_id')

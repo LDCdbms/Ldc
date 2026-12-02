@@ -42,8 +42,17 @@
     if (!confirm(`Are you sure you want to ${decision} this ${button.closest('.hr-record')?.querySelector('h3')?.textContent || 'request'}?`)) return;
     button.disabled = true;
     try {
+      const record = rows.find(item => String(item.id) === String(id));
       const { error } = await client.rpc('review_ldc_staff_change_request', { p_request_id:id, p_decision:decision, p_review_note:note });
-      if (error) throw error; feedback(`Request ${decision}.`); await load();
+      if (error) throw error;
+      let emailNote='';
+      try {
+        const message = `Your LDC ${record?.request_type || 'staff'} request has been ${decision}.\n\nReview note: ${note || 'No additional note was provided.'}\n\nPlease sign in to your LDC dashboard for the recorded decision and further instructions.\n\nThe Latter Day Church of Jesus Christ`;
+        const sent = await client.functions.invoke('ldc-work-email', { body: { action:'send_user_notice', user_id:record?.applicant_user_id, title:`LDC ${record?.request_type || 'staff'} request ${decision}`, message, source_type:'hr_request_decision', source_id:id } });
+        if (sent.error) throw sent.error;
+        emailNote = sent.data?.newly_queued ? ` ${sent.data.newly_queued} email notification queued.` : sent.data?.workspace_configured === false ? ' Email is pending Workspace configuration.' : '';
+      } catch (mailError) { console.warn('HR decision saved but email notification could not be queued:',mailError.message); emailNote=' The decision was saved, but email notification could not be queued.'; }
+      feedback(`Request ${decision}.${emailNote}`); await load();
     } catch (error) { feedback(error.message || 'Could not save the decision.', true); button.disabled = false; }
   });
   async function start() {
