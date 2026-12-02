@@ -362,7 +362,7 @@
   }
   function memberBranchName(id){const b=(db.branches||[]).find(x=>x.id===id);return b?.name||b?.branch_name||'Unknown branch';}
   const MEMBERSHIP_CATEGORIES=[['core','Core'],['committed','Committed'],['congregation','Congregation'],['community','Community'],['crowd','Crowd']];
-  function cloudMemberToLocal(row){return {id:row.id,membershipNumber:row.membership_number,fullName:row.full_name,phone:row.phone,homeAddress:row.home_address,maritalStatus:row.marital_status,occupation:row.occupation,status:row.membership_status||'active',initialStatus:row.initial_status||row.membership_status||'active',membershipCategory:row.membership_category||'crowd',branchId:row.branch_id,initialBranchId:row.initial_branch_id||row.branch_id,registeredBy:row.registered_by,registeredByRole:row.registered_by_role,registeredAt:row.registered_at,updatedAt:row.updated_at,profilePhotoPath:row.profile_photo_path||null};}
+  function cloudMemberToLocal(row){return {id:row.id,membershipNumber:row.membership_number,fullName:row.full_name,phone:row.phone,homeAddress:row.home_address,country:row.country||'',state:row.state_or_region||'',localGovernment:row.local_government||'',city:row.city||'',town:row.town||'',village:row.village_or_community||'',street:row.street_address||'',postalCode:row.postal_code||'',latitude:row.latitude??null,longitude:row.longitude??null,locationLabel:row.location_label||'',locationProvider:row.location_provider||'',locationReference:row.location_reference||'',maritalStatus:row.marital_status,occupation:row.occupation,status:row.membership_status||'active',initialStatus:row.initial_status||row.membership_status||'active',membershipCategory:row.membership_category||'crowd',branchId:row.branch_id,initialBranchId:row.initial_branch_id||row.branch_id,registeredBy:row.registered_by,registeredByRole:row.registered_by_role,registeredAt:row.registered_at,updatedAt:row.updated_at,profilePhotoPath:row.profile_photo_path||null};}
   function cloudHistoryToLocal(row){const detail=row.event_details||{};return {id:row.id,memberId:row.member_id,membershipNumber:row.membership_number,type:row.event_type,branchId:row.branch_id,fromBranchId:row.from_branch_id,toBranchId:row.to_branch_id,fromStatus:row.from_status,toStatus:row.to_status,fromMembershipCategory:row.from_membership_category,toMembershipCategory:row.to_membership_category,reason:detail.reason||detail.note||detail.note_text||'',details:detail,actorId:row.actor_id,actorName:(db.users||[]).find(u=>String(u.id)===String(row.actor_id))?.fullName||'',eventAt:row.event_at};}
   async function loadWorkerCloudMembers(){
     const client=window.LDC_SUPABASE_CLIENT;
@@ -424,7 +424,26 @@
       <form id="churchMemberRegistrationForm" class="wp-form"><div class="wp-form-grid">
       <label>Full name<input name="fullName" maxlength="160" required autocomplete="name"></label>
       <label>Phone number<input name="phone" type="tel" maxlength="32" required autocomplete="tel" placeholder="Include country code"></label>
-      <label class="wp-form-wide">Home address<textarea name="homeAddress" rows="2" maxlength="500" required></textarea></label>
+      <div class="wp-form-wide wp-member-location-block">
+        <label>Search worldwide address <input id="memberLocationSearch" type="search" autocomplete="off" placeholder="Search country, state, LGA / district, city, town, village or street…"></label>
+        <div id="memberLocationSuggestions" class="wp-location-suggestions hidden" role="listbox" aria-label="Worldwide location suggestions"></div>
+        <div class="wp-location-actions"><button type="button" class="wp-secondary" id="memberUseGps">◎ Use current GPS</button><span id="memberLocationStatus" class="wp-location-status" role="status">Search for a place, use GPS or tap the map. Location permission is requested only when you press the GPS button.</span></div>
+        <div id="memberLocationMap" class="wp-location-map" aria-label="Select member address on map"></div>
+        <div class="wp-location-fields">
+          <label>Country<input name="country" autocomplete="country-name" placeholder="Country" required></label>
+          <label>State / Province / Region<input name="state" placeholder="State, province or region"></label>
+          <label>Local Government / District<input name="localGovernment" placeholder="LGA, county or district"></label>
+          <label>City<input name="city" placeholder="City"></label>
+          <label>Town<input name="town" placeholder="Town"></label>
+          <label>Village / Community<input name="village" placeholder="Village or community"></label>
+          <label>Street and house number<input name="street" autocomplete="street-address" placeholder="Street name and house number"></label>
+          <label>Postal / ZIP code<input name="postalCode" autocomplete="postal-code" placeholder="Postal code"></label>
+          <label>GPS latitude<input name="latitude" type="number" step="any" min="-90" max="90" placeholder="Captured by GPS or map"></label>
+          <label>GPS longitude<input name="longitude" type="number" step="any" min="-180" max="180" placeholder="Captured by GPS or map"></label>
+        </div>
+        <label class="wp-location-address-label">Full home address<textarea name="homeAddress" rows="2" maxlength="500" required placeholder="Selected address is filled here. You can correct or complete it manually."></textarea></label>
+        <input type="hidden" name="locationLabel"><input type="hidden" name="locationProvider"><input type="hidden" name="locationReference">
+      </div>
       <label>Marital status<select name="maritalStatus" required><option value="">Select marital status</option><option value="single">Single</option><option value="married">Married</option><option value="widowed">Widowed</option><option value="divorced">Divorced</option><option value="separated">Separated</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label>
       <label>Occupation<input name="occupation" maxlength="120" required></label>
       <label>Member record status<select name="status" required><option value="active">Active</option><option value="fluctuating">Fluctuating</option><option value="left">Left</option><option value="in_school">In school</option><option value="travelled_relocated">Travelled / relocated</option><option value="passway">Passway</option></select></label>
@@ -433,9 +452,12 @@
       </div><button class="wp-primary" type="submit">Register member</button><p id="memberRegistrationFeedback" class="wp-feedback" role="status"></p></form></section>
       <section class="wp-panel"><div class="wp-panel-title"><div><h2>Members in my branch</h2><p class="wp-muted">Search, update member details, change membership status or request a branch transfer.</p></div><span class="wp-status-pill">${rows.length} records</span></div><input id="workerMemberSearch" class="wp-member-search" type="search" placeholder="Search by member name, phone or Membership ID"> <div id="workerMemberRows">${membershipRows(rows)}</div></section>`);
     const form=$('#churchMemberRegistrationForm');
+    window.LDCMemberLocationPicker?.init(form);
     form?.addEventListener('submit',async e=>{
       e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());const name=d.fullName.trim(),phone=d.phone.trim(),phoneKey=memberPhoneKey(phone),feedback=$('#memberRegistrationFeedback'),submit=form.querySelector('button[type="submit"]');
-      if(!name||!phoneKey||!d.homeAddress.trim()||!d.maritalStatus||!d.occupation.trim()||!MEMBERSHIP_CATEGORIES.some(x=>x[0]===d.membershipCategory)){feedback.textContent='Complete all required member information and choose a membership category.';return;}
+      if(!name||!phoneKey||!d.homeAddress.trim()||!d.country.trim()||!d.maritalStatus||!d.occupation.trim()||!MEMBERSHIP_CATEGORIES.some(x=>x[0]===d.membershipCategory)){feedback.textContent='Complete the member name, phone, country, home address, marital status, occupation and membership category.';return;}
+      const lat=d.latitude===''?null:Number(d.latitude),lng=d.longitude===''?null:Number(d.longitude);
+      if((lat==null)!==(lng==null)||(lat!=null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180))){feedback.textContent='Enter valid GPS latitude and longitude, or leave both fields blank.';return;}
       const possible=db.churchMembers.find(m=>memberPhoneKey(m.phone)===phoneKey&&String(m.fullName||'').trim().toLowerCase()===name.toLowerCase());
       if(possible){feedback.textContent=`Possible duplicate: ${possible.membershipNumber} already exists under ${memberBranchName(possible.branchId)}. Use the existing membership record; request a transfer if the member has moved branches or ask an administrator to reactivate a former member.`;return;}
       const sharedPhone=db.churchMembers.find(m=>memberPhoneKey(m.phone)===phoneKey);
@@ -443,7 +465,7 @@
       const client=window.LDC_SUPABASE_CLIENT;if(!client){feedback.textContent='The shared membership database is unavailable. Nothing has been saved; check Supabase configuration and try again.';return;}
       submit.disabled=true;submit.textContent='Saving member to shared database…';feedback.textContent='';
       try{
-        const {data,error}=await client.rpc('register_church_member',{p_branch_id:workerBranchId,p_full_name:name,p_phone:phone,p_home_address:d.homeAddress.trim(),p_marital_status:d.maritalStatus,p_occupation:d.occupation.trim(),p_membership_status:d.status,p_membership_category:d.membershipCategory});
+        const {data,error}=await client.rpc('register_church_member',{p_branch_id:workerBranchId,p_full_name:name,p_phone:phone,p_home_address:d.homeAddress.trim(),p_marital_status:d.maritalStatus,p_occupation:d.occupation.trim(),p_membership_status:d.status,p_membership_category:d.membershipCategory,p_country:d.country||null,p_state_or_region:d.state||null,p_local_government:d.localGovernment||null,p_city:d.city||null,p_town:d.town||null,p_village_or_community:d.village||null,p_street_address:d.street||null,p_postal_code:d.postalCode||null,p_latitude:lat,p_longitude:lng,p_location_label:d.locationLabel||null,p_location_provider:d.locationProvider||null,p_location_reference:d.locationReference||null});
         if(error)throw error;const row=Array.isArray(data)?data[0]:data;if(!row?.id)throw new Error('Supabase did not return the saved member record.');
         await loadWorkerCloudMembers();audit('Church member registered in shared Supabase database',`${row.membership_number} · ${row.full_name} · ${d.membershipCategory} · ${branch.name||branch.branch_name}`);
         feedback.textContent=`${row.full_name} registered successfully. Membership ID: ${row.membership_number}. Category: ${d.membershipCategory}. The record is now shared with authorized church administrators.`;
