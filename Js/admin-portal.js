@@ -25,7 +25,7 @@
     ['view_workers','View workers'],['manage_workers','Edit existing worker records'],['create_workers','Create worker accounts'],['approve_workers','Approve worker accounts'],['approve_profile_changes','Approve profile changes'],
     ['manage_roles','Manage worker roles'],['view_roles','View worker roles'],['manage_departments','Manage departments'],['view_departments','View departments'],['view_salary','View salaries'],['manage_salary','Manage salaries'],
     ['manage_attendance','Manage attendance'],['view_reports','View reports'],['view_audit','View audit log'],['view_branches','View branches'],['manage_branches','Manage branches'],['view_announcements','View announcements'],['manage_announcements','Manage announcements'],['delete_workers','Archive workers'],['manage_worker_status','Manage worker status'],
-    ['view_worker_monitoring','View monitoring dashboard'],['manage_worker_monitoring','Manage worker monitoring'],['manage_assignments','Manage worker assignments'],['verify_branch_workers','Verify branch workers'],['view_branch_reports','View branch reports'],['manage_branch_reports','Submit branch reports'],['record_branch_attendance','Record branch attendance'],['review_performance','Review performance'],['view_employment_records','View employment records'],['manage_employment_records','Submit employment recommendations'],['view_payroll_verification','View payroll verification'],['manage_payroll_verification','Prepare payroll verification'],['view_church_members','View church membership records'],['manage_church_members','Manage church membership records'],['view_membership_analytics','View membership analytics'],['view_attendance_analytics','View church attendance analytics'],['manage_membership_transfers','Review membership transfers'],['view_events_calendar','View events and program calendar'],['manage_events_calendar','Draft and manage events calendar'],['publish_events_calendar','Publish calendar to workers and administrators'],['manage_footer','Manage website footer']
+    ['view_worker_monitoring','View monitoring dashboard'],['manage_worker_monitoring','Manage worker monitoring'],['manage_assignments','Manage worker assignments'],['verify_branch_workers','Verify branch workers'],['view_branch_reports','View branch reports'],['manage_branch_reports','Submit branch reports'],['record_branch_attendance','Record branch attendance'],['review_performance','Review performance'],['view_employment_records','View employment records'],['manage_employment_records','Submit employment recommendations'],['view_payroll_verification','View payroll verification'],['manage_payroll_verification','Prepare payroll verification'],['view_church_members','View church membership records'],['manage_church_members','Manage church membership records'],['view_membership_analytics','View membership analytics'],['view_attendance_analytics','View church attendance analytics'],['manage_membership_transfers','Review membership transfers'],['view_events_calendar','View events and program calendar'],['manage_events_calendar','Draft and manage events calendar'],['publish_events_calendar','Publish calendar to workers and administrators'],['manage_photo_albums','Manage church photo albums'],['manage_footer','Manage website footer']
   ];
   const menu = [
     {group:'DASHBOARD & MY WORKSPACE',items:[
@@ -50,7 +50,7 @@
       ['salary-management','₦','Salary management','view_salary'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
     ]},
     {group:'WEBSITE SETTINGS',items:[
-      ['footer-settings','⌑','Website footer settings','manage_footer']
+      ['photo-albums','▧','Photo albums','manage_photo_albums'],['footer-settings','⌑','Website footer settings','manage_footer']
     ]}
   ];
   const pages = Object.fromEntries(menu.flatMap(g=>g.items.map(([slug,icon,label,permission])=>[slug,{slug,icon,label,permission,group:g.group}])));
@@ -147,6 +147,15 @@
   function applyAdminRoleAssignments(u,names,branchId){const clean=[...new Set(names)].filter(n=>db.adminRoles.some(r=>r.name===n));if(!clean.length||clean.length>10)throw new Error('Assign between 1 and 10 valid administrator roles.');const roles=clean.map(n=>db.adminRoles.find(r=>r.name===n));const requiresBranch=roles.some(r=>(r.permissions||[]).includes('verify_branch_workers'));if(requiresBranch&&(!branchId||!db.branches.some(b=>b.id===branchId)))throw new Error('A valid assigned branch is required for a role that verifies branch workers.');u.adminRoleNames=clean;u.adminRole=clean.join(' + ');u.assignedBranchId=requiresBranch?branchId:null;u.permissions=[...new Set(roles.flatMap(r=>r.permissions||[]))];u.permissionsSource='role-template';u.adminRoleAcknowledgedAt=null;}
   const LDC_EVENT_TYPES=['Church service','Revival','Conference','Convention','Training','Youth program','Women programme','Men programme','Outreach / Evangelism','MINISTERS RETREAT','WOMEN SUNDAY','ELDERS SUNDAY',"MEN'S SUNDAY",'7 DAYS PASSOVER','Other'];
   const LDC_EVENT_BUCKET='ldc-event-images';
+  const LDC_PHOTO_ALBUM_BUCKET='ldc-photo-albums';
+  const LDC_PHOTO_ALBUM_CATEGORIES=[
+    {key:'ministers_councils',label:'Ministers Councils',slug:'ministers-councils',featured:false},
+    {key:'officiating_ministers_section_one',label:'Officiating Ministers (Section One)',slug:'officiating-ministers-section-one',featured:false},
+    {key:'officiating_ministers_section_two',label:'Officiating Ministers (Section Two)',slug:'officiating-ministers-section-two',featured:false},
+    {key:'ldc_president_founder',label:'LDC PRESIDENT (FOUNDER)',slug:'ldc-president-founder',featured:true},
+    {key:'ldc_general_overseer',label:'LDC (GENERAL OVERSEER)',slug:'ldc-general-overseer',featured:true}
+  ];
+  let photoAlbumRows=[],photoAlbumLoading=false,photoAlbumError='';
   let calendarCloudMode=false,calendarCloudError='';
   function isUuid(v){return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v||''));}
   function eventImageSrc(ev){if(ev?.imageUrl)return ev.imageUrl;if(ev?.imageData)return ev.imageData;if(ev?.imagePath&&window.LDC_SUPABASE_CLIENT)return window.LDC_SUPABASE_CLIENT.storage.from(LDC_EVENT_BUCKET).getPublicUrl(ev.imagePath).data?.publicUrl||'';return '';}
@@ -361,6 +370,27 @@
     'employment-records'(){const rows=db.employmentEvents.filter(e=>!branchScope()||e.branchId===branchScope()||e.submittedBy===current.id).map(e=>`<tr><td>${esc(workerLabel(userById(e.workerId)))}</td><td>${esc(e.type)}</td><td>${esc(e.effectiveDate)}</td><td>${pill(e.status)}</td><td>${esc(e.submittedByName||'')}</td><td>${isOwner()&&e.status==='submitted'?`<div class="row-actions"><button class="btn tiny primary" data-action="employment-decision" data-id="${e.id}" data-decision="approve">Approve</button><button class="btn tiny danger" data-action="employment-decision" data-id="${e.id}" data-decision="reject">Reject</button></div>`:''}</td></tr>`).join('');return `${pageTitle('▣','Employment records','Retain resignation, retirement, termination, leave and transfer history. Final employment decisions require Admin Owner 1 approval.','WORKER ACCOUNTABILITY')}${panel('Submit an employment event / recommendation',has('manage_employment_records')||isOwner()?`<form class="form-grid" data-form="employment-event"><label class="field"><span>Worker</span><select name="workerId" required>${selectWorkers()}</select></label><label class="field"><span>Event type</span><select name="type"><option value="resignation">Resignation</option><option value="retirement">Retirement</option><option value="termination">Termination / dismissal</option><option value="transfer">Transfer</option><option value="leave">Approved leave</option><option value="return_from_leave">Return from leave</option></select></label><label class="field"><span>Effective date</span><input name="effectiveDate" type="date" value="${today()}" required></label><label class="field"><span>Service start date (retirement)</span><input name="serviceStartDate" type="date"></label><label class="field"><span>New branch (transfer)</span><select name="newBranchId">${selectBranches()}</select></label>${field('Reason / supporting note',`<textarea name="reason" rows="3" required></textarea>`,'wide')}${field('Outstanding pay / handover note',`<textarea name="settlement" rows="2"></textarea>`,'wide')}<div class="field wide form-actions"><button class="btn primary" type="submit">${isOwner()?'Record event':'Submit to Admin Owner 1'}</button></div><p class="form-feedback wide" data-feedback></p></form>`:'<p class="muted">Your role cannot submit employment event recommendations.</p>')}${panel('Employment event register',table(['Worker','Event','Effective date','Decision','Submitted by','Owner action'],rows,'No employment events have been recorded.'))}`;},
     'payroll-verification'(){const month=thisMonth(),batch=db.payrollBatches.find(b=>b.month===month),items=batch?db.payrollItems.filter(i=>i.batchId===batch.id):[];const rows=items.map(i=>{const w=userById(i.workerId);return `<tr><td>${esc(workerLabel(w))}</td><td>${esc(branchName(i.branchId))}</td><td>${has('view_salary')||isOwner()?money(w?.salary):'Restricted'}</td><td>${pill(i.eligibility)}</td><td>${esc(i.reason||'')}</td><td>${isOwner()&&i.eligibility==='review_required'?`<button class="btn tiny" data-action="payroll-exception" data-id="${i.id}">Review exception</button>`:''}</td></tr>`;}).join('');return `${pageTitle('₦','Payroll verification','Prepare a monthly control register. Finance prepares it; Monitoring reviews exceptions; Admin Owner 1 authorizes the final batch.','WORKER ACCOUNTABILITY')}${panel('Monthly payroll control',`<div class="toolbar"><label class="field"><span>Payroll month</span><input id="payrollMonth" type="month" value="${month}"></label><div class="row-actions"><button class="btn primary" data-action="prepare-payroll">Prepare batch</button>${batch?`<button class="btn" data-action="export-payroll">Export control CSV</button>`:''}</div></div>${batch?`<p>${pill(batch.status)} · Prepared by ${esc(batch.preparedByName||'')} · ${batch.approvedByName?`Authorized by ${esc(batch.approvedByName)}`:'Awaiting Admin Owner 1'}</p>`:'<p class="muted">No payroll control batch has been prepared for this month.</p>'}${table(['Worker','Branch','Salary','Eligibility','Reason','Action'],rows,'Prepare a payroll batch to review the salary register.')}${isOwner()&&batch&&batch.status!=='owner_approved'?`<div class="form-actions"><button class="btn primary" data-action="authorize-payroll" data-id="${batch.id}" ${items.some(i=>i.eligibility==='review_required')?'disabled':''}>Authorize verified payroll</button></div>`:''}<p class="muted">Warnings require documented review. No salary is automatically deducted. Authorization records the control decision; it does not transfer funds.</p>`)}`;}
 
+    ,'photo-albums'(){
+      const canManage=has('manage_photo_albums')||isOwner();
+      if(!canManage)return `${pageTitle('▧','Photo albums','Manage official LDC leadership and ministry photographs.','WEBSITE MEDIA')}<div class="access-card">Your administrator role does not include the Manage church photo albums permission. Ask Admin Owner 1 to assign it.</div>`;
+      const categoryOptions=LDC_PHOTO_ALBUM_CATEGORIES.map(c=>`<option value="${c.key}">${esc(c.label)}</option>`).join('');
+      return `${pageTitle('▧','Photo album management','Upload photographs to the correct public album, add each person’s name and office or role, and choose when the card becomes visible.','LDC WEBSITE MEDIA')}
+      <div class="notice-card ldc-album-admin-note"><b>Drafts stay private</b><span>Every new photograph can be saved as a draft or published immediately. Only published photo cards appear on the public album pages. Images are resized before upload, and administrators can update names, roles, publication status, or remove a card.</span></div>
+      <div class="ldc-album-admin-layout">
+        <section class="panel ldc-album-upload-panel"><div class="panel-header"><h2>＋ Add a photo card</h2><span class="badge">Unlimited cards</span></div>
+          <form class="form-grid" data-form="photo-album-upload" id="ldcPhotoAlbumUploadForm">
+            <label class="field wide"><span>Destination album</span><select name="category_key" required>${categoryOptions}</select></label>
+            <label class="field"><span>Person’s full name</span><input name="person_name" type="text" maxlength="160" placeholder="Enter full name" required></label>
+            <label class="field"><span>Office name / role</span><input name="office_role" type="text" maxlength="200" placeholder="Enter office or ministry role" required></label>
+            <label class="field wide"><span>Photograph (JPG, PNG or WebP)</span><input id="ldcAlbumPhotoFile" name="albumPhoto" type="file" accept="image/jpeg,image/png,image/webp" required><small>Maximum original file size: 20 MB. Images are automatically optimized for mobile and desktop display.</small><div id="ldcAlbumPhotoPreview" class="ldc-album-upload-preview"><span>Photo preview will appear here.</span></div></label>
+            <div class="field wide"><span>Publishing</span><small>Save as draft to keep the card hidden, or publish now to show it on the selected album page.</small></div>
+            <div class="field wide form-actions"><button class="btn" type="submit" name="publishState" value="draft">Save as draft</button><button class="btn primary" type="submit" name="publishState" value="published">Publish photo</button></div>
+            <p class="form-feedback wide" data-feedback></p>
+          </form>
+        </section>
+        <section class="panel ldc-album-admin-list-panel"><div class="panel-header"><div><h2>Uploaded photo cards</h2><p class="muted">Published and draft cards across all five albums.</p></div><button class="btn" type="button" data-action="refresh-photo-albums">↻ Refresh</button></div><div id="ldcPhotoAlbumAdminList"><p class="muted">Loading shared photo album records…</p></div></section>
+      </div>`;
+    }
     ,'owner-messages'(){
       if(!isOwner())return `${pageTitle('✉','Messages from Pastors','Only Admin Owner 1 can read private pastor messages.','OWNER INBOX')}<div class="access-card">Access restricted.</div>`;
       const rows=db.ownerMessages.filter(m=>!m.ownerId||m.ownerId===current.id).sort((x,y)=>String(y.createdAt||'').localeCompare(String(x.createdAt||'')));
@@ -545,7 +575,102 @@
     return data;
   }
   async function syncLiveOwnerMessages(){const client=window.LDC_SUPABASE_CLIENT;if(!client||!isOwner()||ownerMessagesSynced||ownerMessagesSyncInFlight)return;ownerMessagesSyncInFlight=true;try{const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('church_admin_owner_messages').select('*').eq('recipient_user_id',user.id).order('created_at',{ascending:false});if(error)throw error;db.ownerMessages=(data||[]).map(r=>({id:r.id,ownerId:r.recipient_user_id,senderId:r.sender_user_id,senderName:r.sender_name||'Pastor / Assistant Pastor',senderRole:r.sender_role||'Pastor',branchId:r.branch_id,branchName:r.branch_name||branchName(r.branch_id),subject:r.subject,body:r.message_body,category:r.category,priority:r.priority,status:r.status,isRead:!!r.owner_read_at,createdAt:r.created_at,replies:r.owner_reply?[{id:`reply-${r.id}`,authorId:r.owner_replied_by,authorName:'Admin Owner 1',body:r.owner_reply,createdAt:r.owner_replied_at}]:[]}));save();ownerMessagesSynced=true;if(PAGE==='owner-messages')render();}catch(err){console.warn('LDC owner inbox sync:',err.message);}finally{ownerMessagesSyncInFlight=false;}}
-  function render(){baseShell();bindPage();if(PAGE==='my-profile')loadCurrentAdminWorkEmail();if(PAGE==='owner-messages')syncLiveOwnerMessages();if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();if(PAGE==='staff-email-management'&&isOwner())loadStaffEmailDirectory();}
+  function photoAlbumCategory(key){return LDC_PHOTO_ALBUM_CATEGORIES.find(c=>c.key===key)||{key,label:key,slug:key,featured:false};}
+  function photoAlbumPublicUrl(row){return row?.image_path&&window.LDC_SUPABASE_CLIENT?window.LDC_SUPABASE_CLIENT.storage.from(LDC_PHOTO_ALBUM_BUCKET).getPublicUrl(row.image_path).data?.publicUrl||'':'';}
+  function photoAlbumAdminListMarkup(){
+    if(photoAlbumError)return `<div class="notice-card"><b>Photo albums could not be loaded</b><span>${esc(photoAlbumError)}</span><button class="btn" type="button" data-action="refresh-photo-albums">Try again</button></div>`;
+    if(photoAlbumLoading&&!photoAlbumRows.length)return '<p class="muted">Loading shared photo album records…</p>';
+    if(!photoAlbumRows.length)return '<div class="ldc-album-admin-empty"><b>No photo cards yet</b><span>Upload the first photograph using the form. Drafts will remain hidden from visitors until published.</span></div>';
+    const counts=`<div class="ldc-album-admin-counts"><span><b>${photoAlbumRows.length}</b> total</span><span><b>${photoAlbumRows.filter(r=>r.is_published).length}</b> published</span><span><b>${photoAlbumRows.filter(r=>!r.is_published).length}</b> drafts</span></div>`;
+    const cards=photoAlbumRows.map(row=>{const category=photoAlbumCategory(row.category_key),src=photoAlbumPublicUrl(row);return `<article class="ldc-album-admin-card"><div class="ldc-album-admin-thumb">${src?`<img src="${esc(src)}" alt="${esc(row.person_name)}" loading="lazy">`:'<span>Image unavailable</span>'}</div><div class="ldc-album-admin-card-body"><div class="ldc-album-admin-card-top"><span class="badge ${row.is_published?'published':'pending'}">${row.is_published?'Published':'Draft · hidden'}</span><small>${esc(niceDate(row.created_at))}</small></div><h3>${esc(row.person_name)}</h3><p>${esc(row.office_role)}</p><small class="ldc-album-admin-category">${esc(category.label)}</small><div class="row-actions ldc-album-admin-actions"><button class="btn tiny" type="button" data-action="photo-album-edit" data-id="${esc(row.id)}">Edit details</button><button class="btn tiny ${row.is_published?'':'primary'}" type="button" data-action="photo-album-toggle" data-published="${row.is_published?'true':'false'}" data-id="${esc(row.id)}">${row.is_published?'Unpublish':'Publish'}</button><button class="btn tiny danger" type="button" data-action="photo-album-delete" data-id="${esc(row.id)}">Delete</button></div></div></article>`;}).join('');
+    return `${counts}<div class="ldc-album-admin-grid">${cards}</div>`;
+  }
+  async function loadPhotoAlbumRows(force=false){
+    if(PAGE!=='photo-albums'||photoAlbumLoading)return;
+    const target=$('#ldcPhotoAlbumAdminList');if(!target)return;
+    photoAlbumLoading=true;photoAlbumError='';
+    try{
+      const client=window.LDC_SUPABASE_CLIENT;if(!client)throw new Error('The shared Supabase connection is not available. Check Js/supabase-config.js.');
+      const pageSize=500;let offset=0,allRows=[];
+      while(true){
+        const {data,error}=await client.from('ldc_photo_album_items').select('id,category_key,person_name,office_role,image_path,is_published,sort_order,created_by,updated_by,created_at,updated_at').order('category_key',{ascending:true}).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
+        if(error)throw new Error(error.message||'The album records could not be loaded.');
+        const page=data||[];allRows.push(...page);if(page.length<pageSize)break;offset+=pageSize;
+      }
+      photoAlbumRows=allRows;
+    }catch(error){photoAlbumError=error?.message||String(error);console.warn('LDC photo album manager:',error);}
+    finally{photoAlbumLoading=false;const currentTarget=$('#ldcPhotoAlbumAdminList');if(currentTarget)currentTarget.innerHTML=photoAlbumAdminListMarkup();}
+  }
+  function startPhotoAlbumLiveRefresh(){
+    if(window.__LDC_PHOTO_ALBUM_REFRESH_BOUND)return;window.__LDC_PHOTO_ALBUM_REFRESH_BOUND=true;
+    const refresh=()=>{if(PAGE==='photo-albums'&&document.visibilityState!=='hidden')loadPhotoAlbumRows(true);};
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+    window.setInterval(refresh,45000);
+    try{window.LDC_SUPABASE_CLIENT?.channel('ldc-admin-photo-albums-live').on('postgres_changes',{event:'*',schema:'public',table:'ldc_photo_album_items'},refresh).subscribe();}catch(_){/* interval/focus refresh remains available */}
+  }
+  async function compressAlbumPhoto(file){
+    if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error('Choose a JPG, PNG or WebP photograph.');
+    if(file.size>20*1024*1024)throw new Error('The original photograph must be 20 MB or smaller.');
+    const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('The photograph could not be read.'));reader.readAsDataURL(file);});
+    const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('The selected photograph could not be opened.'));img.src=source;});
+    const scale=Math.min(1,1920/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const context=canvas.getContext('2d');if(!context)throw new Error('This browser cannot optimize the photograph.');context.drawImage(image,0,0,canvas.width,canvas.height);
+    let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
+    if(!blob)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84));
+    if(!blob)throw new Error('The photograph could not be optimized. Try another image.');
+    if(blob.size>8*1024*1024)throw new Error('The optimized photograph is still larger than 8 MB. Choose a smaller image.');
+    const mime=blob.type||'image/jpeg',extension=mime==='image/webp'?'webp':mime==='image/png'?'png':'jpg';
+    return {blob,mime,extension};
+  }
+  async function uploadPhotoAlbumCard(form,d,submitter){
+    if(!has('manage_photo_albums')&&!isOwner())throw new Error('Your administrator role does not include permission to manage photo albums.');
+    const category=photoAlbumCategory(String(d.category_key||''));
+    if(!LDC_PHOTO_ALBUM_CATEGORIES.some(c=>c.key===category.key))throw new Error('Choose one of the five official photo albums.');
+    const name=String(d.person_name||'').trim(),role=String(d.office_role||'').trim(),file=form.querySelector('input[name="albumPhoto"]')?.files?.[0];
+    if(!name||!role)throw new Error('Enter the person’s name and office name or role.');if(!file)throw new Error('Choose a photograph before saving this photo card.');
+    const client=window.LDC_SUPABASE_CLIENT;if(!client)throw new Error('The shared Supabase connection is unavailable.');
+    const {data:userData,error:userError}=await client.auth.getUser();const user=userData?.user;if(userError||!user)throw new Error('Your administrator session has expired. Sign in again before uploading.');
+    const optimized=await compressAlbumPhoto(file),path=`${category.key}/${globalThis.crypto?.randomUUID?.()||uid('photo').replace(/[^a-zA-Z0-9-]/g,'')}.${optimized.extension}`;
+    const upload=await client.storage.from(LDC_PHOTO_ALBUM_BUCKET).upload(path,optimized.blob,{cacheControl:'31536000',contentType:optimized.mime,upsert:false});
+    if(upload.error)throw new Error(`The photograph could not be uploaded: ${upload.error.message||upload.error}`);
+    const isPublished=submitter?.value==='published';
+    const payload={category_key:category.key,person_name:name,office_role:role,image_path:path,is_published:isPublished,sort_order:0,created_by:user.id,updated_by:user.id};
+    const inserted=await client.from('ldc_photo_album_items').insert(payload).select('id').single();
+    if(inserted.error){await client.storage.from(LDC_PHOTO_ALBUM_BUCKET).remove([path]).catch(()=>{});throw new Error(`The image was uploaded, but its photo card was not saved: ${inserted.error.message||inserted.error}`);}
+    addAudit(isPublished?'Photo album card published':'Photo album card saved as draft',`${name} · ${category.label}`);
+    form.reset();const preview=$('#ldcAlbumPhotoPreview');if(preview)preview.innerHTML='<span>Photo preview will appear here.</span>';
+    feedback(form,isPublished?'Photo card published successfully. It is now visible on the selected public album page.':'Photo card saved as a draft. It remains hidden from visitors until you publish it.');
+    await loadPhotoAlbumRows(true);
+  }
+  async function updatePhotoAlbumCard(action,id){
+    if(!has('manage_photo_albums')&&!isOwner())throw new Error('Your administrator role does not include permission to manage photo albums.');
+    const row=photoAlbumRows.find(r=>String(r.id)===String(id));if(!row)throw new Error('The selected photo card could not be found. Refresh the album list.');
+    const client=window.LDC_SUPABASE_CLIENT;if(!client)throw new Error('The shared Supabase connection is unavailable.');
+    const {data:userData,error:userError}=await client.auth.getUser();const user=userData?.user;if(userError||!user)throw new Error('Your administrator session has expired. Sign in again.');
+    if(action==='edit'){
+      const name=prompt('Person’s full name:',row.person_name||'');if(name===null)return;
+      const role=prompt('Office name or role:',row.office_role||'');if(role===null)return;
+      if(!name.trim()||!role.trim())throw new Error('Both the person’s name and office or role are required.');
+      const {error}=await client.from('ldc_photo_album_items').update({person_name:name.trim(),office_role:role.trim(),updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',row.id);
+      if(error)throw new Error(`Photo card details could not be updated: ${error.message}`);
+      addAudit('Photo album card details updated',`${name.trim()} · ${role.trim()}`);
+    }else if(action==='toggle'){
+      const publish=!row.is_published;
+      if(publish&&!confirm(`Publish “${row.person_name}” to ${photoAlbumCategory(row.category_key).label}?`))return;
+      if(!publish&&!confirm(`Unpublish “${row.person_name}”? The photo card will disappear from the public album but remain in administration as a draft.`))return;
+      const {error}=await client.from('ldc_photo_album_items').update({is_published:publish,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',row.id);
+      if(error)throw new Error(`Photo card status could not be changed: ${error.message}`);
+      addAudit(publish?'Photo album card published':'Photo album card unpublished',`${row.person_name} · ${photoAlbumCategory(row.category_key).label}`);
+    }else if(action==='delete'){
+      if(!confirm(`Permanently delete the photo card for “${row.person_name}” and its uploaded picture? This cannot be undone.`))return;
+      const {error}=await client.from('ldc_photo_album_items').delete().eq('id',row.id);
+      if(error)throw new Error(`The photo card could not be deleted: ${error.message}`);
+      if(row.image_path){const removed=await client.storage.from(LDC_PHOTO_ALBUM_BUCKET).remove([row.image_path]);if(removed.error){await loadPhotoAlbumRows(true);throw new Error(`The photo card was deleted, but its stored image could not be cleaned up: ${removed.error.message}`);}}
+      addAudit('Photo album card deleted',`${row.person_name} · ${photoAlbumCategory(row.category_key).label}`);
+    }
+    await loadPhotoAlbumRows(true);toast(action==='delete'?'Photo card deleted.':action==='toggle'?'Photo card publication status updated.':'Photo card details updated.');
+  }
+  function render(){baseShell();bindPage();if(PAGE==='my-profile')loadCurrentAdminWorkEmail();if(PAGE==='owner-messages')syncLiveOwnerMessages();if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();if(PAGE==='staff-email-management'&&isOwner())loadStaffEmailDirectory();if(PAGE==='photo-albums'){loadPhotoAlbumRows();startPhotoAlbumLiveRefresh();}}
 
   function bindPage(){
     const content=$('#adminPageContent');
@@ -580,6 +705,7 @@
     collections.forEach(name=>{const rows=db[name];if(!Array.isArray(rows))return;rows.forEach(row=>keys.forEach(key=>{if(String(row?.[key]??'')===String(oldId))row[key]=newId;}));});
   }
   async function onSubmit(e){const form=e.target.closest('[data-form]');if(!form)return;e.preventDefault();const type=form.dataset.form, d=formObject(form);try{
+    if(type==='photo-album-upload'){await uploadPhotoAlbumCard(form,d,e.submitter);return;}
     if(type==='owner-message-reply'){if(!isOwner())throw new Error('Only Admin Owner 1 can reply to pastor messages.');const m=db.ownerMessages.find(x=>x.id===form.dataset.messageId&&(!x.ownerId||x.ownerId===current.id));if(!m)throw new Error('Message not found.');const reply=String(d.reply||'').trim();if(reply.length<2)throw new Error('Enter a reply before sending.');const client=window.LDC_SUPABASE_CLIENT;if(client){const {data:{user}}=await client.auth.getUser();if(user&&/^[0-9a-f-]{36}$/i.test(String(m.id))){const {error}=await client.rpc('reply_to_pastor_owner_message',{p_message_id:m.id,p_reply:reply});if(error)throw error;}}m.replies=m.replies||[];m.replies.push({id:uid('owner-message-reply'),authorId:current.id,authorName:current.fullName||current.username,body:reply,createdAt:new Date().toISOString()});m.status='replied';m.ownerRepliedAt=new Date().toISOString();m.isRead=true;m.ownerReadAt=m.ownerReadAt||new Date().toISOString();save();addAudit('Admin Owner 1 replied to a pastor direct message',m.subject);render();return;}
     if(type==='footer-settings'){if(!has('manage_footer')&&!isOwner())throw new Error('You do not have permission to edit website footer settings.');const validUrl=(value,label)=>{const v=String(value||'').trim();if(!v)return '';let u;try{u=new URL(v);}catch(e){throw new Error(`${label} must be a complete URL starting with https:// or http://.`);}if(!['https:','http:'].includes(u.protocol))throw new Error(`${label} must use HTTPS or HTTP.`);return u.href;};const email=String(d.contactEmail||'').trim();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid contact email address.');const wa=String(d.whatsappNumber||'').replace(/[^0-9]/g,'');if(wa&&(wa.length<7||wa.length>15))throw new Error('WhatsApp number must include country code and contain 7 to 15 digits.');db.footerSettings={churchName:String(d.churchName||'').trim(),footerSubtitle:String(d.footerSubtitle||'').trim(),contactEmail:email,contactPhone:String(d.contactPhone||'').trim(),mainChurchWebsite:validUrl(d.mainChurchWebsite,'Main church website'),facebookUrl:validUrl(d.facebookUrl,'Facebook URL'),whatsappNumber:wa,instagramUrl:validUrl(d.instagramUrl,'Instagram URL'),developerName:String(d.developerName||'Kodemaster Coperation').trim(),developerUrl:validUrl(d.developerUrl,'Developer website'),updatedAt:new Date().toISOString(),updatedBy:current.id};if(!db.footerSettings.churchName||!db.footerSettings.developerName)throw new Error('Church name and developer credit are required.');save();addAudit('Website footer settings updated',`Footer updated by ${current.displayName||current.username}`);feedback(form,'Footer settings saved in this browser. For live multi-device settings, connect the Supabase settings table.');window.LDCFooter?.render($('#footerSettingsPreview'),db.footerSettings,'../');window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');return;}
     if(type==='my-profile'){const duplicate=db.users.find(u=>u.id!==current.id&&(u.username.toLowerCase()===d.username.toLowerCase()||u.email.toLowerCase()===d.email.toLowerCase()));if(duplicate)throw new Error('Username or email is already in use.');Object.assign(current,{username:d.username.trim(),fullName:d.fullName.trim(),email:d.email.trim(),phone:d.phone.trim()});save();addAudit('Administrator profile updated',current.username);feedback(form,'Profile updated.');}
@@ -690,6 +816,7 @@
   function onChange(e){
     if(e.target.id==='ldcEventYear'){const y=String(e.target.value);if(y==='all'||(/^\d{4}$/.test(y)&&Number(y)>=1900&&Number(y)<=2200)){sessionStorage.setItem('ldcEventProgrammeYearFilter',y);render();}return;}
     if(e.target.name==='eventImage'){const file=e.target.files?.[0],box=$('#ldcEventImagePreview');if(box&&file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Choose a JPG, PNG or WebP image.',true);e.target.value='';return;}const url=URL.createObjectURL(file);box.innerHTML=`<img src="${url}" alt="Selected event picture preview">`;}}
+    if(e.target.name==='albumPhoto'){const file=e.target.files?.[0],box=$('#ldcAlbumPhotoPreview');if(box&&file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Choose a JPG, PNG or WebP photograph.',true);e.target.value='';return;}if(file.size>20*1024*1024){toast('The original photograph must be 20 MB or smaller.',true);e.target.value='';return;}const url=URL.createObjectURL(file);box.innerHTML=`<img src="${url}" alt="Selected album photo preview">`;}}
     if(e.target.id==='adminRoleAckConfirm'){const b=$('#ackAdminRoleBtn');if(b)b.disabled=!e.target.checked;}
     if(e.target.id==='newWorkerRole'){const r=roleByName(e.target.value),box=$('#newRolePreview');if(box)box.innerHTML=r?`<b>${esc(r.name)}</b><p>${esc(r.purpose)}</p><ol>${(r.duties||[]).map(d=>`<li>${esc(d)}</li>`).join('')}</ol><p>${esc(r.standards||'')}</p>`:'Select a worker role to display its job description.';}
     if(e.target.name==='adminRoles'){
@@ -709,6 +836,8 @@
 
   function onInput(e){const activeForm=e.target.closest('[data-form="announcement"]');if(activeForm)activeForm.dataset.dirty='true';if(e.target.id==='workerSearch'){const q=e.target.value.toLowerCase();$$('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q));}}
   async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;try{
+    if(a==='refresh-photo-albums'){await loadPhotoAlbumRows(true);return;}
+    if(a==='photo-album-edit'||a==='photo-album-toggle'||a==='photo-album-delete'){await updatePhotoAlbumCard(a==='photo-album-edit'?'edit':a==='photo-album-toggle'?'toggle':'delete',id);return;}
     if(a==='refresh-staff-emails'){if(!isOwner())throw new Error('Only LDC G.O can manage official staff email accounts.');staffEmailLoaded=false;await loadStaffEmailDirectory(true);return;}
     if(a==='staff-email-provision'||a==='staff-email-suspend'||a==='staff-email-restore'){
       if(!isOwner())throw new Error('Only LDC G.O can manage official staff mailboxes.');
