@@ -2,3 +2,9 @@ project_id = "church-workers-database"
 
 [functions.admin-management]
 verify_jwt = true
+
+[functions.ldc-work-email]
+verify_jwt = true
+
+[functions.event-reminders]
+verify_jwt = false
