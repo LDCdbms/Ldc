@@ -1,0 +1,2 @@
+/* LDC Official Staff Email Management */
+.ldc-email-setup-list{padding-left:1.35rem;display:grid;gap:.7rem;line-height:1.55}.ldc-email-setup-list code{overflow-wrap:anywhere;background:var(--surface-soft,#f1f4f8);padding:.15rem .3rem;border-radius:.35rem}.ldc-staff-email-address{overflow-wrap:anywhere}.ldc-email-error{display:block;color:#b42318;max-width:28rem;white-space:normal}.ldc-email-setup-list b{font-weight:750}@media(max-width:680px){.ldc-staff-email-address{font-size:.88rem}.ldc-email-setup-list{padding-left:1.1rem}}
