@@ -7,7 +7,7 @@ const AUTH_SESSION_KEY='latterday_workers_auth_session_v1';
 
 // Persist the UI identity and Supabase Auth user ID; live session validity is checked on reload.
 function saveAuthSession(user, portal, supabaseUserId=user.id){
-  try{localStorage.setItem(AUTH_SESSION_KEY,JSON.stringify({userId:user.id,supabaseUserId,portal,email:user.email,signedInAt:new Date().toISOString()}));return true;}
+  try{localStorage.setItem(AUTH_SESSION_KEY,JSON.stringify({userId:user.id,supabaseUserId,portal,email:user.email,signedInAt:new Date().toISOString(),lastActivityAt:Date.now()}));return true;}
   catch(error){console.warn('Could not persist the sign-in session:',error);return false;}
 }
 function clearAuthSession(){try{localStorage.removeItem(AUTH_SESSION_KEY);}catch(error){console.warn('Could not clear the sign-in session:',error);}}

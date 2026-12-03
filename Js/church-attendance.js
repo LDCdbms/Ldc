@@ -1,6 +1,6 @@
 /* Pastor church membership attendance returns — local demo store implementation.
    Production deployment must connect this page to Supabase Auth + the migration RPCs. */
-(() => {
+(async () => {
   'use strict';
   const STORE='latterday_workers_admin_v2';
   const SESSION='latterday_workers_auth_session_v1';
@@ -13,6 +13,7 @@
   try{db=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){db=null;}
   let session=null;try{session=JSON.parse(localStorage.getItem(SESSION)||'null');}catch(e){session=null;}
   if(!db||!Array.isArray(db.users)||!session||session.portal!=='worker') { location.replace('index.html'); return; }
+  if(!window.LDC_LIVE_AUTH||!(await window.LDC_LIVE_AUTH.verifySession(session))) { try{localStorage.removeItem(SESSION);}catch(_){} location.replace('index.html'); return; }
   worker=db.users.find(u=>u.id===session.userId&&!u.isAdmin&&!u.isOwner);
   if(!worker||worker.status!=='active'||!/pastor/i.test(String(worker.role||''))){root.innerHTML='<section class="ca-card"><h1>Access not available</h1><p>This form is only available to active workers whose assigned role includes Pastor.</p><a class="ca-button" href="index.html">Return to worker dashboard</a></section>';return;}
   const assignments=(db.workerAssignments||[]).filter(a=>a.workerId===worker.id&&a.status==='active').sort((a,b)=>String(b.startDate).localeCompare(String(a.startDate)));

@@ -9,6 +9,8 @@
   const STORE_KEY = 'latterday_workers_admin_v2';
   const SESSION_KEY = 'latterday_workers_auth_session_v1';
   const blocked = new Set(['suspended', 'inactive', 'transferred', 'retired', 'sacked', 'resigned', 'terminated', 'deleted']);
+  const ALLOWED_TIMEOUTS = new Set([15, 30, 60]);
+  let sessionGuard = null;
 
   function client() {
     const value = window.LDC_SUPABASE_CLIENT;
@@ -163,7 +165,8 @@
         supabaseUserId: authUser.id,
         portal,
         email: normalizedEmail,
-        signedInAt: new Date().toISOString()
+        signedInAt: new Date().toISOString(),
+        lastActivityAt: Date.now()
       }));
       return { user, authUser, membership };
     } catch (err) {
@@ -172,21 +175,169 @@
     }
   }
 
+  async function getSessionTimeoutMinutes() {
+    try {
+      const { data, error } = await client().rpc('ldc_get_session_timeout_minutes');
+      if (error) throw error;
+      const minutes = Number(data);
+      return ALLOWED_TIMEOUTS.has(minutes) ? minutes : 30;
+    } catch (error) {
+      // Keep existing sign-in available while the SQL migration is being deployed.
+      // The owner settings page reports this same missing configuration explicitly.
+      console.warn('LDC session timeout policy could not be loaded; using the 30-minute fallback.', error?.message || error);
+      return 30;
+    }
+  }
+
+  function readStoredSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
+    catch (_) { return null; }
+  }
+
+  function sameSession(a, b) {
+    return !!a && !!b && a.supabaseUserId === b.supabaseUserId && a.portal === b.portal;
+  }
+
+  function redirectForPortal(portal) {
+    return portal === 'admin' ? 'login.html' : '../index.html';
+  }
+
+  async function expireIdleSession(showMessage = true) {
+    const guard = sessionGuard;
+    if (!guard || guard.expiring) return;
+    guard.expiring = true;
+    const destination = redirectForPortal(guard.portal);
+    if (showMessage) {
+      try { window.alert(`Your session has expired after ${guard.timeoutMinutes} minutes of inactivity. Please sign in again.`); }
+      catch (_) { /* Redirect remains the important action if alerts are blocked. */ }
+    }
+    try { await signOut(); }
+    finally { window.location.replace(destination); }
+  }
+
+  function scheduleIdleCheck() {
+    if (!sessionGuard || sessionGuard.expiring) return;
+    if (sessionGuard.timer) window.clearTimeout(sessionGuard.timer);
+    const saved = readStoredSession();
+    if (!sameSession(saved, sessionGuard)) return;
+    const last = Math.max(Number(saved.lastActivityAt) || 0, Number(sessionGuard.lastActivityAt) || 0) || Date.now();
+    const remaining = sessionGuard.timeoutMinutes * 60 * 1000 - (Date.now() - last);
+    if (remaining <= 0) {
+      void expireIdleSession(true);
+      return;
+    }
+    // Re-check even in throttled background tabs; focus/visibility events perform
+    // an immediate check when the user returns to the site.
+    sessionGuard.timer = window.setTimeout(() => {
+      const current = readStoredSession();
+      if (!sameSession(current, sessionGuard)) return;
+      const lastActivity = Math.max(Number(current.lastActivityAt) || 0, Number(sessionGuard.lastActivityAt) || 0) || Date.now();
+      if (Date.now() - lastActivity >= sessionGuard.timeoutMinutes * 60 * 1000) {
+        void expireIdleSession(true);
+      } else scheduleIdleCheck();
+    }, Math.min(remaining + 100, 30000));
+  }
+
+  function recordSessionActivity() {
+    const guard = sessionGuard;
+    if (!guard || guard.expiring) return;
+    const saved = readStoredSession();
+    if (!sameSession(saved, guard)) return;
+    const now = Date.now();
+    const last = Math.max(Number(saved.lastActivityAt) || 0, Number(guard.lastActivityAt) || 0) || now;
+    if (now - last >= guard.timeoutMinutes * 60 * 1000) {
+      void expireIdleSession(true);
+      return;
+    }
+    guard.lastActivityAt = now;
+    // Throttle writes so pointer movement does not continuously write to storage.
+    if (now - Number(guard.lastWriteAt || 0) >= 5000) {
+      saved.lastActivityAt = now;
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(saved)); }
+      catch (error) { console.warn('Could not update the session activity timestamp.', error); }
+      guard.lastWriteAt = now;
+    }
+    scheduleIdleCheck();
+  }
+
+  async function refreshSessionTimeoutPolicy() {
+    if (!sessionGuard || sessionGuard.expiring) return sessionGuard?.timeoutMinutes || 30;
+    const minutes = await getSessionTimeoutMinutes();
+    if (!sessionGuard) return minutes;
+    sessionGuard.timeoutMinutes = minutes;
+    scheduleIdleCheck();
+    return minutes;
+  }
+
+  async function startSessionTimeout(saved) {
+    if (!saved?.supabaseUserId || !saved?.portal) return false;
+    if (sessionGuard && sameSession(sessionGuard, saved) && !sessionGuard.expiring) {
+      scheduleIdleCheck();
+      return true;
+    }
+    if (sessionGuard?.timer) window.clearTimeout(sessionGuard.timer);
+    const minutes = await getSessionTimeoutMinutes();
+    const latest = readStoredSession();
+    if (!sameSession(latest, saved)) return false;
+    // Existing sessions created before this feature are initialized on their next
+    // verified page load instead of being unexpectedly expired during deployment.
+    if (!Number(latest.lastActivityAt)) {
+      latest.lastActivityAt = Date.now();
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(latest)); } catch (_) {}
+    }
+    sessionGuard = {
+      supabaseUserId: saved.supabaseUserId,
+      portal: saved.portal,
+      timeoutMinutes: minutes,
+      lastWriteAt: 0,
+      lastActivityAt: Number(latest.lastActivityAt) || Date.now(),
+      timer: null,
+      expiring: false
+    };
+    const elapsed = Date.now() - Number(latest.lastActivityAt);
+    if (elapsed >= minutes * 60 * 1000) {
+      await expireIdleSession(true);
+      return false;
+    }
+    const activityEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel', 'click'];
+    activityEvents.forEach(name => window.addEventListener(name, recordSessionActivity, { passive: true, capture: true }));
+    window.addEventListener('focus', recordSessionActivity);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') recordSessionActivity();
+    });
+    window.addEventListener('storage', event => {
+      if (event.key !== SESSION_KEY) return;
+      const current = readStoredSession();
+      if (!sameSession(current, sessionGuard)) {
+        if (!current) window.location.replace(redirectForPortal(saved.portal));
+        return;
+      }
+      if (current) sessionGuard.lastActivityAt = Math.max(Number(sessionGuard.lastActivityAt) || 0, Number(current.lastActivityAt) || 0);
+      scheduleIdleCheck();
+    });
+    scheduleIdleCheck();
+    // Refresh the shared policy periodically so already-open tabs pick up a change
+    // made by LDC G.O. without requiring users to navigate or sign in again.
+    window.setInterval(() => { void refreshSessionTimeoutPolicy(); }, 60000);
+    return true;
+  }
+
   async function verifySession(saved) {
     if (!saved?.supabaseUserId || !saved?.portal) return false;
     const supabase = window.LDC_SUPABASE_CLIENT;
     if (!supabase) return false;
     const { data, error } = await supabase.auth.getUser();
     if (error || !data?.user || data.user.id !== saved.supabaseUserId) return false;
+    let valid = false;
     if (saved.portal === 'admin') {
       const result = await supabase.from('admin_members').select('is_active').eq('user_id', data.user.id).maybeSingle();
-      return !result.error && !!result.data?.is_active;
-    }
-    if (saved.portal === 'worker') {
+      valid = !result.error && !!result.data?.is_active;
+    } else if (saved.portal === 'worker') {
       const result = await supabase.from('workers').select('approval_status').eq('id', data.user.id).maybeSingle();
-      return !result.error && !!result.data && !blocked.has(String(result.data.approval_status || '').toLowerCase());
+      valid = !result.error && !!result.data && !blocked.has(String(result.data.approval_status || '').toLowerCase());
     }
-    return false;
+    if (!valid) return false;
+    return startSessionTimeout(saved);
   }
 
   async function signOut() {
@@ -203,7 +354,7 @@
     if (label) label.remove();
   }
 
-  window.LDC_LIVE_AUTH = { signIn, verifySession, signOut, updateModeLabel, isConfigured: () => !!window.LDC_SUPABASE_CLIENT };
+  window.LDC_LIVE_AUTH = { signIn, verifySession, signOut, updateModeLabel, getSessionTimeoutMinutes, refreshSessionTimeoutPolicy, isConfigured: () => !!window.LDC_SUPABASE_CLIENT };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', updateModeLabel, { once: true });
   else updateModeLabel();
 })();
