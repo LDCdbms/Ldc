@@ -161,21 +161,5 @@
       "view_branches"
     ],
     "pdfFile": "09-church-communications-administrator.pdf"
-  },
-  {
-    "name": "Photo Albums Administrator",
-    "description": "Maintains the public LDC photo albums by adding approved photographs, entering accurate names and office titles, and managing draft and published photo cards. This role does not grant access to worker, salary or administrator records.",
-    "duties": [
-      "Upload authorized photographs to the correct LDC album category.",
-      "Enter and verify each person's full name and office name or ministry role before publication.",
-      "Save incomplete or unapproved photographs as drafts and publish only after approval.",
-      "Correct photo-card names and office titles when verified changes are received.",
-      "Unpublish or remove outdated photographs when directed by church leadership.",
-      "Protect the dignity and privacy of people represented in church photographs."
-    ],
-    "standards": "Requires accuracy, good image quality, discretion, approval before publication, and responsible handling of church photographs.",
-    "permissions": [
-      "manage_photo_albums"
-    ]
   }
 ]
