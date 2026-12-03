@@ -257,7 +257,8 @@ function switchTab(which){
   const af=$('#adminLoginForm');if(af)af.classList.toggle('hidden',which!=='admin');
   $('#authMessage').textContent='';
 }
-$('#adminLoginForm').addEventListener('submit',async e=>{
+const publicAdminLoginForm=$('#adminLoginForm');
+if(publicAdminLoginForm)publicAdminLoginForm.addEventListener('submit',async e=>{
   e.preventDefault();const form=e.currentTarget,f=new FormData(form),email=String(f.get('loginId')||'').trim().toLowerCase(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]');
   if(!window.LDC_LIVE_AUTH){setAuthMessage('Supabase sign-in is not loaded. Check the live-auth scripts and project configuration.');return;}
   button.disabled=true;button.textContent='Signing in…';
@@ -403,7 +404,7 @@ refreshSignupSelects=function(){oldRefreshSignupSelects();const s=$('#signupForm
 const closeModalBase=closeModal;closeModal=function(){if(typeof branchMap!=='undefined'&&branchMap){branchMap.remove();branchMap=null;branchMarker=null;}closeModalBase();};
 
 const showDashboardBase=showDashboard;showDashboard=function(){showDashboardBase();const h=(location.hash||'').toLowerCase();if(isOwner()&&(h==='#deleted-workers'||h==='#deletedworkers'))setTimeout(()=>goPage('deletedWorkers'),0);};
-if((location.hash||'').toLowerCase()==='#admin-login')switchTab('admin');
+// The public entry point is worker-only; admin sign-in remains on /Admin/login.html.
 
 
 // ===== Worker profile requests, owner-controlled onboarding, and professional worker home =====
@@ -521,7 +522,7 @@ function switchTab(which){
   const adminForm=$('#adminLoginForm');if(adminForm)adminForm.classList.toggle('hidden',which!=='admin');
   $('#authMessage').textContent='';
 }
-if((location.hash||'').toLowerCase()==='#admin-login')switchTab('admin');
+// The public entry point is worker-only; admin sign-in remains on /Admin/login.html.
 
 // Restore only a Supabase-authenticated worker/admin session after a page refresh.
 async function restoreAuthSession(){

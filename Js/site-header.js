@@ -28,8 +28,7 @@
     const isPortal = root.dataset.portalHeader === 'true';
     const links = [
       {key:'home', label:'Home', href:`${base}index.html`, icon:svg.home},
-      {key:'worker', label:'Worker Portal', href:`${base}index.html#authView`, icon:svg.worker},
-      {key:'admin', label:'Admin Portal', href:`${base}Admin/login.html`, icon:svg.admin},
+      {key:'worker', label:'Worker Login', href:`${base}index.html#authView`, icon:svg.worker},
       {key:'attendance', label:'Church Attendance', href:`${base}church-attendance.html`, icon:svg.attendance},
       {key:'contact', label:'Contact', href:`${base}index.html#ldcGlobalFooter`, icon:svg.contact}
     ];
