@@ -47,7 +47,7 @@
       ['admin-request-submission','✉','Submit HR request'],['hr-request-review','▣','HR request review','owner']
     ]},
     {group:'FINANCE & REPORTING',items:[
-      ['salary-management','₦','Salary management','view_salary'],['payslips','▧','My payslips'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
+      ['salary-management','₦','Salary management','view_salary'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
     ]},
     {group:'WEBSITE SETTINGS',items:[
       ['footer-settings','⌑','Website footer settings','manage_footer'],['session-security','◷','Session expiration','owner']
@@ -175,7 +175,7 @@
   function toast(message,error=false){const el=$('#adminToast');if(!el)return;el.textContent=message;el.className='admin-toast show'+(error?' error':'');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),4200);}
   function denied(){toast('Your administrator account does not have permission to open this section.',true);setTimeout(()=>location.href='overview.html',650);}
   function allowed(slug){const p=pages[slug]?.permission;if(slug==='overview'||slug==='my-profile'||slug==='my-job-description')return true;if(slug==='session-security')return isOwner();if(slug==='events-program-calendar')return isAdmin()||isOwner();if(p==='owner')return isOwner();if(slug==='attendance')return has('manage_attendance')||has('record_branch_attendance');if(slug==='employment-records')return has('view_employment_records')||has('manage_employment_records');if(slug==='monthly-verification')return has('verify_branch_workers')||has('manage_worker_monitoring');if(slug==='branch-reports')return has('view_branch_reports')||has('manage_branch_reports');if(slug==='payroll-verification')return has('view_payroll_verification')||has('manage_payroll_verification');if(!p)return isAdmin();return has(p);}
-  function menuUrl(slug){return slug==='payslips'?'../Payroll/payslips.html':`${slug}.html`;}
+  function menuUrl(slug){return `${slug}.html`;}
   function workerLabel(w){return w?`${w.fullName||w.username} (${w.workerId||w.username})`:'Unknown worker';}
   function options(items,selected,label){return `<option value="">${esc(label||'Choose…')}</option>`+items.map(x=>`<option value="${esc(x.value)}" ${String(x.value)===String(selected)?'selected':''}>${esc(x.label)}</option>`).join('');}
   function selectWorkers(selected){return options(visibleWorkers().map(w=>({value:w.id,label:workerLabel(w)})),selected,'Choose worker');}
@@ -395,7 +395,7 @@
     const groups=menu.map(g=>{const items=g.items.filter(i=>allowed(i[0]));return items.length?`<div class="nav-group"><div class="nav-group-title">${g.group}</div>${items.map(([slug,icon,label])=>`<a class="nav-link ${PAGE===slug?'active':''}" href="${menuUrl(slug)}" ${PAGE===slug?'aria-current="page"':''}><span class="nav-icon">${icon}</span><span>${esc(label)}</span></a>`).join('')}</div>`:''}).join('');
     const label=pages[PAGE]?.label||'Admin Portal';
     ROOT.innerHTML=`<div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-head"><a class="admin-brand" href="overview.html"><img src="../assets/church-logo.jpg" alt="Church logo"><span><b>The Latter Day Church of Christ</b><small>Workers Administration</small></span></a><button class="admin-sidebar-close" id="adminSidebarClose" type="button" aria-label="Close navigation">×</button></div><div class="sidebar-scroll">${groups}</div><div class="sidebar-foot"><span>Secure administration workspace</span><a href="../index.html">Worker portal ↗</a></div></aside><button class="admin-sidebar-backdrop" id="adminSidebarBackdrop" type="button" aria-label="Close navigation"></button><div class="admin-main"><header class="admin-topbar"><button class="mobile-menu" id="mobileMenu" aria-controls="adminSidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div><span class="topbar-label">ADMIN PORTAL</span><b>${esc(label)}</b></div><div class="topbar-user"><span class="admin-avatar">${esc((current.fullName||current.username||'A').slice(0,1).toUpperCase())}</span><span><b>${esc(current.fullName||current.username)}</b><small>${esc(current.isOwner?'General Overseer':current.adminRole||'Administrator')}</small></span><button class="btn audio-greeting-btn" id="adminAudioGreeting" type="button" title="Play welcome greeting">🔊 Greeting</button><button class="btn logout" id="adminLogout">Sign out</button></div></header><main class="admin-content"><div id="adminToast" class="admin-toast" role="status"></div><div id="adminPageContent">${pageContent[PAGE]?pageContent[PAGE]():''}</div><div id="ldcGlobalFooter" class="ldc-global-footer"></div></main></div></div>`;
-    const mountAdminFooter=()=>{if(window.LDCFooter){window.LDCFooter.render($('#ldcGlobalFooter'),db.footerSettings,'../');return;}if(!document.querySelector('link[data-ldc-footer-css]')){const css=document.createElement('link');css.rel='stylesheet';css.href='../Css/site-footer.css';css.dataset.ldcFooterCss='1';document.head.appendChild(css);}if(!document.querySelector('script[data-ldc-footer-js]')){const js=document.createElement('script');js.src='../Js/site-footer.js';js.dataset.ldcFooterJs='1';js.onload=()=>window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');document.body.appendChild(js);}};
+    const mountAdminFooter=()=>{if(window.LDCFooter){window.LDCFooter.render($('#ldcGlobalFooter'),db.footerSettings,'../');return;}if(!document.querySelector('link[data-ldc-footer-css]')){const css=document.createElement('link');css.rel='stylesheet';css.href='../Css/site-footer.css';css.dataset.ldcFooterCss='1';document.head.appendChild(css);}if(!document.querySelector('script[data-ldc-footer-js]')){const js=document.createElement('script');js.src='../Js/site-footer.js?v=20261203-footer-cloud-1';js.dataset.ldcFooterJs='1';js.onload=()=>window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');document.body.appendChild(js);}};
     mountAdminFooter();
     const sidebar=$('#adminSidebar'),menuButton=$('#mobileMenu'),backdrop=$('#adminSidebarBackdrop');
     const setSidebarOpen=open=>{sidebar.classList.toggle('open',!!open);backdrop.classList.toggle('visible',!!open);menuButton.setAttribute('aria-expanded',String(!!open));document.body.classList.toggle('admin-nav-open',!!open);};
@@ -610,7 +610,32 @@
       feedback(form,`Session expiration saved: ${minutes===60?'1 hour':`${minutes} minutes`}. It applies to administrators and workers.`);
       return;
     }
-    if(type==='footer-settings'){if(!has('manage_footer')&&!isOwner())throw new Error('You do not have permission to edit website footer settings.');const validUrl=(value,label)=>{const v=String(value||'').trim();if(!v)return '';let u;try{u=new URL(v);}catch(e){throw new Error(`${label} must be a complete URL starting with https:// or http://.`);}if(!['https:','http:'].includes(u.protocol))throw new Error(`${label} must use HTTPS or HTTP.`);return u.href;};const email=String(d.contactEmail||'').trim();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid contact email address.');const wa=String(d.whatsappNumber||'').replace(/[^0-9]/g,'');if(wa&&(wa.length<7||wa.length>15))throw new Error('WhatsApp number must include country code and contain 7 to 15 digits.');db.footerSettings={churchName:String(d.churchName||'').trim(),footerSubtitle:String(d.footerSubtitle||'').trim(),contactEmail:email,contactPhone:String(d.contactPhone||'').trim(),mainChurchWebsite:validUrl(d.mainChurchWebsite,'Main church website'),facebookUrl:validUrl(d.facebookUrl,'Facebook URL'),whatsappNumber:wa,instagramUrl:validUrl(d.instagramUrl,'Instagram URL'),developerName:String(d.developerName||'Kodemaster Coperation').trim(),developerUrl:validUrl(d.developerUrl,'Developer website'),updatedAt:new Date().toISOString(),updatedBy:current.id};if(!db.footerSettings.churchName||!db.footerSettings.developerName)throw new Error('Church name and developer credit are required.');save();addAudit('Website footer settings updated',`Footer updated by ${current.displayName||current.username}`);feedback(form,'Footer settings saved in this browser. For live multi-device settings, connect the Supabase settings table.');window.LDCFooter?.render($('#footerSettingsPreview'),db.footerSettings,'../');window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');return;}
+    if(type==='footer-settings'){
+      if(!has('manage_footer')&&!isOwner())throw new Error('You do not have permission to edit website footer settings.');
+      const validUrl=(value,label)=>{const v=String(value||'').trim();if(!v)return '';let u;try{u=new URL(v);}catch(e){throw new Error(`${label} must be a complete URL starting with https:// or http://.`);}if(!['https:','http:'].includes(u.protocol))throw new Error(`${label} must use HTTPS or HTTP.`);return u.href;};
+      const email=String(d.contactEmail||'').trim();
+      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid contact email address.');
+      const wa=String(d.whatsappNumber||'').replace(/[^0-9]/g,'');
+      if(wa&&(wa.length<7||wa.length>15))throw new Error('WhatsApp number must include country code and contain 7 to 15 digits.');
+      const settings={churchName:String(d.churchName||'').trim(),footerSubtitle:String(d.footerSubtitle||'').trim(),contactEmail:email,contactPhone:String(d.contactPhone||'').trim(),mainChurchWebsite:validUrl(d.mainChurchWebsite,'Main church website'),facebookUrl:validUrl(d.facebookUrl,'Facebook URL'),whatsappNumber:wa,instagramUrl:validUrl(d.instagramUrl,'Instagram URL'),developerName:String(d.developerName||'Kodemaster Coperation').trim(),developerUrl:validUrl(d.developerUrl,'Developer website')};
+      if(!settings.churchName||!settings.developerName)throw new Error('Church name and developer credit are required.');
+      const client=window.LDC_SUPABASE_CLIENT;
+      if(!client)throw new Error('The live Supabase connection is unavailable. Reload the page and try again.');
+      const authResult=await client.auth.getUser();
+      const authUser=authResult?.data?.user;
+      if(authResult?.error||!authUser?.id)throw new Error('Your secure administrator session could not be confirmed. Sign in again before saving footer settings.');
+      const updatedAt=new Date().toISOString();
+      const {error}=await client.from('church_site_settings').upsert({setting_key:'global',settings,updated_by:authUser.id,updated_at:updatedAt},{onConflict:'setting_key'});
+      if(error)throw new Error(`Footer settings could not be published to the public website: ${error.message||error}. Confirm that the church_site_settings migration is applied and your account has the manage_footer permission.`);
+      db.footerSettings={...settings,updatedAt,updatedBy:authUser.id};
+      save();
+      window.LDCFooter?.applySharedSettings?.(db.footerSettings);
+      addAudit('Website footer settings updated',`Footer published to Supabase by ${current.displayName||current.username}`);
+      feedback(form,'Footer settings saved to the shared church website. The public site and other devices will now display these links.');
+      window.LDCFooter?.render($('#footerSettingsPreview'),db.footerSettings,'../');
+      window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');
+      return;
+    }
     if(type==='my-profile'){const duplicate=db.users.find(u=>u.id!==current.id&&(u.username.toLowerCase()===d.username.toLowerCase()||u.email.toLowerCase()===d.email.toLowerCase()));if(duplicate)throw new Error('Username or email is already in use.');Object.assign(current,{username:d.username.trim(),fullName:d.fullName.trim(),email:d.email.trim(),phone:d.phone.trim()});save();addAudit('Administrator profile updated',current.username);feedback(form,'Profile updated.');}
     if(type==='register-worker'){
        if(!has('create_workers')&&!isOwner())throw new Error('You do not have the create_workers permission.');
@@ -841,7 +866,7 @@
     if(a==='download-event-calendar')downloadEventCalendar(b.dataset.format||'ics');
     if(a==='print-event-calendar')window.print();
     if(a==='set-role-permissions'){if(!isOwner())throw new Error('Only the owner can set role permissions.');const checked=b.dataset.mode==='all';$$('input[name="permissions"]').forEach(x=>{x.checked=checked;});return;}
-    if(a==='preview-footer'){const preview=$('#footerSettingsPreview'),form=$('[data-form="footer-settings"]');if(preview&&form&&window.LDCFooter){const values=Object.fromEntries(new FormData(form).entries());window.LDCFooter.render(preview,values,'../');}return;}
+    if(a==='preview-footer'){const preview=$('#footerSettingsPreview'),form=$('[data-form="footer-settings"]');if(preview&&form&&window.LDCFooter){const values=Object.fromEntries(new FormData(form).entries());window.LDCFooter.render(preview,values,'../',{preview:true});}return;}
     if(a==='edit-admin-role'){if(!isOwner())throw new Error('Only Owner may edit roles.');const r=db.adminRoles[Number(b.dataset.index)];if(!r)return;const selected=prompt('Enter comma-separated permissions to assign. Available permissions:\n'+perms.map(p=>p[0]).join(', '),(r.permissions||[]).join(', '));if(selected===null)return;r.permissions=selected.split(',').map(s=>s.trim()).filter(s=>perms.some(p=>p[0]===s));db.users.filter(u=>u.isAdmin&&!u.isOwner&&u.adminRole===r.name&&u.permissionsSource==='role-template').forEach(u=>u.permissions=[...r.permissions]);save();addAudit('Administrator role permissions edited',r.name);render();}
     if(a==='edit-worker-role'){if(!has('manage_roles'))throw new Error('Not authorized.');const r=db.roles.find(x=>String(x.id)===String(id));if(!r)return;const p=prompt('Edit role purpose:',r.purpose||'');if(p===null)return;r.purpose=p;save();addAudit('Worker role description updated',r.name);render();}
   }catch(err){toast(err.message,true);}}
@@ -853,7 +878,7 @@
   }
   if(PAGE==='login'){if(current&&(current.isAdmin||current.isOwner)&&!blocked.includes(current.status)){location.replace('overview.html');return;}loginPage();return;}
   if(!current||(!current.isAdmin&&!current.isOwner)||blocked.includes(current.status)){location.replace('login.html');return;}
-  if(!allowed(PAGE)){ROOT.innerHTML=`<div class="admin-login-wrap"><div class="admin-login-card"><h1>Access restricted</h1><p>Your administrator role does not include access to this section.</p><a class="btn primary" href="overview.html">Return to overview</a></div></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;if(window.LDCFooter)window.LDCFooter.render($('#ldcGlobalFooter'),db.footerSettings,'../');else{const js=document.createElement('script');js.src='../Js/site-footer.js';js.onload=()=>window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');document.body.appendChild(js);}return;}
+  if(!allowed(PAGE)){ROOT.innerHTML=`<div class="admin-login-wrap"><div class="admin-login-card"><h1>Access restricted</h1><p>Your administrator role does not include access to this section.</p><a class="btn primary" href="overview.html">Return to overview</a></div></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;if(window.LDCFooter)window.LDCFooter.render($('#ldcGlobalFooter'),db.footerSettings,'../');else{const js=document.createElement('script');js.src='../Js/site-footer.js?v=20261203-footer-cloud-1';js.onload=()=>window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');document.body.appendChild(js);}return;}
   const dueEvents=db.employmentEvents.filter(e=>e.status==='approved'&&!e.appliedAt&&e.effectiveDate<=today());
   if(dueEvents.length){dueEvents.forEach(applyEmployment);save();addAudit('Due approved employment events applied',`${dueEvents.length} event(s)`);}
 
@@ -862,6 +887,15 @@
   // first paint (which could leave desktop browsers stuck on an empty/loading page).
   recordCurrentEventReminders();
   render();
+  if(window.LDCFooter?.loadSharedSettings){
+    window.LDCFooter.loadSharedSettings().then(settings=>{
+      if(!settings)return;
+      db.footerSettings={...settings};
+      save();
+      if(PAGE==='footer-settings')render();
+      else window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');
+    }).catch(error=>console.warn('Shared footer settings could not be refreshed in the Admin Portal:',error));
+  }
   if(PAGE==='session-security'&&isOwner()){loadSessionTimeoutSettings().catch(error=>{sessionTimeoutLoadError=`Session settings are not available yet. Apply the new Supabase migration first. Details: ${error.message||error}`;const status=$('#sessionTimeoutStatus');if(status)status.textContent=sessionTimeoutLoadError;const select=$('#sessionTimeoutMinutes');if(select)select.disabled=true;const submit=$('[data-form="session-security-settings"] button[type="submit"]');if(submit)submit.disabled=true;});}
   startAdminCalendarLiveRefresh();
   startAdminAnnouncementLiveRefresh();
