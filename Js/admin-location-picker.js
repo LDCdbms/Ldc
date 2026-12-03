@@ -141,7 +141,7 @@
         setStatus(`${msg} Search for a place or tap the map instead.`, true); gps.disabled = false;
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     });
-    ensureMap().then(ok => { if (ok) setStatus('Search worldwide places, use GPS or tap the map to position the branch pin.'); });
+    ensureMap().then(ok => { if (ok) { const lat=Number($('latitude')?.value),lng=Number($('longitude')?.value); if(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180){dropPin(lat,lng,15);setStatus('Existing branch pin loaded. Move it or select a new worldwide place.');} else setStatus('Search worldwide places, use GPS or tap the map to position the branch pin.'); } });
   }
 
   window.LDCAdminLocationPicker = { init };

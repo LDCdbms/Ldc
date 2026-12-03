@@ -9,6 +9,35 @@
   const STORE_KEY = 'latterday_workers_admin_v2';
   const SESSION_KEY = 'latterday_workers_auth_session_v1';
   const blocked = new Set(['suspended', 'inactive', 'transferred', 'retired', 'sacked', 'resigned', 'terminated', 'deleted']);
+  const locationModuleReady = (() => {
+    if (window.LDC_LOCATION_MONITORING) return Promise.resolve(window.LDC_LOCATION_MONITORING);
+    const source = document.currentScript?.src || '';
+    if (!source) return Promise.resolve(null);
+    const url = new URL('ldc-location-monitoring.js', source);
+    url.searchParams.set('v','20261203-location-monitoring-1');
+    return new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = url.href; script.async = true;
+      script.onload = () => resolve(window.LDC_LOCATION_MONITORING || null);
+      script.onerror = () => { console.warn('LDC location monitoring module could not be loaded.'); resolve(null); };
+      document.head.appendChild(script);
+    });
+  })();
+
+  function prepareLocationCapture(consented) {
+    if (!consented || !navigator.geolocation) return Promise.resolve(null);
+    // Called synchronously from the login submit gesture so the browser can display
+    // its native location permission prompt without an unrelated background request.
+    return new Promise(resolve => {
+      try {
+        navigator.geolocation.getCurrentPosition(position => resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy_m: position.coords.accuracy
+        }), () => resolve(null), { enableHighAccuracy: false, timeout: 9000, maximumAge: 30000 });
+      } catch (_) { resolve(null); }
+    });
+  }
   const ALLOWED_TIMEOUTS = new Set([15, 30, 60]);
   let sessionGuard = null;
 
@@ -75,7 +104,7 @@
     return user;
   }
 
-  async function signIn({ email, loginId, password, portal, store }) {
+  async function signIn({ email, loginId, password, portal, store, locationConsent = false, locationCapture = null }) {
     const identifier = String(loginId ?? email ?? '').trim();
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
     if (!identifier) throw new Error(portal === 'admin' ? 'Enter your administrator username or email.' : 'Enter the email address registered to your church account.');
@@ -184,6 +213,26 @@
         signedInAt: new Date().toISOString(),
         lastActivityAt: Date.now()
       }));
+      // GPS is only used after the staff member ticks the explicit consent box.
+      // A missing migration or denied browser permission never blocks sign-in.
+      try {
+        const consentResult = await supabase.rpc('set_ldc_staff_location_consent', { p_consented: !!locationConsent });
+        if (consentResult.error) throw consentResult.error;
+        if (locationConsent && locationCapture) {
+          const position = await Promise.race([Promise.resolve(locationCapture), new Promise(resolve => setTimeout(() => resolve(null), 9500))]);
+          if (position) {
+            const captured = await supabase.rpc('record_ldc_staff_location', {
+              p_latitude: position.latitude, p_longitude: position.longitude,
+              p_accuracy_m: position.accuracy_m ?? null, p_source: 'login'
+            });
+            if (captured.error) throw captured.error;
+          }
+        }
+      } catch (locationError) {
+        console.warn('LDC staff location consent/capture was not saved. Login remains available:', locationError?.message || locationError);
+      }
+      const monitor = await locationModuleReady;
+      if (monitor && locationConsent) monitor.start().catch(error => console.warn('LDC location watcher could not start:', error));
       return { user, authUser, membership };
     } catch (err) {
       await supabase.auth.signOut().catch(() => {});
@@ -352,11 +401,15 @@
       const result = await supabase.from('workers').select('approval_status').eq('id', data.user.id).maybeSingle();
       valid = !result.error && !!result.data && !blocked.has(String(result.data.approval_status || '').toLowerCase());
     }
-    if (!valid) return false;
-    return startSessionTimeout(saved);
+    if (valid) {
+      const monitor = await locationModuleReady;
+      if (monitor) monitor.start().catch(err => console.warn('LDC location watcher could not start:', err));
+    }
+    return valid;
   }
 
   async function signOut() {
+    try { const monitor=await locationModuleReady; monitor?.stop?.(); } catch (_) {}
     try { if (window.LDC_SUPABASE_CLIENT) await window.LDC_SUPABASE_CLIENT.auth.signOut(); }
     finally {
       try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
