@@ -38,9 +38,8 @@
         <h2>Sign in to continue</h2>
         <p>Choose the correct portal for your church account.</p>
       </div>
-      <div class="tabs auth-tabs" role="tablist" aria-label="Choose sign-in portal">
+      <div class="tabs auth-tabs" role="tablist" aria-label="Worker sign in">
         <button class="tab active" type="button" data-tab="login" role="tab" aria-selected="true">◉ &nbsp; Worker login</button>
-        <button class="tab" type="button" data-tab="admin" role="tab" aria-selected="false">♜ &nbsp; Admin Portal</button>
       </div>
       <form id="loginForm" class="form-panel login-form" autocomplete="on">
         <div class="login-form-caption"><span class="portal-dot worker-dot"></span><span>WORKER ACCESS</span></div>
@@ -48,16 +47,7 @@
         <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></label>
         <p class="password-recovery-inline"><a href="password-recovery.html">Forgot password?</a><span>Reset securely by email</span></p>
         <button class="primary full login-submit" type="submit">Sign in to Worker Portal <span aria-hidden="true">→</span></button>
-        <p class="small-note">Church administrators and Admin Owner 1 must use the Admin Portal.</p>
-      </form>
-      <form id="adminLoginForm" class="form-panel login-form hidden" autocomplete="on">
-        <div class="owner-login-note"><b>Restricted administration access</b><span>For Admin Owner 1 and administrators appointed by the owner. Worker accounts cannot sign in here.</span></div>
-        <div class="login-form-caption"><span class="portal-dot admin-dot"></span><span>ADMINISTRATOR ACCESS</span></div>
-        <label>Administrator email address<input name="loginId" type="email" autocomplete="username" required placeholder="Enter your administrator email address"></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Enter your administrator password"></label>
-        <p class="password-recovery-inline"><a href="password-recovery.html">Forgot password?</a><span>Reset securely by email</span></p>
-        <button class="primary full login-submit" type="submit">Sign in to Admin Portal <span aria-hidden="true">→</span></button>
-        <p class="small-note">Only accounts appointed or authorized by Admin Owner 1 can enter this portal.</p>
+        <p class="small-note">Need help accessing your worker account? Contact your church administrator.</p>
       </form>
       <div id="authMessage" class="message login-message" role="status" aria-live="polite"></div>
       <p class="small-note public-registration-note">New worker accounts are created by church administration. Contact your church administrator for registration.</p>
@@ -278,8 +268,8 @@
 <script src="Js/worldwide-location.js"></script>
 <script src="Js/roles.js"></script>
 <script src="Admin/admin-roles.js"></script>
-<script src="Js/site-header.js?v=20261203-header-1"></script>
-<script src="Js/app.js?v=20261130-worker-login-fix"></script>
+<script src="Js/site-header.js?v=20261203-worker-only-2"></script>
+<script src="Js/app.js?v=20261203-worker-only-1"></script>
 <script src="Js/site-footer.js?v=20261203-footer-cloud-2"></script>
 <script src="Js/worker-accountability.js"></script>
 <script src="Js/login-page-enhancements.js"></script>
