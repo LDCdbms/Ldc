@@ -415,28 +415,83 @@
   async function logout(){addAudit('Administrator signed out','Admin Portal logout');await window.LDC_LIVE_AUTH?.signOut();try{localStorage.removeItem(SESSION);}catch(e){}location.href='login.html';}
   const LDC_MEMBER_CLASSIFICATIONS=[['core','Core','#6C5CE7'],['committed','Committed','#00B894'],['congregation','Congregation','#0984E3'],['community','Community','#FDCB6E'],['crowd','Crowd','#E17055']];
   let ldcGoClassificationMembers=[],ldcGoClassificationBranches=[];
+  let ldcGoClassificationLoaded=false,ldcGoClassificationLoading=false,ldcGoClassificationError='';
+  let ldcGoClassificationSelectedBranch='all';
+
   function renderGoMembershipClassification(){
     const root=$('#ldcGoMembershipClassification');if(!root)return;
-    const selected=root.querySelector('#ldcGoMembershipBranch')?.value||'all';
-    const branchRows=ldcGoClassificationBranches.map(b=>{const ms=ldcGoClassificationMembers.filter(m=>String(m.branch_id)===String(b.id));const counts=LDC_MEMBER_CLASSIFICATIONS.map(([key,label,color])=>({key,label,color,count:ms.filter(m=>(m.membership_category||'crowd')===key).length}));return {id:b.id,name:b.branch_name,total:ms.length,counts};});
-    const members=selected==='all'?ldcGoClassificationMembers:ldcGoClassificationMembers.filter(m=>String(m.branch_id)===String(selected));
-    const counts=LDC_MEMBER_CLASSIFICATIONS.map(([key,label,color])=>({key,label,color,count:members.filter(m=>(m.membership_category||'crowd')===key).length}));const total=members.length;
-    const pct=count=>total?(count/total*100):0;
+    const selected=root.querySelector('#ldcGoMembershipBranch')?.value||ldcGoClassificationSelectedBranch||'all';
+    ldcGoClassificationSelectedBranch=selected;
+    const branchRows=ldcGoClassificationBranches.map(b=>{
+      const ms=ldcGoClassificationMembers.filter(m=>String(m.branch_id||'')===String(b.id));
+      const counts=LDC_MEMBER_CLASSIFICATIONS.map(([key,label,color])=>({key,label,color,count:ms.filter(m=>String(m.membership_category||'crowd').toLowerCase()===key).length}));
+      return {id:b.id,name:b.branch_name,total:ms.length,counts,status:b.branch_status};
+    });
+    const members=selected==='all'?ldcGoClassificationMembers:ldcGoClassificationMembers.filter(m=>String(m.branch_id||'')===String(selected));
+    const counts=LDC_MEMBER_CLASSIFICATIONS.map(([key,label,color])=>({key,label,color,count:members.filter(m=>String(m.membership_category||'crowd').toLowerCase()===key).length}));
+    const total=members.length,pct=count=>total?(count/total*100):0;
     const conic=counts.reduce((state,x)=>{const begin=state.end;state.parts.push(`${x.color} ${begin}% ${begin+pct(x.count)}%`);state.end+=pct(x.count);return state;},{parts:[],end:0});
     const cards=counts.map(x=>`<article class="ldc-go-class-card"><span><i style="background:${x.color}"></i>${x.label}</span><strong>${x.count.toLocaleString()}</strong><small>${pct(x.count).toFixed(1)}% of ${total.toLocaleString()} members</small></article>`).join('');
-    const branchBars=branchRows.map(b=>`<div class="ldc-go-branch-row"><div><b>${esc(b.name)}</b><small>${b.total.toLocaleString()} members${!['active',''].includes(String(ldcGoClassificationBranches.find(x=>String(x.id)===String(b.id))?.branch_status||'active').toLowerCase())?' · '+esc(ldcGoClassificationBranches.find(x=>String(x.id)===String(b.id))?.branch_status):''}</small></div><div class="ldc-go-stackbar" role="img" aria-label="${esc(b.name)} category distribution">${b.counts.map(x=>`<span style="width:${b.total?x.count/b.total*100:0}%;background:${x.color}" title="${x.label}: ${x.count}"></span>`).join('')}</div><div class="ldc-go-branch-counts">${b.counts.map(x=>`<span>${x.label}: <b>${x.count.toLocaleString()}</b> (${b.total?(x.count/b.total*100).toFixed(1):'0.0'}%)</span>`).join('')}</div></div>`).join('');
-    root.innerHTML=`<div class="ldc-go-class-toolbar"><label>Branch<select id="ldcGoMembershipBranch"><option value="all" ${selected==='all'?'selected':''}>All branches</option>${ldcGoClassificationBranches.map(b=>`<option value="${esc(b.id)}" ${selected===String(b.id)?'selected':''}>${esc(b.branch_name)}${!['active',''].includes(String(b.branch_status||'active').toLowerCase())?' · '+esc(b.branch_status):''}</option>`).join('')}</select></label><span>Total registered members: <b>${total.toLocaleString()}</b></span></div><div class="ldc-go-class-overview"><div class="ldc-go-donut" style="background:${total?`conic-gradient(${conic.parts.join(',')})`:'#edf0f6'}"><div><strong>${total.toLocaleString()}</strong><small>TOTAL MEMBERS</small></div></div><div class="ldc-go-class-cards">${cards}</div></div><div class="ldc-go-branch-comparison"><h3>Branch category comparison</h3>${branchBars||'<p class="muted">No branch records are available.</p>'}</div><p class="muted">Category percentages are calculated against the total registered members in the selected branch. Membership category is separate from operational member record status.</p>`;
-    root.querySelector('#ldcGoMembershipBranch')?.addEventListener('change',renderGoMembershipClassification);
+    const branchBars=branchRows.map(b=>`<div class="ldc-go-branch-row"><div><b>${esc(b.name)}</b><small>${b.total.toLocaleString()} members${!['active',''].includes(String(b.status||'active').toLowerCase())?' · '+esc(b.status):''}</small></div><div class="ldc-go-stackbar" role="img" aria-label="${esc(b.name)} category distribution">${b.counts.map(x=>`<span style="width:${b.total?x.count/b.total*100:0}%;background:${x.color}" title="${x.label}: ${x.count}"></span>`).join('')}</div><div class="ldc-go-branch-counts">${b.counts.map(x=>`<span>${x.label}: <b>${x.count.toLocaleString()}</b> (${b.total?(x.count/b.total*100).toFixed(1):'0.0'}%)</span>`).join('')}</div></div>`).join('');
+    const warning=ldcGoClassificationError?`<p class="ldc-go-class-warning" role="status">The latest refresh did not complete. Showing the last successfully loaded figures. ${esc(ldcGoClassificationError)}</p>`:'';
+    const refreshed=ldcGoClassificationLoaded?'<small class="ldc-go-class-updated">Live figures are retained on this page and refreshed automatically.</small>':'';
+    root.innerHTML=`${warning}<div class="ldc-go-class-toolbar"><label>Branch<select id="ldcGoMembershipBranch"><option value="all" ${selected==='all'?'selected':''}>All branches</option>${ldcGoClassificationBranches.map(b=>`<option value="${esc(b.id)}" ${selected===String(b.id)?'selected':''}>${esc(b.branch_name)}${!['active',''].includes(String(b.branch_status||'active').toLowerCase())?' · '+esc(b.branch_status):''}</option>`).join('')}</select></label><span>Total registered members: <b>${total.toLocaleString()}</b></span></div><div class="ldc-go-class-overview"><div class="ldc-go-donut" style="background:${total?`conic-gradient(${conic.parts.join(',')})`:'#edf0f6'}"><div><strong>${total.toLocaleString()}</strong><small>TOTAL MEMBERS</small></div></div><div class="ldc-go-class-cards">${cards}</div></div><div class="ldc-go-branch-comparison"><h3>Branch category comparison</h3>${branchBars||'<p class="muted">No branch records are available.</p>'}</div><p class="muted">Category percentages are calculated against the total registered members in the selected branch. Membership category is separate from operational member record status.</p>${refreshed}`;
+    root.querySelector('#ldcGoMembershipBranch')?.addEventListener('change',event=>{ldcGoClassificationSelectedBranch=event.target.value||'all';renderGoMembershipClassification();});
   }
+
+  async function fetchAllClassificationRows(client,table,columns,orderColumn){
+    const rows=[],pageSize=1000,maxRows=10000;
+    for(let offset=0;offset<maxRows;offset+=pageSize){
+      let query=client.from(table).select(columns);
+      if(orderColumn)query=query.order(orderColumn,{ascending:true});
+      const {data,error}=await query.range(offset,Math.min(offset+pageSize-1,maxRows-1));
+      if(error)throw error;
+      const page=data||[];rows.push(...page);
+      if(page.length<pageSize)return rows;
+    }
+    throw new Error(`The ${table.replaceAll('_',' ')} list reached the safe ${maxRows.toLocaleString()}-record loading limit.`);
+  }
+
   async function loadGoMembershipClassification(){
-    if(!isOwner()||PAGE!=='overview')return;const root=$('#ldcGoMembershipClassification');if(!root)return;const client=window.LDC_SUPABASE_CLIENT;if(!client){root.innerHTML='<p class="muted">The live membership database is not available. Check Supabase configuration.</p>';return;}
+    if(!isOwner()||PAGE!=='overview'||ldcGoClassificationLoading)return;
+    const root=$('#ldcGoMembershipClassification');if(!root)return;
+    const client=window.LDC_SUPABASE_CLIENT;
+    if(!client){ldcGoClassificationError='The live membership database is not available. Check Supabase configuration.';if(!ldcGoClassificationLoaded)root.innerHTML=`<p class="error-text">${esc(ldcGoClassificationError)}</p>`;return;}
+    ldcGoClassificationLoading=true;
+    if(!ldcGoClassificationLoaded)root.innerHTML='<p class="muted">Loading live membership classification totals…</p>';
     try{
-      const [m,b]=await Promise.all([client.from('church_members').select('id,branch_id,membership_category'),client.from('church_branches').select('id,branch_name,branch_status').order('branch_name')]);
-      if(m.error)throw m.error;if(b.error)throw b.error;
-      ldcGoClassificationMembers=m.data||[];ldcGoClassificationBranches=(b.data||[]);renderGoMembershipClassification();
-    }catch(error){console.warn('LDC G.O membership classification analytics:',error);root.innerHTML=`<p class="error-text">Live membership analytics could not be loaded: ${esc(error.message||error)}. Run the membership classification SQL migration and reload.</p>`;}
+      const [members,branches]=await Promise.all([
+        fetchAllClassificationRows(client,'church_members','id,branch_id,membership_category','id'),
+        fetchAllClassificationRows(client,'church_branches','id,branch_name,branch_status','branch_name')
+      ]);
+      ldcGoClassificationMembers=members;
+      ldcGoClassificationBranches=branches;
+      ldcGoClassificationLoaded=true;
+      ldcGoClassificationError='';
+      renderGoMembershipClassification();
+    }catch(error){
+      ldcGoClassificationError=error?.message||String(error);
+      console.warn('LDC G.O membership classification analytics:',error);
+      if(ldcGoClassificationLoaded)renderGoMembershipClassification();
+      else root.innerHTML=`<div class="ldc-go-class-error" role="alert"><b>Membership analytics could not be loaded.</b><p>${esc(ldcGoClassificationError)}</p><button class="btn" type="button" id="ldcGoClassificationRetry">Try again</button></div>`;
+      root.querySelector('#ldcGoClassificationRetry')?.addEventListener('click',()=>{ldcGoClassificationError='';void loadGoMembershipClassification();});
+    }finally{ldcGoClassificationLoading=false;}
   }
-  function startGoMembershipClassificationLive(){if(!isOwner()||PAGE!=='overview'||window.__LDC_GO_MEMBER_CLASS_LIVE)return;window.__LDC_GO_MEMBER_CLASS_LIVE=true;let busy=false;const refresh=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true;try{await loadGoMembershipClassification();}finally{busy=false;}};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});window.setInterval(refresh,60000);try{window.LDC_SUPABASE_CLIENT?.channel('ldc-go-membership-classification-live').on('postgres_changes',{event:'*',schema:'public',table:'church_members'},refresh).subscribe();}catch(_){} }
+
+  function startGoMembershipClassificationLive(){
+    if(!isOwner()||PAGE!=='overview'||window.__LDC_GO_MEMBER_CLASS_LIVE)return;
+    window.__LDC_GO_MEMBER_CLASS_LIVE=true;
+    const refresh=()=>{if(document.visibilityState==='hidden')return;void loadGoMembershipClassification();};
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+    window.setInterval(refresh,60000);
+    try{
+      const channel=window.LDC_SUPABASE_CLIENT?.channel('ldc-go-membership-classification-live');
+      channel?.on('postgres_changes',{event:'*',schema:'public',table:'church_members'},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'church_branches'},refresh)
+        .subscribe();
+    }catch(error){console.warn('LDC membership analytics live updates are unavailable:',error);}
+  }
   async function syncPendingHrRequestCount(){
     if(PAGE!=='overview'||!isOwner())return;
     const target=$('#hrPendingRequestsCount'),client=window.LDC_SUPABASE_CLIENT;
@@ -561,7 +616,7 @@
     return data;
   }
   async function syncLiveOwnerMessages(){const client=window.LDC_SUPABASE_CLIENT;if(!client||!isOwner()||ownerMessagesSynced||ownerMessagesSyncInFlight)return;ownerMessagesSyncInFlight=true;try{const {data:{user}}=await client.auth.getUser();if(!user)return;const {data,error}=await client.from('church_admin_owner_messages').select('*').eq('recipient_user_id',user.id).order('created_at',{ascending:false});if(error)throw error;db.ownerMessages=(data||[]).map(r=>({id:r.id,ownerId:r.recipient_user_id,senderId:r.sender_user_id,senderName:r.sender_name||'Pastor / Assistant Pastor',senderRole:r.sender_role||'Pastor',branchId:r.branch_id,branchName:r.branch_name||branchName(r.branch_id),subject:r.subject,body:r.message_body,category:r.category,priority:r.priority,status:r.status,isRead:!!r.owner_read_at,createdAt:r.created_at,replies:r.owner_reply?[{id:`reply-${r.id}`,authorId:r.owner_replied_by,authorName:'Admin Owner 1',body:r.owner_reply,createdAt:r.owner_replied_at}]:[]}));save();ownerMessagesSynced=true;if(PAGE==='owner-messages')render();}catch(err){console.warn('LDC owner inbox sync:',err.message);}finally{ownerMessagesSyncInFlight=false;}}
-  function render(){baseShell();bindPage();if(PAGE==='my-profile')loadCurrentAdminWorkEmail();if(PAGE==='owner-messages')syncLiveOwnerMessages();if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();if(PAGE==='staff-email-management'&&isOwner())loadStaffEmailDirectory();}
+  function render(){baseShell();bindPage();if(PAGE==='overview'&&isOwner()){if(ldcGoClassificationLoaded)renderGoMembershipClassification();else if(ldcGoClassificationError){const root=$('#ldcGoMembershipClassification');if(root)root.innerHTML=`<div class="ldc-go-class-error" role="alert"><b>Membership analytics could not be loaded.</b><p>${esc(ldcGoClassificationError)}</p><button class="btn" type="button" id="ldcGoClassificationRetry">Try again</button></div>`;root?.querySelector('#ldcGoClassificationRetry')?.addEventListener('click',()=>{ldcGoClassificationError='';void loadGoMembershipClassification();});}}if(PAGE==='my-profile')loadCurrentAdminWorkEmail();if(PAGE==='owner-messages')syncLiveOwnerMessages();if(PAGE==='overview'&&isOwner())syncPendingHrRequestCount();if(PAGE==='staff-email-management'&&isOwner())loadStaffEmailDirectory();}
 
   function bindPage(){
     const content=$('#adminPageContent');
@@ -875,9 +930,9 @@
   }catch(err){toast(err.message,true);}}
   function exportCsv(name,rows){const csv=rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);addAudit('CSV report exported',name);}
 
-  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><button class="ldc-theme-toggle" type="button" data-ldc-theme-toggle aria-pressed="false"><span data-ldc-theme-icon aria-hidden="true">☾</span><span data-ldc-theme-label>Dark theme</span></button><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in to the church administration portal. The General Overseer account is displayed as LDC G.O.</p><label class="field"><span>Administrator email address</span><input name="loginId" type="email" required autocomplete="username" placeholder="ldcdbms@gmail.com"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>LDC G.O account: ldcdbms@gmail.com. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
+  function loginPage(){ROOT.innerHTML=`<div class="admin-login-wrap"><button class="ldc-theme-toggle" type="button" data-ldc-theme-toggle aria-pressed="false"><span data-ldc-theme-icon aria-hidden="true">☾</span><span data-ldc-theme-label>Dark theme</span></button><form class="admin-login-card" id="adminLoginForm"><div class="login-logo"><img src="../assets/church-logo.jpg" alt="Church logo"></div><div class="eyebrow">THE LATTER DAY CHURCH OF CHRIST</div><h1>Admin Portal</h1><p>Sign in with the username or email address assigned to your administrator account.</p><label class="field"><span>Username or email</span><input name="loginId" type="text" required autocomplete="username" placeholder="Input username or email"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><p class="password-recovery-inline"><a href="../password-recovery.html">Forgot your password?</a></p><button class="btn primary full" type="submit">Sign in to administration</button><p id="loginFeedback" class="form-feedback"></p><small>Administrator access is restricted to active accounts appointed by LDC G.O. Passwords are managed securely through Supabase Auth.</small><a href="../index.html">← Back to worker portal</a></form></div><div id="ldcGlobalFooter" class="ldc-global-footer admin-login-footer"></div>`;
     window.LDCFooter?.render($('#ldcGlobalFooter'),db.footerSettings,'../');
-    $('#adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),email=String(f.get('loginId')||'').trim().toLowerCase(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]'),feedback=$('#loginFeedback');button.disabled=true;button.textContent='Signing in…';try{if(!window.LDC_LIVE_AUTH)throw new Error('Supabase sign-in is not loaded. Check project configuration.');const result=await window.LDC_LIVE_AUTH.signIn({email,password,portal:'admin',store:db});current=result.user;save();addAudit('Administrator signed in through Supabase Auth',current.email);location.href='overview.html';}catch(error){feedback.textContent=error.message||'Administrator sign-in failed.';feedback.className='form-feedback error';}finally{button.disabled=false;button.textContent='Sign in to administration';}});
+    $('#adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),loginId=String(f.get('loginId')||'').trim(),password=String(f.get('password')||''),button=form.querySelector('button[type=submit]'),feedback=$('#loginFeedback');button.disabled=true;button.textContent='Signing in…';try{if(!window.LDC_LIVE_AUTH)throw new Error('Supabase sign-in is not loaded. Check project configuration.');const result=await window.LDC_LIVE_AUTH.signIn({loginId,password,portal:'admin',store:db});current=result.user;save();addAudit('Administrator signed in through Supabase Auth',current.email);location.href='overview.html';}catch(error){feedback.textContent=error.message||'Administrator sign-in failed.';feedback.className='form-feedback error';}finally{button.disabled=false;button.textContent='Sign in to administration';}});
   }
   if(PAGE==='login'){if(current&&(current.isAdmin||current.isOwner)&&!blocked.includes(current.status)){location.replace('overview.html');return;}loginPage();return;}
   if(!current||(!current.isAdmin&&!current.isOwner)||blocked.includes(current.status)){location.replace('login.html');return;}
@@ -890,6 +945,10 @@
   // first paint (which could leave desktop browsers stuck on an empty/loading page).
   recordCurrentEventReminders();
   render();
+  if(PAGE==='overview'&&isOwner()){
+    void loadGoMembershipClassification();
+    startGoMembershipClassificationLive();
+  }
   if(window.LDCFooter?.loadSharedSettings){
     window.LDCFooter.loadSharedSettings().then(settings=>{
       if(!settings)return;
@@ -917,10 +976,6 @@
       const activeForm=$('#adminPageContent form');
       const editing=!!(activeForm&&(activeForm.matches(':focus-within')||activeForm.dataset.dirty==='true'));
       if(!editing)render();
-      if(PAGE==='overview'&&isOwner()){
-        await loadGoMembershipClassification();
-        startGoMembershipClassificationLive();
-      }
     }catch(error){
       console.warn('LDC dashboard background refresh failed:',error);
       toast('The dashboard is open, but some live data could not be refreshed. Check your connection and reload.',true);

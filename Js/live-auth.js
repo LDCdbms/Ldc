@@ -75,13 +75,28 @@
     return user;
   }
 
-  async function signIn({ email, password, portal, store }) {
-    const normalizedEmail = String(email || '').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw new Error('Enter the email address registered to your church account.');
+  async function signIn({ email, loginId, password, portal, store }) {
+    const identifier = String(loginId ?? email ?? '').trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+    if (!identifier) throw new Error(portal === 'admin' ? 'Enter your administrator username or email.' : 'Enter the email address registered to your church account.');
+    if (!isEmail && portal !== 'admin') throw new Error('Worker sign-in requires your registered email address.');
     if (!password) throw new Error('Enter your password.');
     if (!['admin', 'worker'].includes(portal)) throw new Error('Choose a valid sign-in portal.');
     const supabase = client();
-    const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+    let data = null, error = null;
+    if (isEmail) {
+      const result = await supabase.auth.signInWithPassword({ email: identifier.toLowerCase(), password });
+      data = result.data; error = result.error;
+    } else {
+      // Server-side resolution avoids exposing administrator email addresses to unauthenticated visitors.
+      const result = await supabase.functions.invoke('admin-username-login', { body: { username: identifier, password } });
+      if (result.error || !result.data?.session?.access_token || !result.data?.session?.refresh_token) {
+        throw new Error(result.data?.error || 'Username/email or password is incorrect, or the administrator account is inactive.');
+      }
+      const sessionResult = await supabase.auth.setSession({ access_token: result.data.session.access_token, refresh_token: result.data.session.refresh_token });
+      if (sessionResult.error || !sessionResult.data?.user) throw new Error('The administrator session could not be established. Please try again.');
+      data = { user: sessionResult.data.user };
+    }
     if (error || !data?.user) {
       const message = String(error?.message || 'Sign-in could not be completed.');
       if (portal === 'worker' && /invalid login credentials/i.test(message)) {
@@ -90,6 +105,7 @@
       throw new Error(message);
     }
     const authUser = data.user;
+    const normalizedEmail = String(authUser.email || '').trim().toLowerCase();
     try {
       let profile = null;
       let membership = null;
