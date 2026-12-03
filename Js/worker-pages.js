@@ -130,6 +130,7 @@
     ['announcements','▣','Announcements','announcements.html'],
     ['events-program-calendar','🗓','Events & programs','events-program-calendar.html'],
     ['my-job-description','♧','My job description','my-job-description.html'],
+    ['payslips','₦','My payslips','../Payroll/payslips.html'],
     ['update-church-attendance','✓','Update Church attendance','update-church-attendance.html'],
     ['id-card','▣','My worker ID card','id-card.html'],
     ['membership-registration','♙','Membership Registration','membership-registration.html'],
@@ -173,7 +174,7 @@
     root.className='wp-shell';
     const visibleNav=nav.filter(([id])=>!['membership-registration','branch-membership-overview'].includes(id)||isPastor);
     const navGroups=[
-      {title:'MY ACCOUNT',ids:['overview','my-profile','id-card','my-job-description','worker-roles']},
+      {title:'MY ACCOUNT',ids:['overview','my-profile','id-card','my-job-description','worker-roles','payslips']},
       {title:'CHURCH UPDATES',ids:['announcements','events-program-calendar']},
       {title:'MINISTRY & PASTOR TOOLS',ids:['update-church-attendance','membership-registration','branch-membership-overview']},
       {title:'STAFF REQUESTS',ids:['admin-request-submission']}
@@ -307,6 +308,7 @@
         <a href="announcements.html"><span>▣</span><b>Announcements</b><small>Read official church notices</small></a>
         <a href="events-program-calendar.html"><span>🗓</span><b>Events & programs</b><small>View the published church calendar</small></a>
         <a href="my-job-description.html"><span>♧</span><b>My job description</b><small>Read your assigned duties</small></a>
+        <a href="../Payroll/payslips.html"><span>₦</span><b>My payslips</b><small>Upload salary receipts, download payslips and acknowledge salary received</small></a>
         <a href="update-church-attendance.html" class="${!isPastor||!workerIsActive?'disabled':''}"><span>✓</span><b>Update Church attendance</b><small>${isPastor&&workerIsActive?'Submit service attendance for your branch':'Available to active Pastors and Assistant Pastors'}</small></a>
         <a href="id-card.html"><span>▣</span><b>My worker ID card</b><small>View and print your generated card</small></a>
         ${isPastor?'<a href="membership-registration.html"><span>♙</span><b>Membership Registration</b><small>Register and update members in your assigned branch</small></a><a href="branch-membership-overview.html"><span>▦</span><b>Branch Membership Overview</b><small>View active, fluctuating and former members</small></a>':''}

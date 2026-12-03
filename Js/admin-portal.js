@@ -47,7 +47,7 @@
       ['admin-request-submission','✉','Submit HR request'],['hr-request-review','▣','HR request review','owner']
     ]},
     {group:'FINANCE & REPORTING',items:[
-      ['salary-management','₦','Salary management','view_salary'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
+      ['salary-management','₦','Salary management','view_salary'],['payslips','▧','My payslips'],['reports','▧','Reports','view_reports'],['audit-log','◷','Audit log','view_audit']
     ]},
     {group:'WEBSITE SETTINGS',items:[
       ['footer-settings','⌑','Website footer settings','manage_footer'],['session-security','◷','Session expiration','owner']
@@ -175,7 +175,7 @@
   function toast(message,error=false){const el=$('#adminToast');if(!el)return;el.textContent=message;el.className='admin-toast show'+(error?' error':'');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),4200);}
   function denied(){toast('Your administrator account does not have permission to open this section.',true);setTimeout(()=>location.href='overview.html',650);}
   function allowed(slug){const p=pages[slug]?.permission;if(slug==='overview'||slug==='my-profile'||slug==='my-job-description')return true;if(slug==='session-security')return isOwner();if(slug==='events-program-calendar')return isAdmin()||isOwner();if(p==='owner')return isOwner();if(slug==='attendance')return has('manage_attendance')||has('record_branch_attendance');if(slug==='employment-records')return has('view_employment_records')||has('manage_employment_records');if(slug==='monthly-verification')return has('verify_branch_workers')||has('manage_worker_monitoring');if(slug==='branch-reports')return has('view_branch_reports')||has('manage_branch_reports');if(slug==='payroll-verification')return has('view_payroll_verification')||has('manage_payroll_verification');if(!p)return isAdmin();return has(p);}
-  function menuUrl(slug){return `${slug}.html`;}
+  function menuUrl(slug){return slug==='payslips'?'../Payroll/payslips.html':`${slug}.html`;}
   function workerLabel(w){return w?`${w.fullName||w.username} (${w.workerId||w.username})`:'Unknown worker';}
   function options(items,selected,label){return `<option value="">${esc(label||'Choose…')}</option>`+items.map(x=>`<option value="${esc(x.value)}" ${String(x.value)===String(selected)?'selected':''}>${esc(x.label)}</option>`).join('');}
   function selectWorkers(selected){return options(visibleWorkers().map(w=>({value:w.id,label:workerLabel(w)})),selected,'Choose worker');}
