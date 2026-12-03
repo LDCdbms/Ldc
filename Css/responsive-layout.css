@@ -1,0 +1,425 @@
+/*
+ * LDC application-wide responsive layer
+ * Shared by every interactive page so a component behaves consistently
+ * whether it is rendered directly in HTML or injected later by JavaScript.
+ */
+:root {
+  --ldc-responsive-gutter: clamp(12px, 2.4vw, 28px);
+  --ldc-responsive-radius: 14px;
+  --ldc-responsive-line: #e4e9f2;
+  --ldc-responsive-ink: #17243b;
+  --ldc-responsive-muted: #69758c;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img, picture, video, canvas, svg, iframe { max-width: 100%; }
+img, picture, video { height: auto; }
+button, input, select, textarea { max-width: 100%; }
+input, select, textarea { min-width: 0; }
+button, a, input, select, textarea, summary { touch-action: manipulation; }
+button, input[type="button"], input[type="submit"], input[type="reset"] { max-width: 100%; }
+.btn:not(.tiny), .wp-primary, .wp-secondary, .wp-menu-toggle, .mobile-menu { min-height: 40px; }
+.btn.tiny { min-height: 34px; }
+:focus-visible { outline: 3px solid rgba(92, 78, 177, .55); outline-offset: 2px; }
+
+/* Prevent grid/flex children, long IDs, emails and user-entered text from
+   forcing a wider page than the screen. */
+.admin-layout > *, .admin-main > *, .admin-content > *, #adminPageContent > *,
+.wp-shell > *, .wp-main > *, .wp-content > *,
+.portal-layout > *, .page-area > *, .panel, .wp-panel, .form-card,
+.metric-card, .wp-metric-grid > *, .metric-grid > *, .stat-grid > *,
+.page-heading > *, .wp-page-head > *, .panel-header > *, .panel-head > *,
+.toolbar > *, .wp-toolbar > *, .topbar-user > *, .wp-topbar-user > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-content, .wp-content, .page-area, #adminPageContent,
+.panel, .wp-panel, .form-card, .notice-card, .feed-item,
+.ldc-global-footer, .ldc-auth-card, .ldc-auth-wrap {
+  overflow-wrap: anywhere;
+}
+
+/* Headers and action groups wrap cleanly on smaller devices. */
+.page-heading, .wp-page-head, .panel-header, .panel-head,
+.toolbar, .wp-toolbar, .section-row, .location-section-heading,
+.wp-panel-title, .wp-job-top, .wp-idcard-actions,
+.admin-request-toolbar, .mca-report-toolbar, .mca-report-actions {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.page-heading h1, .page-heading h2, .wp-page-head h1,
+.panel h2, .panel h3, .wp-panel h2, .wp-panel h3,
+.admin-content h1, .admin-content h2, .wp-content h1, .wp-content h2 {
+  overflow-wrap: anywhere;
+}
+
+/* Forms: each control stays inside its grid column and remains touch friendly. */
+form, fieldset, label { min-width: 0; max-width: 100%; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select, textarea {
+  max-width: 100%;
+}
+input[type="file"] { display: block; width: 100%; max-width: 100%; }
+.form-grid, .form-row, .two-col, .wp-form-grid,
+.worker-form-grid, .form-columns, .branches-grid,
+.profile-form-grid, .location-fields, .wp-location-fields {
+  min-width: 0;
+}
+
+/* Tables scroll inside their own frame rather than widening the page. */
+.table-wrap, .table-scroll, .table-scroll-wrap, .table-responsive,
+.data-table-wrap, .table-container, .mca-table-wrap,
+.ldc-table-wrap, .wp-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrap table, .table-scroll table, .table-scroll-wrap table,
+.table-responsive table, .data-table-wrap table, .table-container table,
+.mca-table-wrap table, .ldc-table-wrap table, .wp-table-wrap table {
+  max-width: 100%;
+}
+
+/* Charts, maps, calendars and embedded media must respect their parent width. */
+.chart-wrap, .chart-container, .chart-card, .calendar-grid,
+.events-calendar, .worker-location-map, .wp-location-map,
+.branch-map, .mca-chart-grid, .mca-classification-charts,
+.mca-pie-layout, .mca-chart-panel, .map-container {
+  min-width: 0;
+  max-width: 100%;
+}
+.worker-location-map, .wp-location-map, .branch-map,
+#workerLocationMap, #adminBranchMap, #branchLocationMap {
+  width: 100%;
+}
+
+/* Admin portal refinements. */
+.admin-layout { min-width: 0; width: 100%; }
+.admin-main { min-width: 0; width: 100%; }
+.admin-topbar { min-width: 0; max-width: 100%; }
+.admin-content { min-width: 0; width: 100%; }
+.admin-sidebar { min-width: 0; }
+.admin-sidebar .nav-link { overflow-wrap: anywhere; }
+.metric-grid { grid-template-columns: repeat( auto-fit, minmax(min(100%, 185px), 1fr) ); }
+.shortcut-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.overview-bottom { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+
+/* Worker portal refinements. */
+.wp-shell { min-width: 0; width: 100%; }
+.wp-main, .wp-content { min-width: 0; max-width: 100%; }
+.wp-metric-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.wp-shortcuts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.wp-detail-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.wp-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wp-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Shared dashboard / login pages. */
+.app-shell, .app-shell > main, #dashboardView, #authView,
+.auth-wrap, .portal-layout, .page-area { min-width: 0; max-width: 100%; }
+.stat-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.auth-card, .login-card { min-width: 0; max-width: 100%; }
+
+/* Missing styles for the live membership-classification component on the
+   Admin Overview. This fixes the unformatted labels and full-width overflow
+   visible in the supplied phone screenshot. */
+.ldc-go-classification-panel { min-width: 0; }
+.ldc-go-classification-panel > .panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ldc-go-classification-panel > .panel-header h2 {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.35;
+}
+.ldc-go-classification-panel > .panel-header .btn {
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: left;
+}
+.ldc-go-classification-content { display: grid; gap: 20px; min-width: 0; }
+.ldc-go-class-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  min-width: 0;
+  color: #4c5870;
+  font-size: 13px;
+}
+.ldc-go-class-toolbar label {
+  display: grid;
+  gap: 6px;
+  min-width: min(100%, 220px);
+  color: #64718a;
+  font-size: 12px;
+  font-weight: 750;
+}
+.ldc-go-class-toolbar select {
+  display: block;
+  width: min(100%, 340px);
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #dce3ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e2c46;
+}
+.ldc-go-class-toolbar > span { line-height: 1.5; }
+.ldc-go-class-toolbar > span b { color: #1b2c49; font-variant-numeric: tabular-nums; }
+.ldc-go-class-overview {
+  display: grid;
+  grid-template-columns: minmax(150px, .72fr) minmax(0, 1.65fr);
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.ldc-go-donut {
+  width: min(100%, 210px);
+  aspect-ratio: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: relative;
+  box-shadow: inset 0 0 0 1px rgba(20, 35, 58, .04);
+}
+.ldc-go-donut > div {
+  width: 64%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 50%;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(24, 38, 66, .08);
+  padding: 8px;
+}
+.ldc-go-donut strong {
+  max-width: 100%;
+  color: #1e2d49;
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ldc-go-donut small {
+  color: #778198;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .08em;
+  line-height: 1.25;
+}
+.ldc-go-class-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+.ldc-go-class-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e7ebf2;
+  border-radius: 12px;
+  background: #fafbfe;
+}
+.ldc-go-class-card > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #4c5971;
+  font-size: 12px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.ldc-go-class-card > span i {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+}
+.ldc-go-class-card > strong {
+  color: #1e2d49;
+  font-size: 18px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.ldc-go-class-card > small {
+  grid-column: 1 / -1;
+  color: #8490a3;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.ldc-go-branch-comparison { display: grid; gap: 12px; min-width: 0; }
+.ldc-go-branch-comparison h3 {
+  margin: 0;
+  color: #263650;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.ldc-go-branch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, .95fr);
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e8ecf3;
+  border-radius: 12px;
+  background: #fff;
+}
+.ldc-go-branch-row > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.ldc-go-branch-row > div:first-child b {
+  color: #24344f;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ldc-go-branch-row > div:first-child small { color: #7d899d; font-size: 10px; }
+.ldc-go-stackbar {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #eef1f6;
+}
+.ldc-go-stackbar > span { display: block; min-width: 0; height: 100%; }
+.ldc-go-branch-counts {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  min-width: 0;
+}
+.ldc-go-branch-counts > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  color: #67748a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.ldc-go-branch-counts b { color: #273750; font-variant-numeric: tabular-nums; }
+.ldc-go-classification-content > .muted { margin: 0; font-size: 12px; line-height: 1.7; }
+
+/* Phone and narrow tablet layout. */
+@media (max-width: 900px) {
+  .admin-layout, .wp-shell { width: 100%; min-width: 0; }
+  .admin-main, .wp-main { width: 100%; min-width: 0; }
+  .admin-content, .wp-content { width: 100%; max-width: none; }
+  .overview-bottom, .wp-dashboard-bottom { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 680px) {
+  html, body { min-width: 0; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { font-size: 16px; }
+  .admin-topbar, .wp-topbar, .topbar {
+    min-height: 64px;
+    height: auto;
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 8px;
+  }
+  .admin-topbar { flex-wrap: nowrap; }
+  .admin-topbar > div:first-of-type { min-width: 0; }
+  .admin-topbar > div:first-of-type b { max-width: 38vw; overflow-wrap: anywhere; }
+  .topbar-user { gap: 6px; margin-left: auto; }
+  .topbar-user .btn, .wp-logout { min-height: 38px; padding: 8px 10px; }
+  .wp-topbar-user { gap: 7px; }
+  .admin-content { padding: 17px 12px 24px; }
+  .wp-content { padding: 17px 12px 24px; }
+  .page-heading, .wp-page-head { align-items: flex-start; gap: 10px; margin-bottom: 17px; }
+  .page-heading h1, .page-heading h2, .wp-page-head h1 { font-size: clamp(21px, 6vw, 28px); }
+  .panel, .form-card, .wp-panel { padding: 15px 13px; border-radius: 13px; }
+  .panel-header, .panel-head { align-items: flex-start; }
+  .panel-header > *, .panel-head > * { max-width: 100%; }
+  .toolbar, .wp-toolbar { align-items: stretch; }
+  .toolbar input, .wp-toolbar input { width: 100%; max-width: none; }
+  .form-grid, .form-row, .two-col, .wp-form-grid,
+  .profile-form-grid, .location-fields, .wp-location-fields,
+  .mca-chart-grid, .mca-insight-grid, .mca-recommendations,
+  .mca-formula-grid, .mca-pie-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .branches-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-content button, .wp-content button { max-width: 100%; }
+  .row-actions .btn.tiny, .mca-actions-stack button { min-height: 36px; }
+  .notice-card { flex-wrap: wrap; }
+  .notice-card b { white-space: normal; }
+  .row-actions, .wp-announcement-actions { flex-wrap: wrap; }
+  .overview-bottom { grid-template-columns: minmax(0, 1fr); }
+  .ldc-go-classification-panel > .panel-header { align-items: stretch; }
+  .ldc-go-classification-panel > .panel-header .btn { width: 100%; }
+  .ldc-go-class-overview { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .ldc-go-donut { width: min(58vw, 190px); }
+  .ldc-go-class-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ldc-go-branch-row { grid-template-columns: minmax(0, 1fr); }
+  .ldc-go-branch-counts { grid-column: 1; }
+  .mca-content { padding-left: 12px; padding-right: 12px; }
+  .mca-panel { min-width: 0; }
+  .wp-welcome-banner { flex-wrap: wrap; }
+  .wp-role-grid { grid-template-columns: minmax(0, 1fr); }
+  .wp-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wp-profile-summary { align-items: flex-start; flex-wrap: wrap; }
+}
+
+@media (max-width: 420px) {
+  .admin-topbar { gap: 6px; }
+  .admin-topbar > div:first-of-type b { font-size: 12px; max-width: 34vw; }
+  .mobile-menu, .wp-menu-toggle { flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; padding: 6px; }
+  .admin-avatar { width: 32px; height: 32px; flex: 0 0 32px; }
+  .audio-greeting-btn { font-size: 0 !important; width: 38px; min-width: 38px; padding: 6px !important; }
+  .audio-greeting-btn::before { content: "🔊"; font-size: 16px; line-height: 1; }
+  .btn.logout { padding: 7px 8px; font-size: 11px; }
+  .ldc-go-class-cards { grid-template-columns: minmax(0, 1fr); }
+  .ldc-go-class-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .wp-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .metric-grid, .wp-metric-grid, .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .metric-card, .wp-metric-grid article { padding: 12px; }
+  .metric-card strong, .wp-metric-grid strong { font-size: 20px; }
+  .shortcut-grid, .wp-shortcuts { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
