@@ -423,3 +423,21 @@ input[type="file"] { display: block; width: 100%; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Persistent status states for LDC G.O membership analytics. */
+.ldc-go-class-error, .ldc-go-class-warning {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #f0d8d4;
+  border-radius: 12px;
+  background: #fff8f6;
+  color: #7c382f;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ldc-go-class-error p { margin: 5px 0 12px; color: #7d625e; }
+.ldc-go-class-error .btn { min-height: 38px; }
+.ldc-go-class-warning { border-color: #f0e2bd; background: #fffaf0; color: #74561b; }
+.ldc-go-class-updated { display: block; color: #718096; font-size: 11px; line-height: 1.5; }
