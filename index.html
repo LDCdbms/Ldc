@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#162b48">
 <title>The Latter Day Church of Christ | Workers Database</title>
 <link rel="stylesheet" href="Css/styles.css">
-<link rel="stylesheet" href="Css/login-page.css">
+<link rel="stylesheet" href="Css/login-page.css?v=20261203-worker-login-layout-3">
 <link rel="stylesheet" href="Css/page-states.css?v=20261130-states-2">
 <script src="Js/page-states.js?v=20261130-states-2"></script>
 <link rel="stylesheet" href="Css/responsive-layout.css?v=20261203-responsive-1">
@@ -36,10 +36,15 @@
       <div class="login-form-intro">
         <span class="login-form-kicker">WELCOME BACK</span>
         <h2>Sign in to continue</h2>
-        <p>Choose the correct portal for your church account.</p>
+        <p>Access your church worker account securely.</p>
       </div>
-      <div class="tabs auth-tabs" role="tablist" aria-label="Worker sign in">
-        <button class="tab active" type="button" data-tab="login" role="tab" aria-selected="true">◉ &nbsp; Worker login</button>
+      <div class="worker-login-portal-label"><span class="worker-login-portal-icon" aria-hidden="true">♙</span><span><b>WORKER LOGIN</b><small>Secure access for approved church workers</small></span></div>
+      <div class="worker-login-greeting">
+        <button id="workerGreetingBtn" class="worker-greeting-button" type="button" aria-describedby="workerGreetingStatus">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <span>Listen to welcome greeting</span>
+        </button>
+        <span id="workerGreetingStatus" class="worker-greeting-status" role="status" aria-live="polite">Audio greeting is available on supported browsers.</span>
       </div>
       <form id="loginForm" class="form-panel login-form" autocomplete="on">
         <div class="login-form-caption"><span class="portal-dot worker-dot"></span><span>WORKER ACCESS</span></div>
@@ -273,4 +278,5 @@
 <script src="Js/site-footer.js?v=20261203-footer-cloud-2"></script>
 <script src="Js/worker-accountability.js"></script>
 <script src="Js/login-page-enhancements.js"></script>
+<script src="Js/worker-login-greeting.js?v=20261203-greeting-2"></script>
 </body></html>
