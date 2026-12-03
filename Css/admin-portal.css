@@ -151,3 +151,10 @@ img[src*="church-logo"],.admin-brand img{animation:ldcLogoMotion 4s ease-in-out 
  .admin-content{width:100%;max-width:none;padding:21px 17px}
  body.admin-nav-open{overflow:hidden}
 }
+
+
+/* LDC G.O shared session-security controls */
+.session-security-notice { border-left: 4px solid var(--accent, #4b5fc7); }
+.session-security-current { padding: 12px 14px; border-radius: 10px; background: var(--surface-soft, #f4f6fb); color: var(--text, #263248); font-weight: 600; }
+.session-security-recommendation ul { margin: 0; padding-left: 22px; line-height: 1.8; }
+.session-security-recommendation .muted { margin-top: 14px; }
